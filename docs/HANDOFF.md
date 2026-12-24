@@ -14,7 +14,50 @@
 
 ---
 
-## Latest — 2026-09-04 / R8 난독화 23% → 73.76% 해결 + 측정 도구·HANDOFF 신설
+## Latest — 26.12.25 08:37 / Expo·iOS 이전 1단계: 조사와 뼈대까지 (사용 한도로 중단)
+
+브랜치 `claude/expo-ios-migration` (로컬 커밋만, **push 안 함**). 결정은 `DECISIONS.md`.
+
+**요청 범위 (Simon)**: 디자인 파인튜닝 · 모션 · 직관적 UI/UX · 단순화 · 버그 개선 · 반응형 화면 ·
+iOS 확대(Expo 등으로 동시 관리) · 실제 안드로이드/iOS 통화 화면 지원 확대 · 한국어 윤문(humanize-korean).
+울트라코드(Workflow)로 진행.
+
+### 완료
+- 기준선: 기존 앱 `assembleDebug` + `testDebugUnitTest` 통과, 전용 AVD `eject_test_api36`(포트 5580)에서 현재 화면 캡처.
+- 코드 전수 분석 3건 + 교차 검증: 버그 98건 중 확정 96, 불확실 2(CALL-05, DI-05), 반박 0. 중복 포함 수치다.
+- iOS 가능성 조사 완료. 단, 이 보고서의 교차 검증은 중단돼 **미검증**.
+- `mobile/` 뼈대: Expo 58.1.5 · RN 0.88.2, 라이브러리 설치, `expo prebuild -p android` 성공.
+
+### 에뮬레이터에서 직접 재현한 것 (API 36)
+- 통화 중 화면을 돌리면 가짜 전화가 사라진다(회전 없이 25초 둔 대조군은 유지).
+- 첫 가짜 전화 위에 시스템 안내 "Viewing full screen" 이 덮인다.
+- 영어 화면에서도 발신 번호가 "폰 010-…" 으로 나온다.
+- 가로 모드 메인에서 발신자·시간·방식 선택이 첫 화면에 안 보인다.
+
+### 아직 안 한 것
+- 제품 코드 변경 0건: 버그 수정, 새 화면, 모션, 통화 화면 스타일, iOS 코드, 윤문 모두 미착수.
+- `mobile/` 네이티브 빌드 미실행. 공백 경로(`E:/Eject Button`)에서 되는지 모른다.
+- 조사 미완: Expo 플랫폼 세부, 실제 통화 화면(One UI · Pixel · iOS · HyperOS 등), iOS 보고서 검증.
+
+### 다음 1개
+`mobile/android` 에서 디버그 빌드를 돌려 공백 경로 문제부터 판정한다. 그다음 중단된 조사를 이어받는다:
+`_local/tools/eject-understand-research-wf_07b9c977-79b.js`, run ID `wf_07b9c977-79b`(같은 세션에서만 재개 가능, 새 세션이면 남은 3건만 새로 돌린다).
+
+### 자료 위치 (이 PC에만 있음, git 제외)
+`_local/understand/` 01 통화 · 02 화면 · 03 데이터/출시 · 04 iOS, `verdicts.txt`, `workflow-results.json`, `strings/`(7개 언어 JSON) · `_local/shots/` · `_local/tools/ui.py`
+
+### 이전할 때 깨지면 안 되는 것
+- `com.ejectbutton.MainActivity`, `com.ejectbutton.launcher.{Calculator,Memo,Weather,Clock}` 이름. 바뀌면 위장 중인 사용자의 진짜 아이콘이 드러날 수 있다.
+- SharedPreferences `eject_prefs` 를 그대로 읽을 것. applicationId·업로드 키 유지.
+- `release-aab.yml` 파일을 유지할 것. versionCode 가 이 워크플로의 실행 번호로 정해진다(다음 1093).
+
+### Simon 결정이 필요한 것
+기존 결정과 부딪히는 단순화 제안: 하단 탭 제거 · 상단 위장 버튼을 설정으로 이동 · 통화 직후 전면 광고 제거 ·
+알림/배터리 권한이 통화를 막지 않게 변경. 근거는 `_local/understand/02-app-ui.md` 3.3, 9, 10절.
+
+---
+
+## 2026-09-04 / R8 난독화 23% → 73.76% 해결 + 측정 도구·HANDOFF 신설
 
 ### 어디까지 왔나
 
