@@ -5,6 +5,7 @@ import {
   finishTransaction,
   getAvailablePurchases,
   initConnection,
+  purchaseErrorListener,
   purchaseUpdatedListener,
   requestPurchase,
   type Purchase,
@@ -23,6 +24,7 @@ jest.mock('expo-iap', () => ({
   finishTransaction: jest.fn(),
   getAvailablePurchases: jest.fn(),
   initConnection: jest.fn(),
+  purchaseErrorListener: jest.fn(),
   purchaseUpdatedListener: jest.fn(),
   requestPurchase: jest.fn(),
   restorePurchases: jest.fn(),
@@ -52,6 +54,7 @@ const store = {
 
 const offline = Object.assign(new Error('offline'), { code: 'network-error' });
 let deliver: (purchase: Purchase) => void;
+let report: Parameters<typeof purchaseErrorListener>[0];
 let appState: (state: 'active' | 'background') => void;
 
 async function premium() {
@@ -69,6 +72,10 @@ beforeEach(async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   jest.mocked(purchaseUpdatedListener).mockImplementation((listener) => {
     deliver = listener;
+    return { remove: jest.fn() };
+  });
+  jest.mocked(purchaseErrorListener).mockImplementation((listener) => {
+    report = listener;
     return { remove: jest.fn() };
   });
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
@@ -187,15 +194,34 @@ describe('buying', () => {
     expect(result.current.isPremium).toBe(true);
   });
 
-  test.each([
+  const outcomes = [
     ['cancelled', { code: ErrorCode.UserCancelled }],
     ['pending', { code: ErrorCode.DeferredPayment }],
     ['failed', offline],
-  ])('reports %s', async (expected, error) => {
+  ] as const;
+
+  test.each(outcomes)('reports %s on iOS, where the request throws', async (expected, error) => {
     await initBilling();
     store.request.mockRejectedValue(error);
     expect(await (await premium()).current.buy()).toBe(expected);
     expect(rights().isPremium).toBe(false);
+  });
+
+  test.each(outcomes)('reports %s on Android, where only the listener hears it', async (expected, error) => {
+    await initBilling();
+    store.request.mockImplementation(async () => {
+      report(error as Parameters<typeof report>[0]);
+      return [];
+    });
+    expect(await (await premium()).current.buy()).toBe(expected);
+    expect(rights().isPremium).toBe(false);
+  });
+
+  test('an old error does not explain a new purchase that ends with nothing', async () => {
+    await initBilling();
+    report({ code: ErrorCode.UserCancelled } as Parameters<typeof report>[0]);
+    store.request.mockResolvedValue([]);
+    expect(await (await premium()).current.buy()).toBe('failed');
   });
 });
 

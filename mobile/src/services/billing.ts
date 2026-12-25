@@ -5,6 +5,7 @@ import {
   finishTransaction,
   getAvailablePurchases,
   initConnection,
+  purchaseErrorListener,
   purchaseUpdatedListener,
   requestPurchase,
   restorePurchases,
@@ -45,9 +46,15 @@ const offer = observable<Pick<Premium, 'price' | 'storeAvailable'>>({
 /** Goes up with every purchase, so that an older answer from the store cannot undo it. */
 let purchaseCount = 0;
 
+/** Why the last purchase failed. Android tells only the listener, just before the request ends. */
+let purchaseError: { code?: ErrorCode } | undefined;
+
 export async function initBilling(): Promise<void> {
   // Also reports purchases that finish later, for example after a slow payment.
   purchaseUpdatedListener((purchase) => void accept(purchase));
+  purchaseErrorListener((error) => {
+    purchaseError = error;
+  });
   AppState.addEventListener('change', (state) => {
     if (state === 'active') void refresh();
   });
@@ -125,13 +132,15 @@ async function finish(purchase: Purchase): Promise<void> {
 async function buy(): Promise<BuyResult> {
   try {
     await connect();
+    purchaseError = undefined;
     const result = await requestPurchase({
       type: 'subs',
       request: { apple: { sku: PREMIUM }, google: { skus: [PREMIUM] } },
     });
     const purchase = [result].flat().find((item) => item?.productId === PREMIUM);
-    if (purchase?.purchaseState === 'pending') return 'pending';
-    if (!purchase || !isOwned(purchase)) return 'failed';
+    if (!purchase) throw purchaseError ?? new Error('The store returned no purchase');
+    if (purchase.purchaseState === 'pending') return 'pending';
+    if (!isOwned(purchase)) return 'failed';
     // The listener from initBilling gets the same purchase and unlocks it.
     track('premium_purchased', { product_id: PREMIUM });
     return 'bought';

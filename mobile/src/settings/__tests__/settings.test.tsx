@@ -74,6 +74,12 @@ test('has no vibration switch on iOS, where the system decides', async () => {
   expect(screen.queryByRole('switch', { name: 'Vibration' })).not.toBeOnTheScreen();
 });
 
+test('has no sound switches while the phone app of Android rings', async () => {
+  updateSettings({ callStyle: 'system' });
+  await render(<SettingsScreen />);
+  expect(screen.queryByRole('switch')).not.toBeOnTheScreen();
+});
+
 test('brings Mom and Dad back', async () => {
   updateSettings({ hiddenPresetIds: ['mom'] });
   await render(<SettingsScreen />);

@@ -84,7 +84,8 @@ class CallService : Service() {
         val profile = controller.profile ?: return false
         val (id, notification) = notifications.service(state, profile)
         var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        // The media session of the volume trigger needs its own type.
+        // The media session of the volume trigger needs its own type. After a restart of the phone
+        // Android 15 refuses that type alone, but not together with the special use.
         if (state == CallState(Phase.ARMED, Trigger.VOLUME)) {
             types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         }

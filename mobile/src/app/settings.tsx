@@ -54,21 +54,24 @@ export default function SettingsScreen() {
         )}
       </Group>
 
-      <Group title={t('sound')}>
-        <SwitchRow
-          label={t('ringtone')}
-          value={settings.ringtone}
-          onChange={(ringtone) => updateSettings({ ringtone })}
-        />
-        {/* iOS follows its own setting. */}
-        {!isSystem && (
+      {/* The phone app of Android rings as its own settings say. */}
+      {(isSystem || settings.callStyle !== 'system') && (
+        <Group title={t('sound')}>
           <SwitchRow
-            label={t('vibration')}
-            value={settings.vibration}
-            onChange={(vibration) => updateSettings({ vibration })}
+            label={t('ringtone')}
+            value={settings.ringtone}
+            onChange={(ringtone) => updateSettings({ ringtone })}
           />
-        )}
-      </Group>
+          {/* iOS follows its own setting. */}
+          {!isSystem && (
+            <SwitchRow
+              label={t('vibration')}
+              value={settings.vibration}
+              onChange={(vibration) => updateSettings({ vibration })}
+            />
+          )}
+        </Group>
+      )}
 
       <Group title={t('lookAndLanguage')}>
         {disguises.length > 1 && (
