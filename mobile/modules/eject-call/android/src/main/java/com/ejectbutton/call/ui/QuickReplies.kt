@@ -65,7 +65,7 @@ fun BoxScope.PixelReplies(
     dark: Boolean,
     onClose: () -> Unit,
     onReply: () -> Unit,
-) = ReplySheet(isOpen, ui, Color(0x99000000), dark, onClose, onReply) { reply ->
+) = ReplySheet(isOpen, ui, Color(0x99000000), dark, onClose, onReply) { _, reply ->
     val color = if (dark) Color(0xFFE8EAED) else Color(0xFF202124)
     Column(
         Modifier
@@ -89,7 +89,7 @@ fun BoxScope.OneUiReplies(
     handle: @Composable (Modifier) -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
-    ReplySheet(isOpen, ui, Color(0xA6000000), dark, onClose, onReply) { reply ->
+    ReplySheet(isOpen, ui, Color(0xA6000000), dark, onClose, onReply) { close, reply ->
         Column(
             Modifier
                 .padding(insets)
@@ -97,7 +97,7 @@ fun BoxScope.OneUiReplies(
                 .widthIn(max = MaxWidth),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            handle(Modifier.repliesHandle(ui, isOpen = true, onClose))
+            handle(Modifier.repliesHandle(ui, isOpen = true, close))
             Column(
                 Modifier
                     .weight(1f, fill = false)
@@ -132,7 +132,7 @@ private fun BoxScope.ReplySheet(
     dark: Boolean,
     onClose: () -> Unit,
     onReply: () -> Unit,
-    content: @Composable (reply: () -> Unit) -> Unit,
+    content: @Composable (close: () -> Unit, reply: () -> Unit) -> Unit,
 ) {
     BackHandler(isOpen, onClose)
     // It leaves fast: until it is gone, it takes the taps meant for accept and decline.
@@ -149,7 +149,7 @@ private fun BoxScope.ReplySheet(
             )
             Box(Modifier.animateEnterExit(slideInVertically { it }, slideOutVertically(tween(LEAVE_MILLIS)) { it })) {
                 CompositionLocalProvider(LocalIndication provides ripple(color = if (dark) Color.White else Color.Black)) {
-                    content(atRest(onReply))
+                    content(atRest(onClose), atRest(onReply))
                 }
             }
         }

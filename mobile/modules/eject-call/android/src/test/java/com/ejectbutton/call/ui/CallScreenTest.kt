@@ -136,15 +136,15 @@ class CallScreenTest {
 
     @Test
     fun `a double tap on send message only opens the list`() {
-        for (style in Styles) {
+        for (style in Styles) for (pause in 0L..200L step 25) {
             showReplies(style)
             val button = screen.bounds("Send message").center
             screen.tap(button)
-            screen.run(150)
+            screen.run(pause)
             screen.tap(button)
             screen.run(500)
-            assertEquals("$style", emptyList<String>(), log)
-            assertTrue("$style", screen.hasButton(Replies.last()))
+            assertEquals("$style $pause", emptyList<String>(), log)
+            assertTrue("$style $pause", screen.hasButton(Replies.last()))
         }
     }
 
