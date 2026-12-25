@@ -13,7 +13,7 @@ const RESULTS: Record<EndReason, TextKey> = {
   declined: 'reasonDeclined',
   missed: 'reasonMissed',
   realCall: 'reasonRealCall',
-  cancelled: 'cancel',
+  cancelled: 'reasonCancelled',
   failed: 'reasonFailed',
 };
 

@@ -42,6 +42,9 @@ export function SystemScreenSheet({ onClose, onReady }: Props) {
       }
     >
       <AppText>{t('systemSetupBody', { name: account })}</AppText>
+      {EjectCall.getPermission('phoneState') === 'denied' && (
+        <AppText>{t('systemPhonePermission')}</AppText>
+      )}
       <Group>
         <SwitchRow label={account} value onChange={() => {}} />
       </Group>
