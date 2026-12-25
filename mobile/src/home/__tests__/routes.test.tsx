@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { NavigationBar } from 'expo-navigation-bar';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
@@ -17,6 +18,7 @@ import { showInterstitialAfterCall } from '../../services/ads';
 import { maybeAskForReview } from '../../services/growth';
 import { updateSettings } from '../../state/settings';
 
+jest.mock('expo-navigation-bar', () => ({ NavigationBar: jest.fn(() => null) }));
 jest.mock('../../services/ads', () => ({
   Banner: () => null,
   useExpectsBanner: () => false,
@@ -100,6 +102,15 @@ test.each(['ios', 'android'] as const)(
     platform.restore();
   },
 );
+
+test('the navigation buttons of Android stand out in both themes', async () => {
+  updateSettings({ theme: 'light' });
+  await open();
+  expect(NavigationBar).toHaveBeenLastCalledWith({ style: 'dark' }, undefined);
+  await act(() => updateSettings({ theme: 'dark' }));
+  expect(NavigationBar).toHaveBeenLastCalledWith({ style: 'light' }, undefined);
+  updateSettings({ theme: 'system' });
+});
 
 test('later starts open home', async () => {
   const app = await open();

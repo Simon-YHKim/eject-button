@@ -63,6 +63,7 @@
         "expo-contacts",
         { "contactsPermission": "The contact you pick is shown as the caller on the call screen." }
       ],
+      "expo-navigation-bar",
       "expo-tracking-transparency"
     ]
   }
