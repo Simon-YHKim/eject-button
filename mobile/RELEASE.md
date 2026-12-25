@@ -33,6 +33,7 @@ Set `version` in `app.json` to the same version name. The settings screen shows 
 - [ ] `apksigner verify --print-certs app-release.apk` shows the same certificate as the APK of release `release-build-92`.
 - [ ] 16 KB pages: from 2027-02-01 Google Play [refuses updates](https://developer.android.com/guide/practices/page-sizes) without them. `bundletool dump config --bundle=app-release.aab` contains `PAGE_ALIGNMENT_16K`, and the alignment step of `mobile.yml` passes for `app-release.apk`.
 - [ ] `aapt2 dump permissions app-release.apk` lists no permission without a known reason. Compare it with release 92. `modules/eject-call/android/src/main/AndroidManifest.xml` explains the new ones.
+- [ ] Copy `store/ko-KR` to `../fastlane/metadata/android/ko-KR`. The texts describe the new app, so they must not go live before it. The listings in other languages still describe the old one.
 - [ ] The Play Console answers for data safety, full-screen intent and foreground services match the new app. Clarity is gone.
 
 ## 3. Test the upgrade from 1092
