@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.simonykim.ejectbutton"
     },
     "android": {
-      "package": "com.simonykim.ejectbutton"
+      "package": "com.simonykim.ejectbutton",
+      "googleServicesFile": "../app/google-services.json"
     },
     "plugins": [
       "expo-router",
@@ -23,7 +24,17 @@
             "targetSdkVersion": 36
           }
         }
-      ]
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3230287048532628~3824645265",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true
+        }
+      ],
+      "expo-iap",
+      "expo-tracking-transparency"
     ]
   }
 }
