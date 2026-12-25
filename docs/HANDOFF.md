@@ -14,7 +14,49 @@
 
 ---
 
-## Latest — 26.12.25 08:37 / Expo·iOS 이전 1단계: 조사와 뼈대까지 (사용 한도로 중단)
+## Latest — 26.12.25 16:18 / Expo 앱(Android·iOS) 구현 완료, PR 전 (사용 한도로 중단)
+
+브랜치 `claude/expo-ios-migration`, origin 에 push 됨. 새 앱은 `mobile/`, 기존 앱 `app/` 은 그대로다.
+설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
+
+### 완료
+- 새 화면 · 모션 · 반응형 배치 · 7개 언어 · 광고/구매/통계 · 통화 엔진(Kotlin, Swift).
+- 통화 화면: 이 폰의 전화 앱(Telecom), 갤럭시 스타일(One UI 7·8.0 / 8.5 / 9 를 안드로이드 버전으로 고름), 픽셀 스타일(밀기 / 버튼). iOS 는 CallKit.
+- 통화 배경: 우리가 그리는 화면에 사용자가 고른 사진을 깐다. 폰에 설정된 통화 배경을 읽는 권한은 안드로이드에도 iOS 에도 없다.
+- CallKit 이 응답하지 않으면 버튼이 죽던 문제 수정. 3버튼 내비게이션 사이로 글자가 비치던 문제 수정.
+
+### 확인한 것
+- `npm run check` 통과(테스트 181개), 엔진 테스트 121개 통과 (커밋 `4616c80` 기준, 로컬).
+- CI: `cea269d` 에서 check · android · ios 통과. **`4616c80` 의 CI 는 아직 못 봤다**(Swift 변경 포함).
+- Android 10 에뮬레이터, 릴리스 빌드: 사진 고르기 · 고르지 않고 닫기 · 사진 배경으로 울림/통화/키패드 · 기본 배경으로 되돌리면 파일 삭제.
+
+### 확인 못 한 것
+- 삼성 실기기. "이 폰의 진짜 전화 화면" 에서 폰의 통화 배경이 나오는지는 추정이다.
+- 아이폰 실기기. CallKit 수신 화면은 시뮬레이터에서 울리지 않는다.
+- Android 16: 새 사진 선택기, 3버튼 내비게이션. 에뮬레이터에서 "System UI isn't responding" 이 떠서 보지 못했다.
+- Android 17, 구매, 헤드셋 버튼, Doze 중 긴 지연.
+- `2636d10..4616c80` 의 교차 리뷰. 시작했다가 한도 때문에 중단했고 결과는 없다.
+
+### 다음 1개
+`gh run list --branch claude/expo-ios-migration` 으로 `4616c80` 의 CI 를 확인한다.
+그다음: 교차 리뷰(사진 · 스타일 · Swift/계약 · 문구) → Android 16 확인 → `main` 으로 PR. 변경이 크고 새 권한이 있어 자동 머지는 하지 않는다.
+
+### 뺀 것
+연락처 사진 원형 표시 · One UI 6 화면 · 동영상 배경 · 다른 제조사 화면(대신 "이 폰의 진짜 전화 화면").
+
+### Simon 결정이 필요한 것
+- 무선 연결된 갤럭시(SM-S948N)에 설치해 시험해도 되는지. 답이 없어 건드리지 않았다. 안 정하면 삼성 지원은 "미확인" 으로 남는다.
+- iOS: Apple Developer 가입, 아이콘 아래 앱 이름(통화 화면에 그대로 보인다), iOS 용 AdMob ID.
+- 통화 직후 전면 광고 유지 여부(`mobile/src/app/_layout.tsx` 의 `SHOW_AD_AFTER_CALL`).
+- "갤럭시/픽셀 스타일" 이름과 모양의 스토어 정책 위험, `docs/play-policy-declarations.md` 98행의 "to impersonate as" 문구.
+- 개인정보처리방침 · Play 데이터 보안 답변 갱신(`mobile/RELEASE.md` 2절).
+
+### 자료 위치 (이 PC에만 있음, git 제외)
+`_local/understand/06-real-call-screens.md` · `08-call-background-raw.md`, `_local/tools/`(`ui.py`, `lib.sh`, `sign.sh`, `shots.sh` + `TmpShotsTest.kt` 로 스타일별 그림 생성). 에뮬레이터는 `eject_test_api36`(5580), `eject_test_api29`(5582)만 쓴다.
+
+---
+
+## 26.12.25 08:37 / Expo·iOS 이전 1단계: 조사와 뼈대까지 (사용 한도로 중단)
 
 브랜치 `claude/expo-ios-migration` (로컬 커밋만, **push 안 함**). 결정은 `DECISIONS.md`.
 
