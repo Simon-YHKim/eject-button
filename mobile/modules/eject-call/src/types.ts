@@ -75,6 +75,8 @@ export type CallProfile = {
   vibration: boolean;
   /** Pattern for the `volume` trigger, 2 to 5 steps. Empty = not set. */
   volumePattern: VolumeStep[];
+  /** Android: the phone app shows it next to a call in the `system` style. Must not reveal the app. */
+  accountName: string;
   strings: CallStrings;
 };
 
@@ -96,8 +98,10 @@ export type StartResult =
  */
 export type Permission =
   'overlay' | 'callingAccount' | 'notifications' | 'battery' | 'phoneState' | 'alarm';
-/** `unavailable` = this platform or OS version has no such permission. */
-/** `undetermined`: iOS has not asked yet. After that, only its Settings app can change the answer. */
+/**
+ * `undetermined`: iOS has not asked yet. After that, only its Settings app can change the answer.
+ * `unavailable`: this platform or OS version has no such permission.
+ */
 export type PermissionStatus = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 
 export type Capabilities = {

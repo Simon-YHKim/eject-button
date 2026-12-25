@@ -26,6 +26,7 @@ export function buildProfile(settings: Settings, language: Language): CallProfil
     ringtone: settings.ringtone,
     vibration: settings.vibration,
     volumePattern: settings.volumePattern,
+    accountName: t('mobile'),
     strings: callStrings(language),
   };
 }

@@ -67,7 +67,13 @@ public final class CallEngine: NSObject {
     let name = ringing.profile.callerName
     let update = CXCallUpdate()
     update.localizedCallerName = name
-    update.remoteHandle = CXHandle(type: .generic, value: ringing.label.isEmpty ? name : ringing.label)
+    if let number = ringing.profile.contactNumber {
+      // With a number, iOS finds the photo of the contact.
+      update.remoteHandle = CXHandle(type: .phoneNumber, value: number)
+    } else {
+      update.remoteHandle = CXHandle(
+        type: .generic, value: ringing.label.isEmpty ? name : ringing.label)
+    }
     update.hasVideo = false
     update.supportsHolding = false
     update.supportsGrouping = false
@@ -155,7 +161,7 @@ public final class CallEngine: NSObject {
 
   private static func configuration(ringtone: Bool) -> CXProviderConfiguration {
     let configuration = CXProviderConfiguration()
-    configuration.supportedHandleTypes = [.generic]
+    configuration.supportedHandleTypes = [.generic, .phoneNumber]
     configuration.maximumCallGroups = 1
     configuration.maximumCallsPerCallGroup = 1
     configuration.includesCallsInRecents = false

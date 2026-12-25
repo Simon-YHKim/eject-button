@@ -20,6 +20,7 @@ enum EndReason: String {
 struct CallProfile: Codable {
   let callerName: String
   let callerLabels: [String]
+  let contactNumber: String?
   let delaySeconds: Double
   let ringtone: Bool
   let strings: [String: String]
