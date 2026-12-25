@@ -28,7 +28,7 @@ import { Banner, useExpectsBanner } from '../services/ads';
 import { useCallState } from '../state/call';
 import { removeCaller, type Caller } from '../state/callers';
 import { AppText, Button, Group, Press, Row } from '../ui/components';
-import { buttonPaneHeight, useLayout } from '../ui/layout';
+import { placeButton, useLayout } from '../ui/layout';
 import { duration, ease } from '../ui/motion';
 import { space, useColors } from '../ui/theme';
 
@@ -39,12 +39,14 @@ const PANEL_HEIGHT = 320;
 const HEADER_HEIGHT = 56;
 /** Google makes an anchored banner at most this high, and never more than a fifth of the screen. */
 const MAX_BANNER_HEIGHT = 150;
+/** On a phone the banner has the shape of 320 x 100 (measured on Android at 360 and 411 dp). */
+const BANNER_ASPECT = 100 / 320;
 
 export default function Home() {
   const t = useT();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { height, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const { twoPane, buttonSize, maxContentWidth } = useLayout();
   const { phase } = useCallState();
   const expectsBanner = useExpectsBanner();
@@ -55,11 +57,12 @@ export default function Home() {
   const swap = useSwapAnimation();
   useCheckedDelay();
 
-  const paneHeight = buttonPaneHeight({
+  const button = placeButton({
     height: height - insets.top - insets.bottom - HEADER_HEIGHT,
-    button: buttonSize + 2 * RING_SPACE + space.s,
+    size: buttonSize,
+    around: 2 * RING_SPACE + space.s,
     choices: PANEL_HEIGHT * fontScale,
-    banner: expectsBanner ? Math.min(MAX_BANNER_HEIGHT, height * 0.2) : 0,
+    banner: expectsBanner ? Math.min(MAX_BANNER_HEIGHT, height * 0.2, width * BANNER_ASPECT) : 0,
     twoPane,
   });
 
@@ -105,10 +108,10 @@ export default function Home() {
           style={[
             styles.buttonPane,
             twoPane ? styles.paneCentered : styles.paneAbovePanel,
-            { height: paneHeight },
+            { height: button.paneHeight },
           ]}
         >
-          <EjectButton size={buttonSize} onPress={starter.startCall} covered={starter.covered} />
+          <EjectButton size={button.size} onPress={starter.startCall} covered={starter.covered} />
         </View>
         <ScrollView
           style={styles.fill}
