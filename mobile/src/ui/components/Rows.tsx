@@ -1,10 +1,11 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { Children, type ReactNode } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { radius, space, useColors } from '../theme';
 import { AppText } from './AppText';
 import { Press } from './Press';
+import { Toggle } from './Toggle';
 
 /** A card of related rows with an optional heading. */
 export function Group({ title, children }: { title?: string; children: ReactNode }) {
@@ -98,15 +99,7 @@ export function SwitchRow({ label, note, icon: Icon, value, onChange }: SwitchRo
     >
       {Icon && <Icon color={colors.muted} size={24} strokeWidth={1.75} />}
       <RowText label={label} note={note} />
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        importantForAccessibility="no"
-        accessibilityElementsHidden
-        trackColor={{ true: colors.text, false: colors.line }}
-        thumbColor={colors.card}
-        ios_backgroundColor={colors.line}
-      />
+      <Toggle value={value} />
     </Press>
   );
 }

@@ -22,9 +22,10 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 /** Every tappable thing in the app: same press feel, same minimum touch size. */
 export function Press({ style, children, pressedScale = 0.97, disabled, ...rest }: Props) {
   const pressed = useSharedValue(0);
+  const opacity = disabled ? 0.4 : 1;
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - (1 - pressedScale) * pressed.value }],
-    opacity: 1 - 0.12 * pressed.value,
+    opacity: opacity * (1 - 0.12 * pressed.value),
   }));
   const animate = (to: 0 | 1) => {
     pressed.value = withTiming(to, {
@@ -46,7 +47,7 @@ export function Press({ style, children, pressedScale = 0.97, disabled, ...rest 
         animate(0);
         rest.onPressOut?.(event);
       }}
-      style={[{ minHeight: TOUCH, minWidth: TOUCH }, style, animated, disabled && { opacity: 0.4 }]}
+      style={[{ minHeight: TOUCH, minWidth: TOUCH }, style, animated]}
     >
       {children}
     </AnimatedPressable>

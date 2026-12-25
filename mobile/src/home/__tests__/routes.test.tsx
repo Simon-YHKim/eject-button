@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
 
 import {
   EjectCall,
@@ -19,6 +19,7 @@ import { updateSettings } from '../../state/settings';
 
 jest.mock('../../services/ads', () => ({
   Banner: () => null,
+  useExpectsBanner: () => false,
   showInterstitialAfterCall: jest.fn(async () => undefined),
 }));
 jest.mock('../../services/growth', () => ({ maybeAskForReview: jest.fn(async () => undefined) }));
@@ -26,6 +27,7 @@ jest.mock('../../services/start', () => ({ useAppServices: jest.fn() }));
 
 const native = jest.mocked(EjectCall);
 const stateListeners = new Set<EjectCallEvents['onStateChange']>();
+const appStateListeners = new Set<(state: AppStateStatus) => void>();
 
 function change(phase: Phase) {
   const state: CallState = {
@@ -44,6 +46,12 @@ async function finishCall() {
   await change('idle');
 }
 
+/** Moves the app to the front or the back. */
+function enter(state: AppStateStatus) {
+  AppState.currentState = state;
+  return act(() => appStateListeners.forEach((listener) => listener(state)));
+}
+
 const open = () =>
   renderRouter({
     _layout: RootLayout,
@@ -59,6 +67,11 @@ beforeEach(async () => {
   native.addListener.mockImplementation((name, listener) => {
     if (name === 'onStateChange') stateListeners.add(listener as EjectCallEvents['onStateChange']);
     return { remove: () => stateListeners.delete(listener as EjectCallEvents['onStateChange']) };
+  });
+  appStateListeners.clear();
+  jest.mocked(AppState.addEventListener).mockImplementation((_name, listener) => {
+    appStateListeners.add(listener);
+    return { remove: () => appStateListeners.delete(listener) } as never;
   });
   await change('idle');
   AppState.currentState = 'active';
@@ -105,9 +118,24 @@ test('an ad may follow an answered call, but not a missed one or the demo call',
 
   await finishCall();
   expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
+});
 
+test('an ad waits a moment for the app, which a call screen of Android covers', async () => {
+  jest.useFakeTimers();
+  await open();
   AppState.currentState = 'background';
   await finishCall();
+  expect(showInterstitialAfterCall).not.toHaveBeenCalled();
+  await enter('active');
+  expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
+  await enter('background');
+  await enter('active');
+  expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
+
+  await enter('background');
+  await finishCall();
+  await act(() => jest.advanceTimersByTime(10_000));
+  await enter('active');
   expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
 });
 
@@ -123,8 +151,7 @@ test('turning a trigger off is not followed by an ad', async () => {
 test('coming back to the app may ask for a review', async () => {
   await open();
   expect(maybeAskForReview).not.toHaveBeenCalled();
-  const listeners = jest.mocked(AppState.addEventListener).mock.calls;
-  await act(() => listeners.forEach(([, listener]) => listener('active')));
+  await enter('active');
   expect(maybeAskForReview).toHaveBeenCalled();
 });
 

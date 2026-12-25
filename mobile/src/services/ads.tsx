@@ -58,11 +58,16 @@ async function startSdk(): Promise<void> {
   loadInterstitial();
 }
 
+/** Whether to keep room for a banner. It may still take a while, or not come at all. */
+export function useExpectsBanner(): boolean {
+  return seesAds(useSettings()) && !!unitIds().banner;
+}
+
 /** A banner for free users, or nothing. Takes only the height it really needs. */
 export function Banner() {
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const free = seesAds(useSettings());
+  const isExpected = useExpectsBanner();
   const ready = started.useValue();
   const ref = useRef<BannerAd>(null);
 
@@ -72,7 +77,7 @@ export function Banner() {
   });
 
   const unitId = unitIds().banner;
-  if (!free || !ready || !unitId) return null;
+  if (!isExpected || !ready || !unitId) return null;
   return (
     <BannerAd
       ref={ref}

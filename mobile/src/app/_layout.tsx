@@ -15,6 +15,8 @@ import { useColors, useIsDark } from '../ui/theme';
 
 /** Set to false to never show a full-screen ad after a call. */
 const SHOW_AD_AFTER_CALL = true;
+/** On Android the call covers the app, which comes back a moment after the call ended. */
+const TIME_TO_COME_BACK = 3000;
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -65,7 +67,23 @@ function useAfterCall() {
     if (phase === 'armed') answered.current = false;
     if (phase !== 'idle' || !answered.current) return;
     answered.current = false;
-    if (SHOW_AD_AFTER_CALL && AppState.currentState === 'active') void showInterstitialAfterCall();
+    if (!SHOW_AD_AFTER_CALL) return;
+    if (AppState.currentState === 'active') {
+      void showInterstitialAfterCall();
+      return;
+    }
+    // Later than this the user did something else in between, and an ad would only surprise.
+    const timer = setTimeout(() => subscription.remove(), TIME_TO_COME_BACK);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      stopWaiting();
+      void showInterstitialAfterCall();
+    });
+    const stopWaiting = () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+    return stopWaiting;
   }, [phase]);
 }
 

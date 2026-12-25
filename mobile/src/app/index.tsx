@@ -23,10 +23,9 @@ import { OverlaySheet } from '../home/OverlaySheet';
 import { LiveSentence } from '../home/LiveSentence';
 import { useStart } from '../home/useStart';
 import { useT } from '../i18n';
-import { Banner } from '../services/ads';
+import { Banner, useExpectsBanner } from '../services/ads';
 import { useCallState } from '../state/call';
 import { removeCaller, type Caller } from '../state/callers';
-import { seesAds, useSettings } from '../state/settings';
 import { AppText, Button, Group, Press, Row } from '../ui/components';
 import { buttonPaneHeight, useLayout } from '../ui/layout';
 import { duration, ease } from '../ui/motion';
@@ -47,7 +46,7 @@ export default function Home() {
   const { height, fontScale } = useWindowDimensions();
   const { twoPane, buttonSize, maxContentWidth } = useLayout();
   const { phase } = useCallState();
-  const withAds = seesAds(useSettings());
+  const expectsBanner = useExpectsBanner();
   const [hasTriggers] = useState(() => EjectCall.getCapabilities().backgroundTriggers.length > 0);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
   const [notice, setNotice] = useState<NoticeContent | null>(null);
@@ -58,7 +57,7 @@ export default function Home() {
     height: height - insets.top - insets.bottom - HEADER_HEIGHT,
     button: buttonSize + 2 * RING_SPACE + space.s,
     choices: PANEL_HEIGHT * fontScale,
-    banner: withAds ? Math.min(MAX_BANNER_HEIGHT, height * 0.2) : 0,
+    banner: expectsBanner ? Math.min(MAX_BANNER_HEIGHT, height * 0.2) : 0,
     twoPane,
   });
 

@@ -21,7 +21,7 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../../services/ads', () => ({ Banner: () => null }));
+jest.mock('../../services/ads', () => ({ Banner: () => null, useExpectsBanner: () => false }));
 jest.mock('../../services/growth', () => ({ shareApp: jest.fn(async () => false) }));
 jest.mock('../pickContact', () => ({ pickContact: jest.fn(async () => null) }));
 
