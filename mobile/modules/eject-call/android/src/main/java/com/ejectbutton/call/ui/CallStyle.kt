@@ -58,6 +58,12 @@ class CallActions(
 interface CallStyle {
     val id: String
 
+    /** `Build.MANUFACTURER` values, in lower case, whose phones look like this. */
+    val manufacturers: Set<String> get() = emptySet()
+
+    /** Whether the screen is dark, so the status bar needs light icons. [night] is the system setting. */
+    fun isDark(night: Boolean): Boolean = true
+
     @Composable
     fun Incoming(ui: CallUi, actions: CallActions)
 
