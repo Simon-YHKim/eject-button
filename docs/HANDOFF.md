@@ -14,9 +14,9 @@
 
 ---
 
-## Latest — 26.12.25 22:20 / 갤럭시 실기기 시험, One UI 9 화면 새로 맞춤, 거절 메시지 차단
+## Latest — 26.12.25 22:27 / 갤럭시 실기기 시험, One UI 9 화면 새로 맞춤, 거절 메시지 차단
 
-브랜치 `claude/expo-ios-migration`, [PR #27](https://github.com/Simon-YHKim/eject-button/pull/27). 새 앱은 `mobile/`, 기존 앱 `app/` 은 그대로다.
+브랜치 `claude/expo-ios-migration`, [PR #27](https://github.com/Simon-YHKim/eject-button/pull/27). 새 앱은 `mobile/`, 기존 앱 `app/` 의 동작은 그대로다(주석과 테스트의 예시 번호만 바꿨다).
 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
 
 ### Simon 이 정한 것 (26.12.25 18:42)
@@ -57,7 +57,7 @@
 
 ### 다음 1개
 Simon 이 맡긴 Apple 앱 등록(앱 ID, App Store Connect 의 "비상탈출")을 하고 TestFlight 로 아이폰에서 시험한다. 순서는 `mobile/RELEASE.md` 5절.
-갤럭시 시험은 끝났고 시험 앱은 지웠다. 폰의 통화 기록에 가짜 전화가, `Recordings/Call` 에 녹음 1건이 남아 있다. 지울지는 Simon 이 정한다.
+갤럭시 시험은 끝났다. 시험 앱, 시험 통화 기록 19건, 그 녹음 1건을 지웠다.
 
 ### Simon 이 정한 것 (26.12.25 21:35)
 - Apple 라이선스 계약에 동의했다. 앱 등록을 맡겼다.
