@@ -1,0 +1,213 @@
+import { router } from 'expo-router';
+import { Settings } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { AppState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  LayoutAnimationConfig,
+  ReduceMotion,
+  useReducedMotion,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { EjectCall } from '../../modules/eject-call';
+import { AddCallerSheet } from '../home/AddCallerSheet';
+import { Choices } from '../home/Choices';
+import { checkDelay } from '../home/delay';
+import { DelaySheet } from '../home/DelaySheet';
+import { EjectButton, RING_SPACE } from '../home/EjectButton';
+import { HandsFreeSheet } from '../home/HandsFreeSheet';
+import { Notice, type NoticeContent } from '../home/Notice';
+import { OverlaySheet } from '../home/OverlaySheet';
+import { LiveSentence } from '../home/LiveSentence';
+import { useStart } from '../home/useStart';
+import { useT } from '../i18n';
+import { Banner, useExpectsBanner } from '../services/ads';
+import { useCallState } from '../state/call';
+import { removeCaller, type Caller } from '../state/callers';
+import { AppText, Button, Group, Press, Row } from '../ui/components';
+import { buttonPaneHeight, useLayout } from '../ui/layout';
+import { duration, ease } from '../ui/motion';
+import { space, useColors } from '../ui/theme';
+
+type OpenSheet = 'caller' | 'delay' | 'handsFree';
+
+/** Room for the sentence and all choices at normal text size, so they fit without scrolling. */
+const PANEL_HEIGHT = 320;
+const HEADER_HEIGHT = 56;
+/** Google makes an anchored banner at most this high, and never more than a fifth of the screen. */
+const MAX_BANNER_HEIGHT = 150;
+
+export default function Home() {
+  const t = useT();
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { height, fontScale } = useWindowDimensions();
+  const { twoPane, buttonSize, maxContentWidth } = useLayout();
+  const { phase } = useCallState();
+  const expectsBanner = useExpectsBanner();
+  const [hasTriggers] = useState(() => EjectCall.getCapabilities().backgroundTriggers.length > 0);
+  const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const [notice, setNotice] = useState<NoticeContent | null>(null);
+  const starter = useStart(() => setNotice({ text: t('startFailed') }));
+  const swap = useSwapAnimation();
+  useCheckedDelay();
+
+  const paneHeight = buttonPaneHeight({
+    height: height - insets.top - insets.bottom - HEADER_HEIGHT,
+    button: buttonSize + 2 * RING_SPACE + space.s,
+    choices: PANEL_HEIGHT * fontScale,
+    banner: expectsBanner ? Math.min(MAX_BANNER_HEIGHT, height * 0.2) : 0,
+    twoPane,
+  });
+
+  const closeSheet = () => setSheet(null);
+  const closeNotice = () => setNotice(null);
+
+  const remove = (caller: Caller) => {
+    const undo = removeCaller(caller);
+    setNotice({
+      text: t('callerRemoved', { name: caller.name }),
+      action: { label: t('undo'), onPress: undo },
+    });
+  };
+
+  return (
+    <View
+      style={[
+        styles.fill,
+        {
+          backgroundColor: colors.bg,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
+      <View style={styles.header}>
+        <AppText variant="sentence" accessibilityRole="header" style={styles.fill}>
+          {t('appName')}
+        </AppText>
+        <Press
+          onPress={() => router.push('/settings')}
+          accessibilityLabel={t('settings')}
+          style={styles.settings}
+        >
+          <Settings color={colors.text} size={24} strokeWidth={1.75} />
+        </Press>
+      </View>
+
+      <View style={[styles.body, twoPane && styles.row]}>
+        <View
+          style={[
+            styles.buttonPane,
+            twoPane ? styles.paneCentered : styles.paneAbovePanel,
+            { height: paneHeight },
+          ]}
+        >
+          <EjectButton size={buttonSize} onPress={starter.startCall} covered={starter.covered} />
+        </View>
+        <ScrollView
+          style={styles.fill}
+          contentContainerStyle={[
+            styles.panelContent,
+            { maxWidth: maxContentWidth },
+            twoPane && styles.panelCentered,
+          ]}
+        >
+          <LayoutAnimationConfig skipEntering>
+            <LiveSentence />
+            {phase === 'idle' ? (
+              <Animated.View key="choices" {...swap} style={styles.choices}>
+                <Choices
+                  onAddCaller={() => {
+                    closeNotice();
+                    setSheet('caller');
+                  }}
+                  onRemoveCaller={remove}
+                  onCustomDelay={() => setSheet('delay')}
+                />
+                <Group>
+                  <Row
+                    label={t('handsFree')}
+                    note={t(hasTriggers ? 'handsFreeOff' : 'handsFreeIos')}
+                    onPress={() => setSheet('handsFree')}
+                  />
+                </Group>
+              </Animated.View>
+            ) : (
+              <Animated.View key="cancel" {...swap}>
+                <Button
+                  label={t(phase === 'armed' ? 'stopWaiting' : 'cancel')}
+                  onPress={() => EjectCall.cancel()}
+                />
+              </Animated.View>
+            )}
+          </LayoutAnimationConfig>
+        </ScrollView>
+        {notice && <Notice content={notice} onClose={closeNotice} />}
+      </View>
+
+      <Banner />
+
+      {sheet === 'caller' && <AddCallerSheet onClose={closeSheet} />}
+      {sheet === 'delay' && <DelaySheet onClose={closeSheet} />}
+      {sheet === 'handsFree' && <HandsFreeSheet onClose={closeSheet} onArm={starter.arm} />}
+      <OverlaySheet starter={starter} />
+    </View>
+  );
+}
+
+/** The user can change permissions whenever the app is in the background. */
+function useCheckedDelay() {
+  useEffect(() => {
+    checkDelay();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') checkDelay();
+    });
+    return () => subscription.remove();
+  }, []);
+}
+
+/** The choices and the cancel control trade places with a fade and a small shift. */
+function useSwapAnimation() {
+  const reducedMotion = useReducedMotion();
+  const fadeIn = FadeIn.duration(duration.swapPanel).reduceMotion(ReduceMotion.Never);
+  const shiftIn = FadeInDown.duration(duration.swapPanel)
+    .easing(ease)
+    .withInitialValues({ transform: [{ translateY: 8 }] });
+  return {
+    entering: reducedMotion ? fadeIn : shiftIn,
+    exiting: FadeOut.duration(duration.press).reduceMotion(ReduceMotion.Never),
+  };
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: HEADER_HEIGHT,
+    paddingLeft: space.l,
+    paddingRight: space.xs,
+  },
+  settings: { alignItems: 'center', justifyContent: 'center' },
+  // The cover of an immediate call grows out of the button over everything else.
+  body: { flex: 1, zIndex: 1 },
+  row: { flexDirection: 'row' },
+  buttonPane: { alignItems: 'center', zIndex: 1 },
+  paneCentered: { flex: 1, justifyContent: 'center' },
+  paneAbovePanel: { justifyContent: 'flex-end', paddingBottom: space.s },
+  panelContent: {
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: space.l,
+    paddingBottom: space.l,
+    gap: space.l,
+  },
+  panelCentered: { flexGrow: 1, justifyContent: 'center' },
+  choices: { gap: space.m },
+});

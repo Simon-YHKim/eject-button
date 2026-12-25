@@ -1,0 +1,37 @@
+{
+  "en": {
+    "title": "Call me",
+    "phrase": "Call me with ${applicationName}",
+    "alarmUsage": "Used to alert you at the time you set when you choose a longer delay."
+  },
+  "ko": {
+    "title": "전화 부르기",
+    "phrase": "${applicationName}에서 전화 부르기",
+    "alarmUsage": "긴 대기 시간을 고르면, 정한 시간에 알려드리는 데 사용해요."
+  },
+  "ja": {
+    "title": "電話を鳴らす",
+    "phrase": "${applicationName}で電話を鳴らす",
+    "alarmUsage": "長い待ち時間を選んだとき、設定した時刻にお知らせするために使います。"
+  },
+  "zh-Hans": {
+    "title": "给我来电",
+    "phrase": "用${applicationName}给我来电",
+    "alarmUsage": "选择较长的等待时间时，用于在您设定的时间提醒您。"
+  },
+  "zh-Hant": {
+    "title": "打給我",
+    "phrase": "用${applicationName}打給我",
+    "alarmUsage": "選擇較長的等待時間時，用來在您設定的時間提醒您。"
+  },
+  "es": {
+    "title": "Llámame",
+    "phrase": "Llámame con ${applicationName}",
+    "alarmUsage": "Se usa para avisarte a la hora que fijaste cuando eliges una espera larga."
+  },
+  "hi": {
+    "title": "मुझे कॉल करो",
+    "phrase": "${applicationName} से मुझे कॉल करो",
+    "alarmUsage": "लंबा इंतज़ार चुनने पर, आपके तय किए समय पर आपको सूचित करने के लिए।"
+  }
+}

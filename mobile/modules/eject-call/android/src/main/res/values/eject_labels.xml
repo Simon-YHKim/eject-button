@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eject_label_app">Eject Button</string>
+    <string name="eject_label_calculator">Calculator</string>
+    <string name="eject_label_memo">Notes</string>
+    <string name="eject_label_weather">Weather</string>
+    <string name="eject_label_clock">Clock</string>
+</resources>

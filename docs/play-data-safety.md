@@ -82,7 +82,7 @@ SDK 동봉 목록:
 
 | 데이터 | 수집 | 공유 | 목적 |
 |---|---|---|---|
-| Crash logs | ✅ | ❌ | Analytics, App functionality (Firebase Crashlytics 는 아직 통합 안 됐으나 향후 추가 시 여기 체크) |
+| Crash logs | ✅ | ❌ | Analytics, App functionality (Firebase Crashlytics. 1.0.10부터 출시 빌드가 보낸다. Play Console 답변과 맞는지 확인 필요) |
 | Diagnostics | ✅ | ❌ | Analytics (Clarity 세션 로그) |
 | Other app performance data | ✅ | ❌ | Performance |
 
@@ -134,7 +134,7 @@ SDK 동봉 목록:
 - [x] AdMob → Advertising ID 수집·공유 선언
 - [x] Firebase Analytics → pseudo ID 수집 선언
 - [x] Clarity → 세션 로그 / 화면 녹화성 이벤트 수집 선언
-- [ ] 향후 Crashlytics 추가 시 이 문서 §2-12 업데이트
+- [ ] Crashlytics(1.0.10부터 사용 중)가 Play Console 데이터 보안 답변과 개인정보처리방침에 들어 있는지 확인
 - [ ] 향후 로그인 시스템 추가 시 §2-1 (Personal info) 재검토
 
 ---

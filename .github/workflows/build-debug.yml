@@ -6,6 +6,13 @@ on:
       - 'claude/**'
       - main
       - Eject_Button_app
+    # Every run publishes a prerelease of the old app, so only its own files start one.
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
   workflow_dispatch: {}
 
 permissions:

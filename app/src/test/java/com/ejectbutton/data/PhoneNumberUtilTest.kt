@@ -62,12 +62,12 @@ class PhoneNumberUtilTest {
 
     @Test
     fun `korean 11 digit gets 3-4-4 hyphens`() {
-        assertEquals("010-2484-1120", formatPhoneWithHyphens("01024841120", "KR"))
+        assertEquals("010-1484-1120", formatPhoneWithHyphens("01014841120", "KR"))
     }
 
     @Test
     fun `korean with country code plus noise normalized`() {
-        assertEquals("010-2484-1120", formatPhoneWithHyphens("+82 10-2484 1120", "KR"))
+        assertEquals("010-1484-1120", formatPhoneWithHyphens("+82 10-1484 1120", "KR"))
     }
 
     @Test
@@ -95,6 +95,6 @@ class PhoneNumberUtilTest {
 
     @Test
     fun `unknown country falls back to 3-4-4 for 11 digits`() {
-        assertEquals("010-2484-1120", formatPhoneWithHyphens("01024841120", "XX"))
+        assertEquals("010-1484-1120", formatPhoneWithHyphens("01014841120", "XX"))
     }
 }

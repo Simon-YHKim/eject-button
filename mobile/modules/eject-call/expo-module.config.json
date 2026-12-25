@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["EjectCallModule"] },
+  "android": { "modules": ["com.ejectbutton.call.EjectCallModule"] }
+}

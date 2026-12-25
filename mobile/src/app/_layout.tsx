@@ -1,0 +1,106 @@
+import { NavigationBar } from 'expo-navigation-bar';
+import { Stack, useRouter } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect, useRef } from 'react';
+import { Appearance, AppState, Platform, View } from 'react-native';
+
+import { showInterstitialAfterCall } from '../services/ads';
+import { maybeAskForReview } from '../services/growth';
+import { useAppServices } from '../services/start';
+import { useCallState } from '../state/call';
+import { useCallProfile } from '../state/profile';
+import { getSettings, useSettings } from '../state/settings';
+import { useColors, useIsDark } from '../ui/theme';
+
+/** Set to false to never show a full-screen ad after a call. */
+const SHOW_AD_AFTER_CALL = true;
+/** On Android the call covers the app, which comes back a moment after the call ended. */
+const TIME_TO_COME_BACK = 3000;
+
+void SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const colors = useColors();
+  const isDark = useIsDark();
+  const { introSeen, theme } = useSettings();
+  const { phase } = useCallState();
+
+  useCallProfile();
+  useAppServices();
+  useAfterCall();
+  useInCallScreen();
+  useReviewRequest();
+
+  // The keyboard, system dialogs and the space behind the app follow the chosen theme too.
+  useEffect(() => Appearance.setColorScheme(theme === 'system' ? 'auto' : theme), [theme]);
+  useEffect(() => void SystemUI.setBackgroundColorAsync(colors.bg), [colors.bg]);
+
+  return (
+    <View
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      onLayout={() => void SplashScreen.hideAsync()}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationBar style={isDark ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Protected guard={introSeen} redirectTo="intro">
+          <Stack.Screen name="index" />
+        </Stack.Protected>
+        <Stack.Protected guard={!introSeen} redirectTo="index">
+          <Stack.Screen name="intro" options={{ animation: 'fade' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={phase === 'inCall'}>
+          <Stack.Screen name="in-call" options={{ animation: 'fade', gestureEnabled: false }} />
+        </Stack.Protected>
+      </Stack>
+    </View>
+  );
+}
+
+/** The demo call of the intro is not followed by an ad. */
+function useAfterCall() {
+  const { phase } = useCallState();
+  const answered = useRef(false);
+  useEffect(() => {
+    if (phase === 'inCall') answered.current = getSettings().introSeen;
+    // A tap on "Turn off" makes the phase idle later, and that is no moment for an ad.
+    if (phase === 'armed') answered.current = false;
+    if (phase !== 'idle' || !answered.current) return;
+    answered.current = false;
+    if (!SHOW_AD_AFTER_CALL) return;
+    if (AppState.currentState === 'active') {
+      void showInterstitialAfterCall();
+      return;
+    }
+    const endedAt = Date.now();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      subscription.remove();
+      // Later the user did something else in between, and an ad would only surprise. A timer cannot
+      // tell, because it stands still while the app is in the background.
+      if (Date.now() - endedAt <= TIME_TO_COME_BACK) void showInterstitialAfterCall();
+    });
+    return () => subscription.remove();
+  }, [phase]);
+}
+
+/** Android draws the running call itself. On iOS the user can open the app during a call. */
+function useInCallScreen() {
+  // Unlike the global `router`, this one also works when a call runs before the first render.
+  const router = useRouter();
+  const { phase } = useCallState();
+  useEffect(() => {
+    if (Platform.OS === 'ios' && phase === 'inCall') router.navigate('/in-call');
+  }, [phase, router]);
+}
+
+function useReviewRequest() {
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void maybeAskForReview();
+    });
+    return () => subscription.remove();
+  }, []);
+}

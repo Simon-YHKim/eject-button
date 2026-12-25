@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eject_label_app">비상탈출</string>
+    <string name="eject_label_calculator">계산기</string>
+    <string name="eject_label_memo">메모장</string>
+    <string name="eject_label_weather">날씨</string>
+    <string name="eject_label_clock">시계</string>
+</resources>

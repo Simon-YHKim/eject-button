@@ -1,0 +1,33 @@
+// with-eject-android.js applies this file at the end of android/app/build.gradle.
+// Every setting is a Gradle property (-Pname=value) or an environment variable with the same name.
+def setting = { name ->
+  providers.gradleProperty(name).orElse(providers.environmentVariable(name)).orNull
+}
+def keystore = setting('RELEASE_KEYSTORE_FILE')
+
+apply plugin: 'com.google.firebase.crashlytics'
+
+android {
+  defaultConfig {
+    versionCode = setting('versionCodeOverride')?.toInteger() ?: versionCode
+    versionName = setting('versionNameOverride') ?: versionName
+  }
+
+  // Without a keystore, release builds keep the debug key of the Expo template: fine for a local
+  // test, and Google Play refuses it.
+  if (keystore) {
+    signingConfigs {
+      release {
+        storeFile = file(keystore)
+        storePassword = setting('RELEASE_KEYSTORE_PASSWORD')
+        keyAlias = setting('RELEASE_KEY_ALIAS')
+        keyPassword = setting('RELEASE_KEY_PASSWORD')
+      }
+    }
+    buildTypes.release.signingConfig = signingConfigs.release
+  }
+
+  buildTypes.release.firebaseCrashlytics {
+    mappingFileUploadEnabled = keystore != null
+  }
+}
