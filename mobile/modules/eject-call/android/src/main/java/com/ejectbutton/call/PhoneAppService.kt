@@ -33,7 +33,10 @@ private class PhoneAppCall(private val controller: CallController, call: Call, a
     init {
         setAddress(address, TelecomManager.PRESENTATION_ALLOWED)
         setCallerDisplayName(call.profile.callerName, TelecomManager.PRESENTATION_ALLOWED)
-        connectionCapabilities = CAPABILITY_MUTE or CAPABILITY_SUPPORT_HOLD or CAPABILITY_HOLD
+        // Without the last one the system itself tries to send the message of a declined call. Android and
+        // One UI then stop, because our account has no SIM. Other makers may not.
+        connectionCapabilities = CAPABILITY_MUTE or CAPABILITY_SUPPORT_HOLD or CAPABILITY_HOLD or
+            CAPABILITY_CAN_SEND_RESPONSE_VIA_CONNECTION
         audioModeIsVoip = true
         setRinging()
         MainScope().launch {
@@ -55,6 +58,8 @@ private class PhoneAppCall(private val controller: CallController, call: Call, a
     }
 
     override fun onReject(rejectReason: Int) = onReject()
+
+    /** Nobody gets the message. */
     override fun onReject(replyMessage: String?) = onReject()
     override fun onDisconnect() = controller.end(EndReason.HUNG_UP)
     override fun onAbort() = onDisconnect()

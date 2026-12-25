@@ -43,10 +43,10 @@ class PhoneApp(context: Context) {
     }
 
     /** [PhoneAppService] is asked for the call next. Returns false if the account is switched off. */
-    fun ring(profile: CallProfile): Boolean {
+    fun ring(call: Call): Boolean {
         if (!isSwitchedOn) return false
         val extras = Bundle()
-        extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS, address(profile))
+        extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS, address(call))
         return try {
             telecom?.addNewIncomingCall(account, extras)
             true
@@ -57,12 +57,23 @@ class PhoneApp(context: Context) {
     }
 
     /**
-     * The phone app shows a SIP address as it is, so that can be the name. For a phone number it
-     * shows the name from the contacts, or the bare number.
+     * For a phone number the phone app shows the name from the contacts, or the bare number. Google's
+     * shows a SIP address as it is, so that can be the name of someone who is not in the contacts.
+     * Samsung's shows "No caller ID" for it, so there the number is large and the name is small.
      */
-    private fun address(profile: CallProfile): Uri? = when {
-        profile.contactNumber != null -> Uri.fromParts(PhoneAccount.SCHEME_TEL, profile.contactNumber, null)
-        profile.callerName.isNotBlank() -> Uri.fromParts(PhoneAccount.SCHEME_SIP, profile.callerName, null)
-        else -> null
+    private fun address(call: Call): Uri? {
+        val name = call.profile.callerName
+        val number = call.profile.contactNumber
+            ?: PhoneNumber.find(call.label)?.value.takeIf { telecom?.defaultDialerPackage == SAMSUNG_DIALER }
+        return when {
+            number != null -> Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null)
+            name.isNotBlank() -> Uri.fromParts(PhoneAccount.SCHEME_SIP, name, null)
+            else -> null
+        }
     }
 }
+
+private const val SAMSUNG_DIALER = "com.samsung.android.dialer"
+
+/** Too long for an emergency number. */
+private val PhoneNumber = Regex("""[+(]?\d(?:[ ()./-]*\d){6,}""")

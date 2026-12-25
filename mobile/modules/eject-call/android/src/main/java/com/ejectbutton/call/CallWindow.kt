@@ -50,6 +50,7 @@ class CallWindow(
         LayoutParams.MATCH_PARENT,
         LayoutParams.TYPE_APPLICATION_OVERLAY,
         // The bars stay visible: hiding them makes the system explain full screen in a panel.
+        // Only OneUi9Style hides one, on Samsung phones, which have no such panel.
         LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_LAYOUT_INSET_DECOR or
             LayoutParams.FLAG_SHOW_WHEN_LOCKED or LayoutParams.FLAG_TURN_SCREEN_ON or
             LayoutParams.FLAG_KEEP_SCREEN_ON,

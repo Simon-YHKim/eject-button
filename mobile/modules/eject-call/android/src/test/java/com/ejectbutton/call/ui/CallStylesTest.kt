@@ -23,11 +23,11 @@ class CallStylesTest {
 
     @Test
     fun `the Galaxy screen follows the Android version`() {
-        assertEquals(OneUi.CARD, OneUi.of(sdk = 26, minor = 0))
-        assertEquals(OneUi.CARD, OneUi.of(sdk = 35, minor = 0))
-        assertEquals(OneUi.CARD, OneUi.of(sdk = 36, minor = 0))
-        assertEquals(OneUi.TILES, OneUi.of(sdk = 36, minor = 1))
-        assertEquals(OneUi.TILES_HIGH, OneUi.of(sdk = 37, minor = 0))
+        assertEquals("oneui card", CallStyles.oneUi(sdk = 26, minor = 0).toString())
+        assertEquals("oneui card", CallStyles.oneUi(sdk = 35, minor = 0).toString())
+        assertEquals("oneui card", CallStyles.oneUi(sdk = 36, minor = 0).toString())
+        assertEquals("oneui tiles", CallStyles.oneUi(sdk = 36, minor = 1).toString())
+        assertEquals("oneui 9", CallStyles.oneUi(sdk = 37, minor = 0).toString())
     }
 
     @Test

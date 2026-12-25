@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.ComponentName
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Looper
 import android.telecom.Connection
 import android.telecom.DisconnectCause
@@ -114,6 +115,27 @@ class PhoneAppTest {
     }
 
     @Test
+    fun `the Galaxy phone app gets the number, because it shows no other address`() {
+        telecom.setDefaultDialerPackage("com.samsung.android.dialer")
+        fun address(label: String): String {
+            controller.setProfile(profileJson(style = "system", labels = listOf(label)))
+            assertEquals(StartResult.OK, controller.start(BUTTON))
+            runService()
+            val connection = telecom.allowIncomingCall(telecom.lastIncomingCall)!!
+            connection.onReject()
+            settle()
+            return Uri.decode(connection.address.toString())
+        }
+        assertEquals("tel:010-1234-5678", address("010-1234-5678"))
+        assertEquals("tel:(312) 555-0137", address("(312) 555-0137"))
+        assertEquals("tel:312.555.0137", address("312.555.0137"))
+        assertEquals("tel:030/1234567", address("030/1234567"))
+        assertEquals("tel:010-1234-5678", address("휴대전화 010-1234-5678"))
+        assertEquals("sip:Mom", address("Mobile"))
+        assertEquals("an emergency number", "sip:Mom", address("112"))
+    }
+
+    @Test
     fun `declining ends the call`() {
         val connection = ring()
         connection.onReject()
@@ -126,6 +148,12 @@ class PhoneAppTest {
         val connection = ring()
         connection.onReject("Can't talk now")
         assertEnded(connection, DisconnectCause.REJECTED)
+    }
+
+    @Test
+    fun `the system leaves the message to us, so it sends no real SMS`() {
+        val sendsItself = Connection.CAPABILITY_CAN_SEND_RESPONSE_VIA_CONNECTION
+        assertEquals(sendsItself, ring().connectionCapabilities and sendsItself)
     }
 
     @Test

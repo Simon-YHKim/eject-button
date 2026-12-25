@@ -44,6 +44,7 @@ fun callStrings(json: JSONObject) = CallStrings(
     mute = json.getString("mute"),
     speaker = json.getString("speaker"),
     keypad = json.getString("keypad"),
+    hide = json.getString("hide"),
     bluetooth = json.getString("bluetooth"),
     record = json.getString("record"),
     more = json.getString("more"),

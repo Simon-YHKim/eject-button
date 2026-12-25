@@ -14,6 +14,7 @@ data class CallStrings(
     val mute: String,
     val speaker: String,
     val keypad: String,
+    val hide: String,
     val bluetooth: String,
     val record: String,
     val more: String,

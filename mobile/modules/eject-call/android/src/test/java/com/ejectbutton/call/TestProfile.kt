@@ -3,7 +3,7 @@ package com.ejectbutton.call
 import org.json.JSONObject
 
 private val TEXTS = listOf(
-    "incomingCall", "accept", "decline", "endCall", "mute", "speaker", "keypad", "bluetooth", "record", "more",
+    "incomingCall", "accept", "decline", "endCall", "mute", "speaker", "keypad", "hide", "bluetooth", "record", "more",
     "hold", "addCall", "videoCall", "callAssist", "sendMessage", "swipeUpToAnswer", "callEnded",
     "notificationTitle", "notificationText", "overlayMissing",
 )

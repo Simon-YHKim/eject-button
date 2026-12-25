@@ -43,6 +43,7 @@ val EnglishStrings = CallStrings(
     mute = "Mute",
     speaker = "Speaker",
     keypad = "Keypad",
+    hide = "Hide",
     bluetooth = "Bluetooth",
     record = "Record",
     more = "More",

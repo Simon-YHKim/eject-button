@@ -24,7 +24,8 @@ import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 private val Sizes = listOf(320 to 568, 360 to 640, 412 to 915, 640 to 360, 915 to 412, 673 to 841, 1280 to 800)
-private val OneUiStyles = OneUi.entries.map(::OneUiStyle)
+private val CardStyle = OneUiStyle(hasCard = true)
+private val OneUiStyles = listOf(CardStyle, OneUiStyle(hasCard = false), OneUi9Style)
 private val PixelStyles = listOf(false, true).map(::PixelStyle)
 private val Styles: List<CallStyle> = OneUiStyles + PixelStyles
 
@@ -144,6 +145,20 @@ class CallScreenTest {
     }
 
     @Test
+    fun `on One UI 9 only one text gets smaller with the text size of the phone`() {
+        fun heights(fontScale: Float): List<Float> {
+            screen.show(412, 915, fontScale) {
+                OneUi9Style.Incoming(CallUi("Mom", "Mobile", EnglishStrings), actions)
+            }
+            return listOf("Incoming call", "Mom", "Mobile", "Send message").map { screen.textBounds(it)!!.height }
+        }
+        val normal = heights(1f)
+        val small = heights(0.8f)
+        assertEquals(normal.dropLast(1), small.dropLast(1))
+        assertTrue("$small", small.last() < normal.last())
+    }
+
+    @Test
     fun `the menu lets no tap through`() {
         for (style in Styles) {
             showInCall(style)
@@ -158,7 +173,7 @@ class CallScreenTest {
     @Test
     fun `the menu does not cover the typed digits`() {
         // On the tiles the menu covers the keypad button, so it has to be closed first.
-        for (style in Styles.filter { it !is OneUiStyle || it.version == OneUi.CARD }) {
+        for (style in PixelStyles + CardStyle) {
             showInCall(style)
             screen.tap("More")
             screen.tap("Keypad")
@@ -272,7 +287,7 @@ class CallScreenTest {
         for (style in OneUiStyles) {
             showInCall(style)
             val isOnCard = screen.hasButton("Hold")
-            assertEquals("$style", style.version == OneUi.CARD, isOnCard)
+            assertEquals("$style", style == CardStyle, isOnCard)
             screen.tap("More")
             assertTrue("$style", "Add call" in screen.texts())
             screen.tap("Hold")

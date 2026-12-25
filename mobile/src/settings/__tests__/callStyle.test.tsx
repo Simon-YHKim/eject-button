@@ -82,6 +82,17 @@ test('the phone app brings its own background', async () => {
   expect(screen.getByText(/saved photo appears too/)).toBeOnTheScreen();
 });
 
+test('says whose name is large on a Galaxy', async () => {
+  updateSettings({ callStyle: 'system' });
+  jest.mocked(EjectCall.getCapabilities).mockReturnValueOnce({
+    ...EjectCall.getCapabilities(),
+    autoStyle: 'oneui',
+  });
+  await render(<CallStyleScreen />);
+  expect(screen.getByText(/the number is large and the name is small/)).toBeOnTheScreen();
+  expect(screen.queryByText(/saved photo appears too/)).not.toBeOnTheScreen();
+});
+
 test('the screen of the phone itself needs a switch in the phone settings first', async () => {
   const status = jest.mocked(EjectCall.getPermission).mockReturnValue('denied');
   jest.mocked(EjectCall.requestPermission).mockResolvedValueOnce('denied');

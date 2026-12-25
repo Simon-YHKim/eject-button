@@ -199,9 +199,11 @@ fun CallKeypad(
     keyColor: Color,
     modifier: Modifier = Modifier,
     keyHeight: Dp = 56.dp,
+    digitSize: TextUnit = 26.sp,
+    letterSize: Dp = 10.dp,
 ) {
     // Independent of the font scale: the letters are decoration and must not push the digits out.
-    val lettersSize = with(LocalDensity.current) { 10.dp.toSp() }
+    val lettersSize = with(LocalDensity.current) { letterSize.toSp() }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KeyGap)) {
         for (row in KeypadKeys.chunked(3)) {
             Row(
@@ -223,7 +225,7 @@ fun CallKeypad(
                         CallText(
                             digit,
                             color,
-                            26.sp,
+                            digitSize,
                             Modifier.weight(1f, fill = false).clearAndSetSemantics {},
                             minSize = 10.sp,
                         )

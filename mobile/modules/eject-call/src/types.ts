@@ -44,6 +44,7 @@ export type CallStrings = {
   mute: string;
   speaker: string;
   keypad: string;
+  hide: string;
   bluetooth: string;
   record: string;
   more: string;

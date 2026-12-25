@@ -113,7 +113,9 @@ export default function CallStyleScreen() {
       </Group>
       {usesSystem ? (
         <>
-          <AppText color="muted">{t('systemContactHint')}</AppText>
+          <AppText color="muted">
+            {t(autoStyle === 'oneui' ? 'systemContactHintGalaxy' : 'systemContactHint')}
+          </AppText>
           <AppText color="muted">{t('systemNote')}</AppText>
         </>
       ) : (

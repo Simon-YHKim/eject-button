@@ -85,7 +85,7 @@ class CallSession(
     }
 
     private fun ringInPhoneApp(): Boolean {
-        val rings = controller.phoneApp.ring(call.profile)
+        val rings = controller.phoneApp.ring(call)
         if (rings) realCalls.close() // It would take this call for a real one.
         return rings
     }

@@ -3,13 +3,14 @@ package com.ejectbutton.call.ui
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /**
  * Material Symbols Rounded, filled, 24 px (https://github.com/google/material-design-icons,
- * Apache License 2.0). [Cassette] is our own drawing.
+ * Apache License 2.0). [Cassette] and all icons after it are our own drawings.
  */
 object CallIcons {
     val Call = symbol(
@@ -161,6 +162,63 @@ object CallIcons {
             fill = SolidColor(Color.White),
         )
         .build()
+
+    private const val HANDSET =
+        "M20,14.6C25,14.6 30,15.4 34,17C37,18.2 38.5,20.3 38.5,22.6C38.5,25 36.4,26.8 34,26.2L28.9,25" +
+            "C28,24.8 27.5,24.2 27.4,23.4L27.1,20.9C27,20 26.6,19.7 25.8,19.6C22,19.2 18,19.2 14.2,19.6" +
+            "C13.4,19.7 13,20 12.9,20.9L12.6,23.4C12.5,24.2 12,24.8 11.1,25L6,26.2C3.6,26.8 1.5,25 1.5,22.6" +
+            "C1.5,20.3 3,18.2 6,17C10,15.4 15,14.6 20,14.6Z"
+
+    /** Rounder than [CallEnd] and [Call], as on a Galaxy. */
+    val HandsetDown = symbol(HANDSET, viewport = 40f)
+    val Handset = ImageVector.Builder(defaultWidth = 40.dp, defaultHeight = 40.dp, viewportWidth = 40f, viewportHeight = 40f)
+        .addGroup(rotate = -135f, pivotX = 20f, pivotY = 20f, scaleX = 0.95f, scaleY = 0.95f)
+        .addPath(addPathNodes(HANDSET), fill = SolidColor(Color.White))
+        .clearGroup()
+        .build()
+
+    // The Galaxy screen of One UI 9 has thin icons.
+    val SpeakerLine = line(
+        "M6.4,12.6H10.6L17,7V25L10.6,19.4H6.4A1.4,1.4 0 0 1 5,18V14A1.4,1.4 0 0 1 6.4,12.6Z" +
+            "M20.4,11.6A5,5 0 0 1 20.4,20.4M23.2,7.4A11.6,11.6 0 0 1 23.2,24.6",
+    )
+    val MicOffLine = line(
+        "M12.4,8.1A3.6,3.6 0 0 1 19.6,8.1V14.8A3.6,3.6 0 0 1 12.4,14.8ZM7.8,14.6A8.2,8.2 0 0 0 24.2,14.6" +
+            "M10.1,27.7H21.9M6.5,4.8L27,25.2",
+    )
+    val BluetoothLine = line("M7.8,10.6L25,21.6L16.2,27.4V4.6L25,10.4L7.8,21.4")
+    val KeypadDots = dots(1.8f, (0..8).map { 9.5f + it % 3 * 6.5f to 6.4f + it / 3 * 6.4f } + (16f to 25.6f))
+    val MoreDots = dots(2f, listOf(16f to 7.4f, 16f to 16f, 16f to 24.6f))
+    val CassetteLine = line(
+        "M7,7H25A2.4,2.4 0 0 1 27.4,9.4V22.6A2.4,2.4 0 0 1 25,25H7A2.4,2.4 0 0 1 4.6,22.6V9.4A2.4,2.4 0 0 1 7,7Z" +
+            "M13.8,15.4A2.6,2.6 0 1 1 8.6,15.4A2.6,2.6 0 1 1 13.8,15.4Z" +
+            "M23.4,15.4A2.6,2.6 0 1 1 18.2,15.4A2.6,2.6 0 1 1 23.4,15.4ZM11.2,18H20.8",
+    )
+    val Stars = symbol(
+        "M12.5,2.7Q13.5,8.7 18.6,9.8Q13.5,10.9 12.5,16.9Q11.5,10.9 6.4,9.8Q11.5,8.7 12.5,2.7Z" +
+            "M5.6,6.4L6.2,8Q4.7,9.8 6.4,11.1L9.3,12Q6.7,12.7 5.7,17Q4.8,12.8 1.3,11.7Q4.8,10.8 5.6,6.4Z" +
+            "M6.6,0.9Q7,2.6 8.7,3Q7,3.4 6.6,5.1Q6.2,3.4 4.5,3Q6.2,2.6 6.6,0.9Z" +
+            "M16.9,14.9Q17.3,16.6 19,17Q17.3,17.4 16.9,19.1Q16.5,17.4 14.8,17Q16.5,16.6 16.9,14.9Z",
+        viewport = 20f,
+    )
+
+    private fun line(path: String) =
+        ImageVector.Builder(defaultWidth = 32.dp, defaultHeight = 32.dp, viewportWidth = 32f, viewportHeight = 32f)
+            .addPath(
+                addPathNodes(path),
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.1f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+            .build()
+
+    private fun dots(radius: Float, centers: List<Pair<Float, Float>>) = symbol(
+        centers.joinToString("") { (x, y) ->
+            "M${x - radius},${y}a$radius,$radius 0 1 0 ${2 * radius},0a$radius,$radius 0 1 0 ${-2 * radius},0Z"
+        },
+        viewport = 32f,
+    )
 
     private fun symbol(path: String, viewport: Float = 960f) =
         ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = viewport, viewportHeight = viewport)

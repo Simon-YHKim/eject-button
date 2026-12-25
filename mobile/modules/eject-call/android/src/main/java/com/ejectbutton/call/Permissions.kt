@@ -110,8 +110,12 @@ class Permissions(private val context: Context, private val controller: CallCont
     }
 }
 
-/** The list with the switches, one step deeper than the public page. It moved with Android 17. */
+/**
+ * The list with the switches, one step deeper than the public page. It moved with Android 17, to an
+ * app that has another name on Pixels than on Galaxies.
+ */
 private val ACCOUNT_SWITCHES = arrayOf(
     "com.android.server.telecom" to "com.android.server.telecom",
     "com.google.android.telecomui" to "com.android.server.telecomui",
+    "com.android.server.telecomui" to "com.android.server.telecomui",
 ).map { (app, code) -> Intent().setClassName(app, "$code.settings.EnableAccountPreferenceActivity") }.toTypedArray()
