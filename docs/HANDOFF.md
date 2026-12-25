@@ -14,7 +14,47 @@
 
 ---
 
-## Latest — 26.12.25 16:18 / Expo 앱(Android·iOS) 구현 완료, PR 전 (사용 한도로 중단)
+## Latest — 26.12.25 17:31 / 리뷰 지적 수정, Android 16·17 확인, PR 생성
+
+브랜치 `claude/expo-ios-migration`. 새 앱은 `mobile/`, 기존 앱 `app/` 은 그대로다.
+설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
+
+### 이번에 한 것
+- 교차 리뷰(사진 · 스타일 · Swift/계약 · 문구)를 끝내고 지적을 고쳤다. 커밋 `ce678a1`.
+  밝은 사진 위 글자 대비, 대기 중 사진 교체, 메뉴가 키패드를 가림, 작은 창에서 입력한 숫자가 안 보임, 1.7.5 연락처 발신자 인식, iOS 실패/취소 구분.
+- Android 17 에서 찾은 문제 둘을 고쳤다. 커밋 `959288a`.
+  ① 알림 등 아이콘이 아닌 경로로 연 뒤 뒤로 가기를 누르면 광고 WebView 가 앱을 죽였다(대기 중인 전화 포함).
+  ② 발신 계정 목록이 다른 앱(`com.google.android.telecomui`)으로 옮겨갔다. 시험한 이미지에서는 공개 설정 화면이 목록을 열다 죽어서, 앱이 목록을 바로 연다.
+
+### 확인한 것
+- `npm run check` 통과(테스트 182개), 엔진 테스트 128개 통과 (로컬, `959288a`).
+- CI: `ce678a1` 에서 check · android · ios 통과. `959288a` 의 결과는 PR 에서 본다.
+- Android 16 에뮬레이터: 3버튼 내비게이션, 시스템 사진 선택기, 대기 중 사진 교체, 새하얀 사진, 통화 중 메뉴.
+- Android 17 에뮬레이터(16 KB 페이지, 오디오 제한 강제): 첫 실행, 화면 꺼진 채 10초 뒤 울림, 폰 자체 전화 화면으로 받기/끊기, 갤럭시 스타일 울림, 뒤로 가기 3회.
+
+### 확인 못 한 것
+- 삼성 실기기. "이 폰의 진짜 전화 화면" 에서 폰의 통화 배경이 나오는지는 추정이다.
+- 아이폰 실기기. CallKit 수신 화면은 시뮬레이터에서 울리지 않는다.
+- 구매, 헤드셋 버튼, Doze 중 긴 지연, Android 10 흔들기.
+- 사진 선택기가 열린 동안 Android 가 앱을 종료하면 고른 사진이 사라진다(다시 고르면 된다). 고치지 않고 주석으로 남겼다.
+
+### 다음 1개
+PR 의 CI 를 확인하고 Simon 이 머지 여부를 정한다. 변경이 크고 새 권한이 있어 자동 머지하지 않는다.
+
+### Simon 결정이 필요한 것
+- 무선 연결된 갤럭시(SM-S948N)에 설치해 시험해도 되는지. 답이 없어 건드리지 않았다. 안 정하면 삼성 지원은 "미확인" 으로 남는다.
+- iOS: Apple Developer 가입, 아이콘 아래 앱 이름(통화 화면에 그대로 보인다), iOS 용 AdMob ID.
+- 통화 직후 전면 광고 유지 여부(`mobile/src/app/_layout.tsx` 의 `SHOW_AD_AFTER_CALL`).
+- "갤럭시/픽셀 스타일" 이름과 모양의 스토어 정책 위험, `docs/play-policy-declarations.md` 98행의 "to impersonate as" 문구.
+- 개인정보처리방침 · Play 데이터 보안 답변 갱신(`mobile/RELEASE.md` 2절).
+
+### 자료 위치 (이 PC에만 있음, git 제외)
+`_local/tools/`: `engine.sh`(엔진 테스트), `shots.sh`(스타일별 그림), `sign.sh`, `lib.sh`, `ui.py`.
+에뮬레이터는 `eject_test_api29`(5582) · `eject_test_api36`(5580) · `eject_test_api37`(5584)만 쓴다.
+
+---
+
+## 26.12.25 16:18 / Expo 앱(Android·iOS) 구현 완료, PR 전 (사용 한도로 중단)
 
 브랜치 `claude/expo-ios-migration`, origin 에 push 됨. 새 앱은 `mobile/`, 기존 앱 `app/` 은 그대로다.
 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
