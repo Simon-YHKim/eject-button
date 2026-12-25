@@ -6,6 +6,7 @@ import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -17,6 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONException
 import org.json.JSONObject
 
 private const val RING_MILLIS = 45_000L
@@ -58,11 +60,23 @@ class CallController(
         get() = Trigger.of(prefs.getString("armed", null))
         set(value) = prefs.edit { putString("armed", value?.id) }
 
-    private val _state = MutableStateFlow(resting())
+    /** Null before JavaScript sent the first one, or if another version of the app saved it. */
+    val profile: CallProfile?
+        get() = prefs.getString("profile", null)?.let {
+            try {
+                callProfile(JSONObject(it))
+            } catch (error: JSONException) {
+                Log.w("EjectCall", "The saved profile cannot be read", error)
+                null
+            }
+        }
+
+    private val _state = MutableStateFlow(savedCountdown() ?: resting())
     val state = _state.asStateFlow()
 
-    val profile: CallProfile?
-        get() = prefs.getString("profile", null)?.let { callProfile(JSONObject(it)) }
+    init {
+        _state.value.firesAt?.let { ringAt(it, _state.value.call!!) }
+    }
 
     fun setProfile(json: JSONObject) {
         // A broken profile fails here, where JavaScript sees it, and not when the call is due.
@@ -79,7 +93,7 @@ class CallController(
             profile == null -> StartResult.UNSUPPORTED
             !canShow(profile) -> StartResult.NEEDS_OVERLAY
             else -> {
-                val call = Call(profile, profile.callerLabels.randomOrNull().orEmpty(), trigger)
+                val call = newCall(profile, trigger)
                 logStart(call)
                 if (profile.delaySeconds > 0) countDown(call) else ring(call)
                 StartResult.OK
@@ -113,6 +127,7 @@ class CallController(
     fun onTriggered() {
         val trigger = armed ?: return
         if (_state.value.phase != Phase.ARMED || SystemClock.elapsedRealtime() < triggersFrom) return
+        if (isInternetCall()) return
         if (start(trigger) == StartResult.NEEDS_OVERLAY) showOverlayMissing()
     }
 
@@ -120,9 +135,8 @@ class CallController(
         val state = _state.value
         when {
             state.phase == Phase.COUNTDOWN -> ring(state.call!!)
-            state.call == null && setAt < createdAt -> profile?.let {
-                ring(Call(it, it.callerLabels.randomOrNull().orEmpty(), trigger))
-            }
+            state.call == null && setAt < createdAt && !isRealCall() ->
+                profile?.let { ring(newCall(it, trigger)) }
         }
     }
 
@@ -147,6 +161,7 @@ class CallController(
         val call = state.call ?: return
         handler.removeCallbacksAndMessages(null)
         alarm.cancel()
+        clearCountdown()
         wakeLock.release()
 
         val millis = state.answeredAt?.let { SystemClock.elapsedRealtime() - it } ?: 0
@@ -169,7 +184,9 @@ class CallController(
     }
 
     /** After a restart of the process or the phone a trigger is still armed, but nothing listens. */
-    fun resume() = publish(_state.value)
+    fun resume() {
+        if (profile != null) publish(_state.value)
+    }
 
     fun onOverlayFailed() {
         showOverlayMissing()
@@ -189,13 +206,49 @@ class CallController(
         val firesAt = SystemClock.elapsedRealtime() + delay
         val isExact = alarm.set(firesAt, call.trigger)
         if (delay <= SHORT_DELAY_MILLIS || !isExact) wakeLock.acquire(delay + LOCK_MARGIN_MILLIS)
-        handler.postDelayed({ ring(call) }, delay)
+        saveCountdown(firesAt, call.trigger)
+        ringAt(firesAt, call)
         publish(CallState(Phase.COUNTDOWN, call.trigger, firesAt = firesAt, call = call))
     }
+
+    private fun ringAt(time: Long, call: Call) {
+        handler.postDelayed({ ring(call) }, time - SystemClock.elapsedRealtime())
+    }
+
+    private fun saveCountdown(firesAt: Long, trigger: Trigger) = prefs.edit {
+        putLong("countdown_fires_at", firesAt)
+        putString("countdown_trigger", trigger.id)
+        putInt("countdown_boot", bootCount())
+    }
+
+    private fun clearCountdown() = prefs.edit {
+        remove("countdown_fires_at")
+        remove("countdown_trigger")
+        remove("countdown_boot")
+    }
+
+    /** The countdown of a process that was killed. Its alarm is still set, unless the phone restarted. */
+    private fun savedCountdown(): CallState? {
+        val firesAt = prefs.getLong("countdown_fires_at", 0)
+        val trigger = Trigger.of(prefs.getString("countdown_trigger", null)) ?: return null
+        val isAhead = firesAt > SystemClock.elapsedRealtime() && prefs.getInt("countdown_boot", -1) == bootCount()
+        val profile = profile
+        if (!isAhead || profile == null) {
+            clearCountdown()
+            return null
+        }
+        return CallState(Phase.COUNTDOWN, trigger, firesAt = firesAt, call = newCall(profile, trigger))
+    }
+
+    private fun bootCount() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+
+    private fun newCall(profile: CallProfile, trigger: Trigger) =
+        Call(profile, profile.callerLabels.randomOrNull().orEmpty(), trigger)
 
     private fun ring(call: Call) {
         handler.removeCallbacksAndMessages(null)
         alarm.cancel()
+        clearCountdown()
         wakeLock.acquire(RING_MILLIS + LOCK_MARGIN_MILLIS)
         handler.postDelayed({ end(EndReason.MISSED) }, RING_MILLIS)
         publish(CallState(Phase.RINGING, call.trigger, call = call))
@@ -217,11 +270,14 @@ class CallController(
         }
     }
 
-    /** Calls of other apps are not checked: some keep the audio in call mode all the time. */
-    private fun isRealCall(): Boolean {
-        val mode = context.getSystemService(AudioManager::class.java).mode
-        return mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL
-    }
+    private val audioMode get() = context.getSystemService(AudioManager::class.java).mode
+
+    /** Internet calls do not stop the button: some apps keep the audio in call mode all the time. */
+    private fun isRealCall() = audioMode == AudioManager.MODE_RINGTONE || audioMode == AudioManager.MODE_IN_CALL
+
+    /** Since Android 11 the system resets the mode of an app that has no call. */
+    private fun isInternetCall() =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && audioMode == AudioManager.MODE_IN_COMMUNICATION
 
     private fun showOverlayMissing() {
         val text = profile?.strings?.overlayMissing ?: return

@@ -11,6 +11,7 @@ import android.hardware.SensorManager
 import android.media.AudioManager
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import com.ejectbutton.call.EndReason.DECLINED
 import com.ejectbutton.call.EndReason.HUNG_UP
@@ -238,6 +239,52 @@ class CallControllerTest {
     }
 
     @Test
+    fun `the alarm does not ring into a real call when the process was killed`() {
+        val setAt = SystemClock.elapsedRealtime()
+        pass(1)
+        val restarted = newController()
+        app.getSystemService(AudioManager::class.java).mode = AudioManager.MODE_IN_CALL
+        restarted.onAlarm(BUTTON, setAt)
+        assertEquals(IDLE, restarted.state.value.phase)
+    }
+
+    @Test
+    fun `a countdown survives the end of the process and can be cancelled`() {
+        controller.setProfile(profileJson(delaySeconds = 600))
+        controller.start(BUTTON)
+        val firesAt = state.firesAt
+        val restarted = newController()
+        assertEquals(COUNTDOWN, restarted.state.value.phase)
+        assertEquals(firesAt, restarted.state.value.firesAt)
+        assertEquals(BUTTON, restarted.state.value.trigger)
+
+        restarted.cancel()
+        assertTrue(shadowOf(alarms).scheduledAlarms.isEmpty())
+        assertEquals(IDLE, newController().state.value.phase)
+    }
+
+    @Test
+    fun `a restored countdown rings on time`() {
+        controller.setProfile(profileJson(delaySeconds = 600))
+        controller.start(BUTTON)
+        pass(100)
+        val restarted = newController()
+        pass(499)
+        assertEquals(COUNTDOWN, restarted.state.value.phase)
+        pass(1)
+        assertEquals(RINGING, restarted.state.value.phase)
+        assertEquals(IDLE, newController().state.value.phase)
+    }
+
+    @Test
+    fun `a restart of the phone ends the countdown`() {
+        controller.setProfile(profileJson(delaySeconds = 600))
+        controller.start(BUTTON)
+        Settings.Global.putInt(app.contentResolver, Settings.Global.BOOT_COUNT, 7)
+        assertEquals(IDLE, newController().state.value.phase)
+    }
+
+    @Test
     fun `cancelling the countdown leaves nothing behind`() {
         controller.setProfile(profileJson(delaySeconds = 10))
         controller.start(BUTTON)
@@ -329,6 +376,37 @@ class CallControllerTest {
         controller.cancel()
         assertEquals(CallState(IDLE), state)
         assertEquals(CallState(IDLE), newController().state.value)
+    }
+
+    @Test
+    fun `a trigger does not ring into an internet call, the button does`() {
+        app.getSystemService(AudioManager::class.java).mode = AudioManager.MODE_IN_COMMUNICATION
+        controller.arm(SHAKE)
+        controller.onTriggered()
+        assertEquals(ARMED, phase)
+        assertEquals(StartResult.OK, controller.start(BUTTON))
+    }
+
+    @Test
+    fun `an armed trigger listens again after a restart of the phone or an update`() {
+        controller.arm(SHAKE)
+        shadowOf(app).clearStartedServices()
+        CallController.instance = newController()
+        ResumeReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
+        CallController.instance = null
+        assertEquals(ComponentName(app, CallService::class.java), shadowOf(app).nextStartedService.component)
+    }
+
+    @Test
+    fun `a saved profile that this version cannot read is replaced`() {
+        controller.arm(SHAKE)
+        shadowOf(app).clearStartedServices()
+        app.getSharedPreferences("eject_call", Context.MODE_PRIVATE).edit().putString("profile", "{}").commit()
+        val updated = newController()
+        updated.resume()
+        assertNull(shadowOf(app).nextStartedService)
+        updated.setProfile(profileJson())
+        assertEquals("Mom", updated.profile?.callerName)
     }
 
     @Test

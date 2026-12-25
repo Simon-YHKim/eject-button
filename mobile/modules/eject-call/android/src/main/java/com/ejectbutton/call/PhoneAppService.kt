@@ -54,6 +54,7 @@ private class PhoneAppCall(private val controller: CallController, call: Call, a
         controller.end(EndReason.DECLINED)
     }
 
+    override fun onReject(rejectReason: Int) = onReject()
     override fun onReject(replyMessage: String?) = onReject()
     override fun onDisconnect() = controller.end(EndReason.HUNG_UP)
     override fun onAbort() = onDisconnect()

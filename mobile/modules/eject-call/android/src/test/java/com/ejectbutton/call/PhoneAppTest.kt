@@ -128,6 +128,13 @@ class PhoneAppTest {
     }
 
     @Test
+    fun `declining with a reason ends the call too`() {
+        val connection = ring()
+        connection.onReject(android.telecom.Call.REJECT_REASON_DECLINED)
+        assertEnded(connection, DisconnectCause.REJECTED)
+    }
+
+    @Test
     fun `nobody answers`() {
         val connection = ring()
         settle(45)

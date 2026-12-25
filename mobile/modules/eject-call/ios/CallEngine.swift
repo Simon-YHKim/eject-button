@@ -35,8 +35,8 @@ public final class CallEngine: NSObject {
   }
 
   public func start(_ trigger: Trigger) async -> StartResult {
-    guard call == nil, !observer.calls.contains(where: { !$0.hasEnded }) else { return .busy }
-    guard let profile = CallStore.profile else { return .unsupported }
+    guard call == nil else { return .busy }
+    guard !isInRealCall, let profile = CallStore.profile else { return .unsupported }
 
     let started = Call(trigger: trigger, profile: profile)
     call = started
@@ -55,10 +55,14 @@ public final class CallEngine: NSObject {
   @discardableResult
   public func ring() async -> Bool {
     guard var ringing = call, ringing.phase == .countdown else { return false }
+    // After a restart of the app the observer does not report a call that was already there.
+    if isInRealCall {
+      finish(.realCall)
+      return false
+    }
     ringing.phase = .ringing
     call = ringing
     CallStore.waitingCall = nil
-    BackupAlerts.remove(ringing.id)
     stayAwake()
     publish()
     setTimer(Self.ringSeconds) { self.finish(.missed) }
@@ -86,8 +90,12 @@ public final class CallEngine: NSObject {
         done.resume(returning: error == nil)
       }
     }
-    // For example, a Focus that does not let calls through.
-    if !shown, call?.id == id { finish(.failed, tellSystem: false) }
+    if shown {
+      BackupAlerts.remove(id)
+    } else if call?.id == id {
+      // For example, a Focus that does not let calls through.
+      finish(.failed, tellSystem: false)
+    }
     return shown
   }
 
@@ -101,7 +109,8 @@ public final class CallEngine: NSObject {
     call = nil
     timer?.cancel()
     CallStore.waitingCall = nil
-    BackupAlerts.remove(ended.id)
+    // An alarm gets through a Focus that refused the call.
+    if reason != .failed { BackupAlerts.remove(ended.id) }
     if tellSystem, ended.phase != .countdown {
       provider.reportCall(
         with: ended.id, endedAt: nil, reason: reason == .missed ? .unanswered : .remoteEnded)
@@ -112,6 +121,8 @@ public final class CallEngine: NSObject {
     publish()
     letSleep()
   }
+
+  private var isInRealCall: Bool { observer.calls.contains { !$0.hasEnded } }
 
   private func answer() {
     timer?.cancel()

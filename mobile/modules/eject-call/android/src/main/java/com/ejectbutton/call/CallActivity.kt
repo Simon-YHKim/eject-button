@@ -1,9 +1,12 @@
 package com.ejectbutton.call
 
 import android.app.Activity
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager.LayoutParams
+import androidx.core.view.WindowCompat
+import com.ejectbutton.call.ui.CallStyles
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -26,8 +29,25 @@ class CallActivity : Activity() {
         }
         // If it ever outlives the call window, it must not block the phone.
         window.addFlags(LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_TOUCHABLE)
+        colorBarIcons()
         scope.launch {
             CallController.get(this@CallActivity).state.collect { if (it.phase < Phase.RINGING) finishAndRemoveTask() }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        colorBarIcons()
+    }
+
+    /** The system takes the colour of the icons from this window, not from the one above it. */
+    private fun colorBarIcons() {
+        val style = CallController.get(this).state.value.call?.profile?.style ?: return
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val isDark = CallStyles.resolve(style, Build.MANUFACTURER).isDark(night == Configuration.UI_MODE_NIGHT_YES)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
         }
     }
 

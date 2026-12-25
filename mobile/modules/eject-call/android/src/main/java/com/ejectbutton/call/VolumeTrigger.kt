@@ -20,6 +20,8 @@ private const val EXTRA_PREVIOUS_VOLUME = "android.media.EXTRA_PREV_VOLUME_STREA
 
 /** The echo of a change that [VolumeTrigger] made itself arrives within this time. */
 private const val ECHO_MILLIS = 100L
+/** Hidden in the SDK. The system uses this stream for a call on a Bluetooth headset. */
+private const val STREAM_BLUETOOTH_SCO = 6
 /** Keeps a sleeping phone awake from one press to the next. */
 private const val AWAKE_MILLIS = 3_000L
 
@@ -73,6 +75,11 @@ class VolumeTrigger(
     /** [direction] is 0 when the key is released. */
     private fun onKey(direction: Int) {
         if (direction == 0) return
+        if (audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION) {
+            // The keys belong to the real call.
+            val stream = if (audio.isBluetoothScoOn) STREAM_BLUETOOTH_SCO else AudioManager.STREAM_VOICE_CALL
+            return audio.adjustStreamVolume(stream, direction, 0)
+        }
         if (audio.isMusicActive) {
             passedOnAt = SystemClock.elapsedRealtime()
             audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)

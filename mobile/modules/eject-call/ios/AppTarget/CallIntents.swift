@@ -37,7 +37,7 @@ struct RingAlarmIntent: LiveActivityIntent {
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    await CallEngine.shared.ring()
+    guard await CallEngine.shared.ring() else { throw CallFailed() }
     return .result()
   }
 }

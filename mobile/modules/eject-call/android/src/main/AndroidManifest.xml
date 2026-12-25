@@ -21,8 +21,14 @@
     <!-- Ends the fake call when a real one comes in, and tells whether our calling account is on. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
+    <!-- An armed trigger listens again after a restart of the phone. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application>
-        <!-- Nothing is collected until the user agrees and JavaScript turns it on. -->
+        <!--
+          Analytics is off until the user agrees and JavaScript turns it on. Release builds send crash
+          reports without asking, as the old app did.
+        -->
         <meta-data
             android:name="firebase_analytics_collection_enabled"
             android:value="false" />
@@ -49,6 +55,16 @@
         <receiver
             android:name="com.ejectbutton.call.CallAlarm$Receiver"
             android:exported="false" />
+
+        <!-- Only the system can send these. -->
+        <receiver
+            android:name="com.ejectbutton.call.ResumeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Its own task, so that the app itself does not come to the front with a call. -->
         <activity

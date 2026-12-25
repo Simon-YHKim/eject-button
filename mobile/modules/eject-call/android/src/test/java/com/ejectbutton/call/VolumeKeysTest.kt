@@ -1,5 +1,6 @@
 package com.ejectbutton.call
 
+import android.app.Activity
 import android.app.Application
 import android.view.KeyEvent
 import android.view.KeyEvent.ACTION_DOWN
@@ -58,15 +59,32 @@ class VolumeKeysTest {
     }
 
     @Test
-    fun `recording takes every press and never rings`() {
+    fun `recording takes every press once and never rings`() {
         controller.arm(Trigger.VOLUME)
         val recorded = mutableListOf<VolumeStep>()
         keys.recorder = { recorded += it }
         assertTrue(tap(KEYCODE_VOLUME_UP, 1_000))
         assertTrue(down(KEYCODE_VOLUME_DOWN, 1_300))
         assertTrue(down(KEYCODE_VOLUME_DOWN, 1_700, repeat = 1))
+        assertTrue(up(KEYCODE_VOLUME_DOWN, 1_800))
         assertEquals(listOf(VolumeStep.UP, VolumeStep.DOWN), recorded)
         assertEquals(Phase.ARMED, controller.state.value.phase)
+    }
+
+    /** React Native passes on only the release of a key while a sheet is open. */
+    @Test
+    fun `recording works in a sheet`() {
+        val recorded = mutableListOf<VolumeStep>()
+        keys.recorder = { recorded += it }
+        assertTrue(up(KEYCODE_VOLUME_UP, 1_000))
+        assertEquals(listOf(VolumeStep.UP), recorded)
+    }
+
+    /** React Native asks for the handlers in the constructor of the activity. */
+    @Test
+    fun `the handlers do not need a context when they are made`() {
+        CallController.instance = null
+        assertEquals(1, EjectCallPackage().createReactActivityHandlers(Activity()).size)
     }
 
     @Test

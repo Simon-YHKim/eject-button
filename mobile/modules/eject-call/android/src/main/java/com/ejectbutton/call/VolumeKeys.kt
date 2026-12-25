@@ -15,19 +15,19 @@ class VolumeKeys(private val controller: CallController) {
     /** Returns true to keep the key from changing the volume. */
     fun onKeyDown(event: KeyEvent): Boolean {
         val step = stepOf(event.keyCode) ?: return false
-        val isFirst = event.repeatCount == 0
-        recorder?.let { record ->
-            if (isFirst) record(step)
-            return true
-        }
+        if (recorder != null) return true
         // A held key changes the volume as usual.
-        pressed = step.takeIf { isFirst && isArmed() }
+        pressed = step.takeIf { event.repeatCount == 0 && isArmed() }
         return pressed != null
     }
 
     fun onKeyUp(event: KeyEvent): Boolean {
         val step = stepOf(event.keyCode) ?: return false
-        if (recorder != null) return true
+        // While a sheet is open, React Native passes on only the release of a key.
+        recorder?.let { record ->
+            record(step)
+            return true
+        }
         val isTap = step == pressed
         pressed = null
         if (!isTap) return false

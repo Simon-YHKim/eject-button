@@ -24,7 +24,7 @@ A paid developer account is needed for TestFlight, the App Store and time-sensit
 The simulator cannot answer these. Test on iOS 16.4 to 18 and on iOS 26.1 or later.
 
 1. Now, 10 and 25 seconds: does it ring with the phone locked, with another app open and in silent mode?
-2. Does ringing stop after 45 seconds while the phone is locked? iOS may suspend the app earlier.
+2. Does ringing stop after 45 seconds while the phone is locked? iOS may suspend the app earlier. Also answer between 45 and 60 seconds: the call must not start after it stopped.
 3. A Focus such as Do Not Disturb: does iOS refuse the call, and does the app say so?
 4. 60 seconds, phone locked: does the alarm ring, and does its button start the call without unlocking?
 5. The same with alarms denied: does the notification arrive, and does opening it start the call?
