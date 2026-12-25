@@ -1,6 +1,7 @@
 package com.ejectbutton.call.ui
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -46,12 +47,14 @@ private val PreviewInsets = PaddingValues(top = 36.dp, bottom = 24.dp)
  * bottom up, so the buttons get their full size first and the caller's name gets what is left.
  *
  * @param panel drawn behind the controls up to the window edges, so it gets the insets.
+ * @param sheet drawn over everything up to the window edges.
  */
 @Composable
 fun CallLayout(
     background: Modifier,
     dark: Boolean,
     panel: @Composable CallArea.(insets: PaddingValues) -> Unit = {},
+    sheet: @Composable BoxScope.(insets: PaddingValues) -> Unit = {},
     caller: @Composable CallArea.() -> Unit,
     controls: @Composable CallArea.() -> Unit,
 ) {
@@ -90,6 +93,7 @@ fun CallLayout(
                     panel = { area.panel(PaddingValues(left, 0.dp, right, insets.calculateBottomPadding())) },
                 )
             }
+            sheet(insets)
         }
     }
 }

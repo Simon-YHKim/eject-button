@@ -8,6 +8,9 @@ import android.view.View
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import android.widget.FrameLayout
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.setViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
@@ -34,6 +37,7 @@ class CallWindow(
     init {
         root.setViewTreeLifecycleOwner(owner)
         root.setViewTreeSavedStateRegistryOwner(owner)
+        root.setViewTreeOnBackPressedDispatcherOwner(owner)
         root.addView(ComposeView(context).apply { setContent(content) })
         windows.addView(root, params())
         owner.registry.currentState = Lifecycle.State.RESUMED
@@ -73,18 +77,22 @@ class CallWindow(
         }
 
         override fun dispatchKeyEvent(event: KeyEvent): Boolean = when {
-            // Back does not end a real call either.
-            event.keyCode == KeyEvent.KEYCODE_BACK -> true
+            // Back closes a list, but it does not end a real call either.
+            event.keyCode == KeyEvent.KEYCODE_BACK -> {
+                if (event.action == KeyEvent.ACTION_UP) owner.onBackPressedDispatcher.onBackPressed()
+                true
+            }
             stepOf(event.keyCode) != null && onVolumeKey() -> true
             else -> super.dispatchKeyEvent(event)
         }
     }
 
     /** What Compose expects of an activity. */
-    private class WindowOwner : LifecycleOwner, SavedStateRegistryOwner {
+    private class WindowOwner : LifecycleOwner, SavedStateRegistryOwner, OnBackPressedDispatcherOwner {
         val registry = LifecycleRegistry(this)
         private val saved = SavedStateRegistryController.create(this).apply { performRestore(null) }
 
+        override val onBackPressedDispatcher = OnBackPressedDispatcher()
         override val lifecycle get() = registry
         override val savedStateRegistry get() = saved.savedStateRegistry
     }

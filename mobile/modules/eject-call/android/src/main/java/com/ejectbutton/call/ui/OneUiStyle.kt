@@ -78,10 +78,14 @@ class OneUiStyle(val hasCard: Boolean) : CallStyle {
     @Composable
     override fun Incoming(ui: CallUi, actions: CallActions) {
         var dragged by remember { mutableStateOf<String?>(null) }
+        var replying by remember { mutableStateOf(false) }
         val others = alphaBeside(dragged)
         CallLayout(
             background = callBackground(ui.photo, IncomingBackground),
             dark = true,
+            sheet = { insets ->
+                OneUiReplies(replying, ui, insets, { replying = false }, actions.decline) { MessageHandle(ui, it) }
+            },
             caller = {
                 Status(ui.strings.incomingCall)
                 Name(ui)
@@ -104,19 +108,13 @@ class OneUiStyle(val hasCard: Boolean) : CallStyle {
                     Modifier.padding(bottom = (height * 0.05f).coerceIn(12.dp, 44.dp)),
                     onDrag = { dragged = it },
                 )
-                Column(
-                    Modifier.optional(5).fillMaxWidth().alpha(others),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.size(width * 0.36f, 2.dp).background(Color.White.copy(alpha = 0.6f), CircleShape))
-                    CallText(
-                        ui.strings.sendMessage,
-                        Color.White.copy(alpha = 0.9f),
-                        14.sp,
-                        Modifier.padding(top = 10.dp, bottom = 2.dp),
-                        weight = FontWeight.Medium,
-                    )
-                }
+                MessageHandle(
+                    ui,
+                    Modifier
+                        .optional(5)
+                        .alpha(if (replying) 0f else others)
+                        .repliesHandle(ui, isOpen = false) { replying = true },
+                )
             },
         )
     }
@@ -329,6 +327,20 @@ private fun AssistCircle(strings: CallStrings, selected: Boolean, modifier: Modi
                 TileIcon(CallIcons.Sparkle, selected, 22.dp)
             }
         }
+    }
+}
+
+@Composable
+private fun MessageHandle(ui: CallUi, modifier: Modifier) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth(0.36f).height(2.dp).background(Color.White.copy(alpha = 0.6f), CircleShape))
+        CallText(
+            ui.strings.sendMessage,
+            Color.White.copy(alpha = 0.9f),
+            14.sp,
+            Modifier.padding(top = 10.dp, bottom = 2.dp),
+            weight = FontWeight.Medium,
+        )
     }
 }
 

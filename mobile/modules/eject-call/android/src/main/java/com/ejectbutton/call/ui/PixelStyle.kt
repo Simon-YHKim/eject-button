@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,9 +79,11 @@ class PixelStyle(private val tap: Boolean) : CallStyle {
     override fun Incoming(ui: CallUi, actions: CallActions) {
         val colors = pixelColors()
         val onBackground = colors.over(ui.photo)
+        var replying by remember { mutableStateOf(false) }
         CallLayout(
             background = callBackground(ui.photo, Modifier.background(colors.background)),
             dark = colors.dark,
+            sheet = { insets -> PixelReplies(replying, ui, insets, colors.dark, { replying = false }, actions.decline) },
             caller = {
                 CallText(
                     ui.strings.incomingCall,
@@ -96,6 +99,10 @@ class PixelStyle(private val tap: Boolean) : CallStyle {
                         .optional(3)
                         .padding(bottom = (height * 0.045f).coerceIn(16.dp, 40.dp))
                         .background(colors.chip, CircleShape)
+                        .then(
+                            if (ui.replies.isEmpty()) Modifier
+                            else Modifier.callButton(ui.strings.sendMessage, CircleShape) { replying = true },
+                        )
                         .padding(horizontal = 22.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,

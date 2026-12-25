@@ -29,6 +29,13 @@ private val OneUiStyles = listOf(CardStyle, OneUiStyle(hasCard = false), OneUi9S
 private val PixelStyles = listOf(false, true).map(::PixelStyle)
 private val Styles: List<CallStyle> = OneUiStyles + PixelStyles
 
+private val Replies = listOf(
+    "Sorry, I can't talk right now. Please send me a message and I will read it soon.",
+    "I'll call you right back.",
+    "I'll call you later.",
+    "Can't talk now. Call me later?",
+)
+
 private val Names = listOf("Dr. Kim Seoul University Hosp.", "서울대학교병원 응급의료센터 김민수 교수님 진료실", "डॉ. राजेश कुमार श्रीवास्तव जी")
 
 @RunWith(RobolectricTestRunner::class)
@@ -101,6 +108,90 @@ class CallScreenTest {
             showInCall(style)
             screen.tap("End call")
             assertEquals("$style", listOf("accept", "decline", "end"), log)
+        }
+    }
+
+    private fun showReplies(style: CallStyle, width: Int = 412, height: Int = 915, fontScale: Float = 1f) =
+        screen.show(width, height, fontScale, insets = Insets.of(0, 24, 0, 24)) {
+            style.Incoming(CallUi("Mom", "Mobile", EnglishStrings, replies = Replies), actions)
+        }
+
+    @Test
+    fun `a reply declines the call, and a tap beside the list closes it`() {
+        for (style in Styles) {
+            log.clear()
+            showReplies(style)
+            screen.tap("Send message")
+            screen.run(500)
+            screen.tap(Offset(206f, 100f))
+            screen.run(500)
+            assertFalse("$style", screen.hasButton(Replies.last()))
+            screen.tap("Send message")
+            screen.run(500)
+            assertEquals("$style", emptyList<String>(), log)
+            screen.tap(Replies.last())
+            assertEquals("$style", listOf("decline"), log)
+        }
+    }
+
+    @Test
+    fun `a double tap on send message only opens the list`() {
+        for (style in Styles) {
+            showReplies(style)
+            val button = screen.bounds("Send message").center
+            screen.tap(button)
+            screen.run(150)
+            screen.tap(button)
+            screen.run(500)
+            assertEquals("$style", emptyList<String>(), log)
+            assertTrue("$style", screen.hasButton(Replies.last()))
+        }
+    }
+
+    @Test
+    fun `back closes the replies`() {
+        for (style in Styles) {
+            showReplies(style)
+            screen.tap("Send message")
+            screen.run(500)
+            screen.back()
+            screen.run(500)
+            assertFalse("$style", screen.hasButton(Replies.last()))
+        }
+    }
+
+    @Test
+    fun `the last reply can be reached in every window`() {
+        for (style in Styles) for ((width, height) in Sizes) for (fontScale in listOf(1f, 2f)) {
+            showReplies(style, width, height, fontScale)
+            if (!screen.hasButton("Send message")) continue
+            screen.tap("Send message")
+            screen.run(500)
+            val middle = Offset(width / 2f, height * 0.75f)
+            repeat(3) { screen.drag(middle, Offset(0f, height * -0.4f)) }
+            val last = screen.bounds(Replies.last())
+            assertTrue("$style ${width}x$height x$fontScale $last", last.top > 24 && last.bottom <= height - 24)
+        }
+    }
+
+    @Test
+    fun `the replies of one ui follow a swipe up and down`() {
+        for (style in OneUiStyles) {
+            showReplies(style)
+            screen.drag(screen.bounds("Send message").center, Offset(0f, -60f))
+            screen.run(500)
+            val card = screen.bounds(Replies.first())
+            screen.drag(Offset(206f, card.top - 20), Offset(0f, 60f))
+            screen.run(500)
+            assertFalse("$style", screen.hasButton(Replies.first()))
+        }
+    }
+
+    @Test
+    fun `without replies there is nothing to open`() {
+        for (style in Styles) {
+            showIncoming(style)
+            assertFalse("$style", screen.hasButton("Send message"))
         }
     }
 

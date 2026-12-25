@@ -63,6 +63,7 @@ val EnglishStrings = CallStrings(
 class CallScreenRule : ExternalResource() {
     private var close: () -> Unit = {}
     private lateinit var frames: BroadcastFrameClock
+    private lateinit var activity: ComponentActivity
 
     lateinit var view: ComposeView
         private set
@@ -95,14 +96,15 @@ class CallScreenRule : ExternalResource() {
         val recomposer = Recomposer(scope.coroutineContext)
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
 
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        view = ComposeView(activity.get()).apply {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        activity = controller.get()
+        view = ComposeView(activity).apply {
             setParentCompositionContext(recomposer)
             setContent(content)
         }
-        activity.get().setContentView(view)
+        activity.setContentView(view)
         close = {
-            activity.pause().stop().destroy()
+            controller.pause().stop().destroy()
             recomposer.cancel()
             scope.cancel()
         }
@@ -164,6 +166,8 @@ class CallScreenRule : ExternalResource() {
         if (release) touch(MotionEvent.ACTION_UP, start, from + by)
         run(48)
     }
+
+    fun back() = activity.onBackPressedDispatcher.onBackPressed()
 
     fun tap(label: String) = tap(bounds(label).center)
 

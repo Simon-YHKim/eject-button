@@ -92,7 +92,10 @@ class CallSession(
 
     private fun draw() {
         val style = CallStyles.resolve(call.profile.style, context)
-        ui = ui.copy(photo = CallPhoto.load(controller.settings.callPhoto)?.asImageBitmap())
+        ui = ui.copy(
+            photo = CallPhoto.load(controller.settings.callPhoto)?.asImageBitmap(),
+            replies = phoneReplies(context, controller.settings.language),
+        )
         val actions = CallActions(
             accept = controller::answer,
             decline = { controller.end(EndReason.DECLINED) },

@@ -119,6 +119,9 @@ fun formatCallTime(seconds: Long): String {
 /** Android breaks Korean lines inside words. An invisible no-break character between syllables stops that. */
 private val BetweenHangul = Regex("(?<=[가-힣])(?=[가-힣])")
 
+/** For the screen only: screen readers need the text without it. */
+fun String.keepWords() = replace(BetweenHangul, "\uFEFF")
+
 /** Centred text. Shrinks from [size] to [minSize] to stay on one line, then wraps, then ends with an ellipsis. */
 @Composable
 fun CallText(
@@ -131,7 +134,7 @@ fun CallText(
     weight: FontWeight = FontWeight.Normal,
 ) {
     BasicText(
-        text = text.replace(BetweenHangul, "\uFEFF"),
+        text = text.keepWords(),
         modifier = modifier.semantics { this.text = AnnotatedString(text) },
         style = TextStyle(
             color = color,
