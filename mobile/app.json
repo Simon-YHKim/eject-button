@@ -8,20 +8,45 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.simonykim.ejectbutton"
+      "bundleIdentifier": "com.simonykim.ejectbutton",
+      "infoPlist": { "CFBundleAllowMixedLocalizations": true }
     },
     "android": {
       "package": "com.simonykim.ejectbutton",
-      "googleServicesFile": "../app/google-services.json"
+      "googleServicesFile": "../app/google-services.json",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#BA1A20",
+        "foregroundImage": "./assets/android-icon.png",
+        "monochromeImage": "./assets/android-icon.png"
+      },
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.WRITE_CONTACTS"
+      ]
     },
     "plugins": [
+      "./plugins/with-eject-android",
+      "./plugins/with-eject-ios",
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 180,
+          "backgroundColor": "#F4F5F7",
+          "dark": { "backgroundColor": "#121416" }
+        }
+      ],
       [
         "expo-build-properties",
         {
           "android": {
             "minSdkVersion": 26,
-            "targetSdkVersion": 36
+            "targetSdkVersion": 36,
+            "cmakeVersion": "3.31.6",
+            "extraProguardRules": "-keepattributes SourceFile,LineNumberTable\n-keep public class * extends java.lang.Exception"
           }
         }
       ],
@@ -33,7 +58,11 @@
           "delayAppMeasurementInit": true
         }
       ],
-      "expo-iap",
+      ["expo-iap", { "android": { "store": "play" } }],
+      [
+        "expo-contacts",
+        { "contactsPermission": "The contact you pick is shown as the caller on the call screen." }
+      ],
       "expo-tracking-transparency"
     ]
   }

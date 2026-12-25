@@ -1,0 +1,99 @@
+name: Mobile
+
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  push:
+    branches: ["claude/**"]
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npx --yes expo-doctor@1
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Test the call module and build the app
+        working-directory: mobile/android
+        run: ./gradlew :eject-call:testDebugUnitTest :app:assembleDebug -PreactNativeArchitectures=arm64-v8a,x86_64
+      - name: Check 16 KB page alignment, which Google Play requires
+        env:
+          APK: android/app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 "$APK"
+          unzip -q "$APK" -d "$RUNNER_TEMP/apk"
+          ! readelf -lW "$RUNNER_TEMP"/apk/lib/*/*.so | grep ' LOAD ' | grep -vE ' 0x(4|8|10)000$'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  ios:
+    # Expo SDK 58 needs Xcode 26.4 or later.
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: mobile/ios
+      # A release build contains the JavaScript, so the app opens without a development server.
+      - name: Build for the simulator
+        working-directory: mobile/ios
+        run: |
+          xcodebuild -workspace EjectButton.xcworkspace -scheme EjectButton -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet
+          # The archive keeps the file permissions that the artifact upload would drop.
+          ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/EjectButton.app \
+            "$RUNNER_TEMP/EjectButton.app.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-simulator-app
+          path: ${{ runner.temp }}/EjectButton.app.zip
+          if-no-files-found: error

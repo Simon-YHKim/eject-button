@@ -1,0 +1,40 @@
+const {
+  AndroidConfig,
+  withAndroidManifest,
+  withAppBuildGradle,
+  withProjectBuildGradle,
+} = require('expo/config-plugins');
+
+const LAUNCHER = 'android.intent.category.LAUNCHER';
+// 3.0.8 works with the Android Gradle Plugin 9.2 of Expo SDK 58.
+const CRASHLYTICS = "classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'";
+const APP_GRADLE = "apply from: '../../plugins/android-app.gradle'";
+
+module.exports = function withEjectAndroid(config) {
+  // The launcher icons are activity aliases in the manifest of modules/eject-call, so that a
+  // disguise can replace the real one. A launcher category here would add a second, fixed icon.
+  config = withAndroidManifest(config, (mod) => {
+    const activity = AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults);
+    for (const filter of activity['intent-filter'] ?? []) {
+      filter.category = filter.category?.filter(({ $ }) => $['android:name'] !== LAUNCHER);
+    }
+    return mod;
+  });
+
+  config = withProjectBuildGradle(config, ({ modResults, ...mod }) => {
+    if (!modResults.contents.includes(CRASHLYTICS)) {
+      modResults.contents = modResults.contents.replace(
+        /dependencies\s?{/,
+        `dependencies {\n    ${CRASHLYTICS}`,
+      );
+    }
+    return { ...mod, modResults };
+  });
+
+  return withAppBuildGradle(config, (mod) => {
+    if (!mod.modResults.contents.includes(APP_GRADLE)) {
+      mod.modResults.contents += `\n${APP_GRADLE}\n`;
+    }
+    return mod;
+  });
+};
