@@ -86,6 +86,8 @@ jobs:
           xcodebuild -workspace EjectButton.xcworkspace -scheme EjectButton -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet
+          # iOS shows a black screen in place of the launch screen of an app without a signature.
+          codesign --force --deep --sign - build/Build/Products/Release-iphonesimulator/EjectButton.app
           # The archive keeps the file permissions that the artifact upload would drop.
           ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/EjectButton.app \
             "$RUNNER_TEMP/EjectButton.app.zip"
