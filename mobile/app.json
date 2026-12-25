@@ -9,7 +9,10 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.simonykim.ejectbutton",
-      "infoPlist": { "CFBundleAllowMixedLocalizations": true }
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleDisplayName": "SafeCall"
+      }
     },
     "android": {
       "package": "com.simonykim.ejectbutton",
