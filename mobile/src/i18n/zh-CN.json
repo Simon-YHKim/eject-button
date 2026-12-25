@@ -66,7 +66,7 @@
   "overlayBody": "要在其他应用上显示来电界面，请在列表中找到“紧急脱身”并开启。",
   "overlayMissing": "要显示来电界面，请开启“显示在其他应用的上层”。",
   "startFailed": "来电启动失败，请重试。",
-  "introTitle": "不好脱身？来个电话就行。",
+  "introTitle": "不好脱身？\n来个电话就行。",
   "introBody": "按下按钮，手机就会像真的来电一样响起。",
   "introTry": "马上试试",
   "introSkip": "先随便看看",
