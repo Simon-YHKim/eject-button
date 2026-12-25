@@ -61,13 +61,16 @@ name: The app opens and counts down
 - waitForAnimationToEnd
 - takeScreenshot: 10-dark-settings
 - tapOn: 전화 화면.*
+- assertVisible: 연락처에서 고른 사람이면.*
 - waitForAnimationToEnd
 - takeScreenshot: 11-call-screen
 - tapOn: 뒤로
 - tapOn: 프리미엄
+- assertVisible: 구매 복원
 - waitForAnimationToEnd
 - takeScreenshot: 12-premium
 - tapOn: 뒤로
 - tapOn: 도움말과 권한
+- assertVisible: 버튼을 누르면 진짜처럼 전화가 와요\.
 - waitForAnimationToEnd
 - takeScreenshot: 13-help

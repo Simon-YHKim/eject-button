@@ -10,7 +10,7 @@ import { useStart } from '../home/useStart';
 import { useT } from '../i18n';
 import { updateSettings } from '../state/settings';
 import { AppText, Button } from '../ui/components';
-import { useLayout } from '../ui/layout';
+import { pane, useLayout } from '../ui/layout';
 import { space, useColors } from '../ui/theme';
 
 /** The root layout goes on to the home screen as soon as this is saved. */
@@ -47,7 +47,7 @@ export default function Intro() {
           },
         ]}
       >
-        <View style={[styles.texts, { maxWidth: maxContentWidth }, twoPane && styles.fill]}>
+        <View style={[styles.texts, { maxWidth: maxContentWidth }, twoPane && pane]}>
           <AppText variant="title" accessibilityRole="header" style={styles.centered}>
             {t('introTitle')}
           </AppText>
@@ -56,7 +56,7 @@ export default function Intro() {
           </AppText>
           {twoPane && skip}
         </View>
-        <View style={[styles.demo, twoPane && styles.fill]}>
+        <View style={[styles.demo, twoPane && pane]}>
           <EjectButton
             size={buttonSize}
             onPress={starter.startCall}

@@ -28,6 +28,12 @@ export function computeLayout(width: number, height: number, fontScale: number):
   };
 }
 
+/**
+ * One of two equal panes in a row. Not `flex: 1`: when a style turns that on later, as on a rotation,
+ * Yoga keeps the old height of the view as its share of the width.
+ */
+export const pane = { flexGrow: 1, width: 0 } as const;
+
 type HomeParts = {
   /** What the button, the choices and the banner share. */
   height: number;

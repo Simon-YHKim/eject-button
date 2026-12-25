@@ -18,7 +18,7 @@ import { Choices } from '../home/Choices';
 import { checkDelay } from '../home/delay';
 import { DelaySheet } from '../home/DelaySheet';
 import { EjectButton, RING_SPACE } from '../home/EjectButton';
-import { HandsFreeSheet } from '../home/HandsFreeSheet';
+import { HandsFreeSheet, isPad } from '../home/HandsFreeSheet';
 import { Notice, type NoticeContent } from '../home/Notice';
 import { OverlaySheet } from '../home/OverlaySheet';
 import { LiveSentence } from '../home/LiveSentence';
@@ -28,7 +28,7 @@ import { Banner, useExpectsBanner } from '../services/ads';
 import { useCallState } from '../state/call';
 import { removeCaller, type Caller } from '../state/callers';
 import { AppText, Button, Group, Press, Row } from '../ui/components';
-import { placeButton, useLayout } from '../ui/layout';
+import { pane, placeButton, useLayout } from '../ui/layout';
 import { duration, ease } from '../ui/motion';
 import { space, useColors } from '../ui/theme';
 
@@ -136,7 +136,9 @@ export default function Home() {
                 <Group>
                   <Row
                     label={t('handsFree')}
-                    note={t(hasTriggers ? 'handsFreeOff' : 'handsFreeIos')}
+                    note={t(
+                      hasTriggers ? 'handsFreeOff' : isPad() ? 'handsFreeIpad' : 'handsFreeIos',
+                    )}
                     onPress={() => setSheet('handsFree')}
                   />
                 </Group>
@@ -202,7 +204,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, zIndex: 1 },
   row: { flexDirection: 'row' },
   buttonPane: { alignItems: 'center', zIndex: 1 },
-  paneCentered: { flex: 1, justifyContent: 'center' },
+  paneCentered: { ...pane, justifyContent: 'center' },
   paneAbovePanel: { justifyContent: 'flex-end', paddingBottom: space.s },
   panelContent: {
     width: '100%',

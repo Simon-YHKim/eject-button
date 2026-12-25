@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { EjectCall, type BackgroundTrigger, type VolumeStep } from '../../modules/eject-call';
 import { useT } from '../i18n';
@@ -15,6 +15,9 @@ type Props = {
   onClose: () => void;
   onArm: (trigger: BackgroundTrigger) => void;
 };
+
+/** An iPad has no Action button and no Back Tap. */
+export const isPad = () => Platform.OS === 'ios' && Platform.isPad;
 
 /** Ways to get a call while the phone is in a pocket. What is offered depends on the platform. */
 export function HandsFreeSheet({ onClose, onArm }: Props) {
@@ -40,7 +43,7 @@ export function HandsFreeSheet({ onClose, onArm }: Props) {
       )}
       {backgroundTriggers.includes('volume') && <VolumeWay onArm={() => arm('volume')} />}
       {backgroundTriggers.length === 0 && (
-        <Way title={t('shortcutTitle')} body={t('shortcutBody')}>
+        <Way title={t('shortcutTitle')} body={t(isPad() ? 'shortcutBodyIpad' : 'shortcutBody')}>
           <Button
             label={t('shortcutAction')}
             onPress={() => void Linking.openURL('shortcuts://').catch(() => {})}
