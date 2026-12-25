@@ -1,0 +1,87 @@
+# Temporary: finds out why the iOS simulator shows a black screen before the launch screen.
+name: Launch check
+on:
+  push:
+    branches: [claude/ios-launch]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  project:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - uses: actions/upload-artifact@v7
+        with: { name: launch-storyboard, path: mobile/ios/EjectButton/SplashScreen.storyboard }
+  launch:
+    needs: project
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: launch-storyboard }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          xcrun simctl boot "iPhone 17"
+          gh run download 51852984464 -R "$GITHUB_REPOSITORY" -n ios-simulator-app
+          ditto -x -k EjectButton.app.zip .
+          cat SplashScreen.storyboard
+      - name: Make variants
+        run: |
+          python3 - <<'P'
+          import plistlib, re, shutil, subprocess
+          source = open('SplashScreen.storyboard').read()
+          def variant(name, storyboard=None, change=None):
+              app = f'{name}.app'
+              shutil.copytree('EjectButton.app', app, symlinks=True)
+              path = f'{app}/Info.plist'
+              info = plistlib.load(open(path, 'rb'))
+              info['CFBundleIdentifier'] = f'com.example.{name}'
+              info['CFBundleDisplayName'] = info['CFBundleName'] = name
+              info.pop('CFBundleURLTypes', None)
+              if change: change(info)
+              plistlib.dump(info, open(path, 'wb'))
+              if storyboard:
+                  open(f'{name}.storyboard', 'w').write(storyboard)
+                  shutil.rmtree(f'{app}/SplashScreen.storyboardc')
+                  subprocess.run(['xcrun', 'ibtool', '--compile', f'{app}/SplashScreen.storyboardc', '--target-device', 'iphone', '--target-device', 'ipad', '--minimum-deployment-target', '16.4', f'{name}.storyboard'], check=True)
+          def plain(info):
+              info.pop('UILaunchStoryboardName')
+              info['UILaunchScreen'] = {'UIColorName': 'SplashScreenBackground', 'UIImageName': 'SplashScreenLogo'}
+          variant('same')
+          variant('noimage', re.sub(r'<imageView .*?</imageView>', '', re.sub(r'<constraint [^>]*SplashScreen[^>]*/>', '', source), flags=re.S))
+          variant('plain', change=plain)
+          P
+          ls -d *.app
+      - name: Install and open
+        run: |
+          mkdir out
+          xcrun simctl bootstatus "iPhone 17" -b
+          sleep 90
+          xcrun simctl spawn booted log stream --level debug --style compact --predicate 'subsystem BEGINSWITH "com.apple.SplashBoard" OR process == "splashboardd" OR (process == "SpringBoard" AND eventMessage CONTAINS[c] "denylist") OR (process == "ReportCrash" AND eventMessage CONTAINS[c] "splashboard")' > out/launch.log &
+          try() {
+            echo "=== $3 $(date -u +%T)" | tee -a out/launch.log
+            xcrun simctl install booted "$1"
+            sleep 25
+            xcrun simctl io booted recordVideo --codec=h264 --force "out/$3.mp4" & R=$!
+            sleep 4
+            xcrun simctl launch booted "$2"
+            sleep 9
+            kill -INT $R; sleep 4
+            xcrun simctl terminate booted "$2" || true
+          }
+          try EjectButton.app com.simonykim.ejectbutton original
+          try same.app com.example.same same
+          try noimage.app com.example.noimage noimage
+          try plain.app com.example.plain plain
+          try EjectButton.app com.simonykim.ejectbutton original-again
+          cp ~/Library/Logs/DiagnosticReports/*.ips out/ 2>/dev/null || true
+          grep -ciE denylist out/launch.log || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: launch-check, path: out }
