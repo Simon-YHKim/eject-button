@@ -8,16 +8,17 @@
 앱 ID: `com.simonykim.ejectbutton`
 SDK 동봉 목록:
 - Firebase Analytics (`firebase-analytics-ktx`)
+- Firebase Crashlytics (1.0.10부터)
 - Microsoft Clarity (`com.microsoft.clarity:clarity`)
 - Google AdMob (`play-services-ads`)
 - Google Play Billing
 - Google Play Review API
 
-> **버전 2.0(`mobile/`)에서 달라지는 답** — 아래 표는 1.7.5 기준이다. 2.0을 모든 사용자에게 배포한 뒤에 바꾼다.
-> 1.7.5를 쓰는 사람이 남아 있는 동안에는 두 버전 중 더 넓은 쪽을 선언해야 한다.
-> - Microsoft Clarity가 없다. §2-12의 Diagnostics(Clarity 세션 로그)와 §2-13의 Clarity session ID가 빠진다.
-> - 카메라 권한이 없다. 통화 배경 사진은 앱 안에만 복사하고 전송하지 않으므로 §2-5는 그대로 미수집이다.
-> - 연락처에서 사진 대신 이름과 전화번호를 읽는다. 전송하지 않으므로 §2-9는 그대로 미수집이다.
+> **버전 2.0(`mobile/`)에서 달라지는 답** — 아래 표는 1.7.5 기준이다. 1.7.5를 쓰는 사람이 남아 있는 동안에는
+> 두 버전 중 더 넓은 쪽을 선언해야 한다.
+> - Microsoft Clarity가 없다. §2-13의 Clarity session ID가 빠지고, §2-9의 화면 기록 문제도 사라진다.
+> - §2-12의 Diagnostics는 그대로다. AdMob과 Crashlytics가 보낸다.
+> - 통화 배경 사진은 앱 안에만 복사하고 전송하지 않으므로 §2-5는 그대로 미수집이다.
 
 ---
 
@@ -46,17 +47,17 @@ SDK 동봉 목록:
 - Firebase Analytics 가 자동 수집하는 "User pseudo ID" 는
   Personal info 가 아닌 **Device or other IDs** 에 속한다 (Google 공식 가이드).
 
-### 2-2. Financial info — **미수집 (None)**
-카드 번호·은행 계좌·결제 이력 등.
-- 구독·일회성 결제는 Google Play Billing 에만 위임하며, 본 앱은 카드나
-  계정 정보를 직접 다루지 않는다.
+### 2-2. Financial info — **구매 내역만 수집**
+- 카드 번호·은행 계좌: 미수집. 결제는 Google Play Billing 이 처리한다.
+- Purchase history: ✅ 수집. Firebase Analytics 가 앱 안의 구매를 상품·가격과 함께 자동으로 기록하고,
+  앱도 `premium_purchased` 이벤트에 상품 ID 를 보낸다. 목적은 Analytics.
 
 ### 2-3. Health & fitness — **미수집 (None)**
 
 ### 2-4. Messages — **미수집 (None)**
 
 ### 2-5. Photos and videos — **미수집 (None)**
-- Camera 권한은 플래시 LED 토글 전용. 촬영·저장·전송 없음.
+- Camera 권한이 없다(1.0.9에서 제거).
 
 ### 2-6. Audio files — **미수집 (None)**
 - 시스템 기본 벨소리만 재생 (오디오 녹음 안 함).
@@ -65,12 +66,13 @@ SDK 동봉 목록:
 
 ### 2-8. Calendar — **미수집 (None)**
 
-### 2-9. Contacts — **수집하나 기기 외부로 전송하지 않음**
-사용자가 가짜 발신자로 지정한 연락처의 이름·사진 URI 만 SharedPreferences
-에 저장한다.
-- Play 기준: "Processed ephemerally, on-device only" 체크 → **Not collected** 로 선언.
-- 단, 심사관이 연락처 권한을 보고 재확인을 요청할 수 있으니
-  `docs/play-policy-declarations.md` §4 의 근거를 함께 제시.
+### 2-9. Contacts — **1.7.5는 확인 필요, 2.0은 미수집**
+사용자가 가짜 발신자로 고른 연락처의 이름과 전화번호를 기기에 저장한다. 사진은 읽지 않는다.
+- 1.7.5: 홈 화면의 발신자 이름과 기록 화면에 `clarityMask()` 가 없다. Clarity 가 화면을 기록할 때
+  연락처에서 가져온 이름이 함께 전송될 수 있다. Clarity 대시보드의 Settings → Masking 이 Strict 이면
+  모든 글자가 가려진다. 지금 설정은 확인하지 못했다.
+- 2.0: Clarity 가 없고, 이름과 번호를 어디로도 전송하지 않는다 → **Not collected**.
+- 심사관이 연락처 권한을 다시 물으면 `docs/play-policy-declarations.md` §4 의 근거를 함께 제시한다.
 
 ### 2-10. App activity — **수집 + 공유**
 
@@ -81,6 +83,9 @@ SDK 동봉 목록:
 | Installed apps | ❌ | ❌ | — | — |
 | Other user-generated content | ❌ | ❌ | — | — |
 | Other actions (광고 클릭) | ✅ | ✅ AdMob | Advertising | **거부 가능** (Premium 구매 시) |
+
+### 2-10-1. Location — **대략적인 위치 수집**
+- Approximate location: ✅ 수집. Firebase Analytics 와 AdMob 이 IP 주소로 추정한다. 앱은 위치 권한을 쓰지 않는다.
 
 ### 2-11. Web browsing — **미수집 (None)**
 
@@ -136,7 +141,8 @@ SDK 동봉 목록:
 
 ## 제출 전 실제 코드와 일치 확인
 
-- [x] `READ_CONTACTS` → 연락처 **미수집 으로 선언** 가능 여부 검토 완료
+- [ ] `READ_CONTACTS` → Clarity 가림 설정을 확인하고 연락처 답변을 다시 정한다(§2-9)
+- [ ] 구매 내역(§2-2)과 대략적인 위치(§2-10-1)가 Play Console 답변에 들어 있는지 확인
 - [x] AdMob → Advertising ID 수집·공유 선언
 - [x] Firebase Analytics → pseudo ID 수집 선언
 - [x] Clarity → 세션 로그 / 화면 녹화성 이벤트 수집 선언

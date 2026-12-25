@@ -190,30 +190,28 @@
             <p>
                 <strong>Eject Button does not collect, store, or transmit any personal data to our own servers.</strong> The App does not require account creation or user registration of any kind.
             </p>
-            <p>The App stores the following data <strong>locally on your device only</strong>, using Android SharedPreferences:</p>
+            <p>The App stores the following data <strong>on your device</strong>, in its own private storage:</p>
             <ul>
-                <li>Caller names and display settings you configure for fake calls</li>
-                <li>App preferences and settings (ringtone selection, vibration, delay timer, etc.)</li>
-                <li>Language preference</li>
-                <li>From version 2.0: the phone number of a caller, if you enter one or choose a contact</li>
-                <li>From version 2.0: a copy of the photo you choose as the call background</li>
+                <li>The callers you set up: name, display settings, and the phone number if you choose a contact or, from version 2.0, enter a number yourself</li>
+                <li>App preferences and settings (ringtone selection, vibration, delay timer, language, etc.)</li>
                 <li>A history of the fake calls</li>
+                <li>From version 2.0: a copy of the photo you choose as the call background</li>
             </ul>
-            <p>We never send this data anywhere. It is deleted when you uninstall the App or clear its data.</p>
-            <p>From version 2.0, you can let your phone's own calling app show the fake call. The App then passes the caller's name and number to that app on your device. Your phone treats the call like any other: it appears in the call log, and it is recorded if you turned on automatic call recording. These entries stay on your phone until you delete them there.</p>
+            <p>We do not receive this data. It is deleted when you uninstall the App or clear its data. If you move to a new phone, Android may copy it there. The exceptions for version 1.7.5 and earlier are described under Microsoft Clarity and crash reports below.</p>
+            <p>From version 2.0, you can let your phone's own calling app show the fake call. The App then passes the caller's name and number to that app on your device. Your phone treats the call like any other: it appears in the call log, and it is recorded if you turned on automatic call recording. These entries stay in your phone's calling app until you delete them there, and a backup of your phone can include them.</p>
 
             <h3>3. Third-Party Services</h3>
             <p>The App integrates the following third-party services, each of which may collect data according to their own privacy policies:</p>
 
             <p><strong>a) Google AdMob (Advertising)</strong></p>
             <p>
-                We use Google AdMob to display banner and interstitial ads (version 1.7.5 and earlier: native and interstitial ads). AdMob may collect and process data such as device identifiers, IP address, and ad interaction data to serve personalized or non-personalized advertisements. For more information, see the
+                We use Google AdMob to display banner and interstitial ads. AdMob may collect and process data such as device identifiers, IP address, and ad interaction data to serve personalized or non-personalized advertisements. For more information, see the
                 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.
             </p>
 
             <p><strong>b) Microsoft Clarity (Analytics, version 1.7.5 and earlier)</strong></p>
             <p>
-                Version 1.7.5 and earlier use Microsoft Clarity to understand how users interact with the App. Version 2.0 no longer contains it. Clarity may collect usage data such as session information, screen interactions, and device information. Clarity does not collect personally identifiable information. For more information, see the
+                Version 1.7.5 and earlier use Microsoft Clarity to understand how users interact with the App. Version 2.0 no longer contains it. Clarity records the screens of the App and how you use them, together with session and device information. Text you type and the caller on the call screen are hidden in these recordings. Other text on the screens can be visible, including the names of the callers you set up, for example on the home screen and in the history. For more information, see the
                 <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener">Microsoft Privacy Statement</a>.
             </p>
 
@@ -225,7 +223,7 @@
 
             <p><strong>d) Firebase Analytics / Google Analytics for Firebase</strong></p>
             <p>
-                We use Firebase Analytics (also marketed as Google Analytics for Firebase) to understand aggregate usage patterns — for example, how often the EJECT button is fired, which trigger mode is most popular, and how many users complete the onboarding tutorial. Firebase Analytics may collect device identifiers (such as the Android Advertising ID), session duration, and event parameters defined by the App. Data is processed by Google in aggregate form. We do not link analytics data to your name, email, or other personal identifiers. From version 2.0, where the law requires your consent (for example in the European Economic Area and the United Kingdom), Analytics stays off unless you agree. For more information, see the
+                We use Firebase Analytics (also marketed as Google Analytics for Firebase) to understand aggregate usage patterns — for example, how often the EJECT button is fired, which trigger mode is most popular, and how long fake calls last. Firebase Analytics may collect device identifiers (such as the Android Advertising ID), session duration, event parameters defined by the App, purchases made in the App (product and price), and an approximate location derived from the IP address. Data is processed by Google in aggregate form. We do not link analytics data to your name, email, or other personal identifiers. From version 2.0, where the law requires your consent (for example in the European Economic Area and the United Kingdom), Analytics stays off unless you agree. For more information, see the
                 <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Data Disclosure</a>
                 and the
                 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.
@@ -233,20 +231,26 @@
 
             <p><strong>e) Firebase Crashlytics (Crash Reports)</strong></p>
             <p>
-                We use Firebase Crashlytics to find and fix crashes. When the App crashes, it sends Google a report with the place in the code where it stopped, the state of the App, the device model, the Android version, and identifiers created for this installation of the App. Version 1.7.5 and earlier add the app language and whether you bought premium. We do not add caller names, phone numbers, or contacts to these reports. For more information, see the <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Data Disclosure</a>.
+                We use Firebase Crashlytics to find and fix crashes. When the App crashes or freezes, it sends Google a report with the place in the code where it stopped, the state of the App, the device model, the Android version, and identifiers created for this installation of the App. If Analytics is on, the report also lists the last Analytics events before the crash. Version 1.7.5 and earlier add the language and region set on your phone and whether you bought premium. Crashlytics also tells Google when the App is opened, with the device model, Android version, and connection type, so that we can see how often it runs without a crash. We do not add caller names, phone numbers, or contacts to these reports. For more information, see the <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Data Disclosure</a>.
+            </p>
+
+            <p>
+                In version 1.7.5 and earlier, the App also saves a crash report on your device and, the next time you open it, prepares an email to us with that report: device model, Android version, time, and error details. Nothing is sent unless you send the email. If you do, we also see your email address.
             </p>
 
             <h3>4. Permissions Used</h3>
             <p>The App requests the following Android permissions, each for a specific functional purpose:</p>
             <ul>
                 <li><strong>Display over other apps (Overlay Permission)</strong> — Required to display the fake incoming call screen on top of other applications, simulating a real phone call.</li>
-                <li><strong>Phone State</strong> — Used to detect if a real phone call is active so the App does not interfere with actual calls.</li>
-                <li><strong>Read Contacts</strong> — Optionally used to let you choose a contact as the fake caller. Version 1.7.5 and earlier use the name and photo, version 2.0 the name and phone number. Contact data is used locally only and is never uploaded.</li>
+                <li><strong>Phone State</strong> — Used to detect if a real phone call is active so the App does not interfere with actual calls. From version 2.0, also to check whether you allowed the App to show calls in your phone's calling app.</li>
+                <li><strong>Read Contacts</strong> — Optionally used to let you choose a contact as the fake caller. The App uses the name and phone number of the contact. From version 2.0, it also checks whether the caller's number is in your contacts, so that your phone's calling app does not show the name twice. We do not upload your contacts.</li>
                 <li><strong>Notifications</strong> — Required to deliver the fake call notification, including sound and vibration alerts.</li>
                 <li><strong>Vibration</strong> — Used to vibrate the device when a fake call is triggered, simulating a real incoming call.</li>
-                <li><strong>Camera</strong> (version 1.7.5 and earlier) — Used only to blink the camera's flashlight LED as a visual alert when a fake incoming call is triggered. The camera is never used to capture photos or videos.</li>
                 <li><strong>Ignore Battery Optimizations</strong> — Optional. When granted by the user, allows scheduled fake calls, shake triggers, and side-button triggers to fire reliably while the device is in Doze / App Standby mode. The App does not run any other background work under this permission.</li>
                 <li><strong>Foreground Service (special use)</strong> — Required so the fake call, shake-gesture detector, and side-button detector can stay active while the screen is off. Subtypes declared: <code>fake_call_simulation</code>, <code>shake_gesture_pattern_detection</code>, <code>hardware_button_pattern_detection</code>.</li>
+                <li><strong>Full-Screen Notifications</strong> — Used to show the fake call on a locked phone.</li>
+                <li><strong>Foreground Service (media playback)</strong> — Used to receive the volume keys while the screen is off.</li>
+                <li><strong>Internet and Advertising ID</strong> — Used by the third-party services in section 3.</li>
                 <li><strong>Exact Alarms</strong> (from version 2.0) — Used so that a delayed fake call rings on time.</li>
                 <li><strong>Run at Startup</strong> (from version 2.0) — Used to turn the shake or side-button trigger back on after a restart, if you had it on.</li>
             </ul>
@@ -295,30 +299,28 @@
             <p>
                 <strong>Eject Button은 개인 데이터를 자체 서버로 수집, 저장 또는 전송하지 않습니다.</strong> 본 앱은 어떠한 형태의 계정 생성이나 사용자 등록도 요구하지 않습니다.
             </p>
-            <p>본 앱은 Android SharedPreferences를 사용하여 다음 데이터를 <strong>사용자 기기에만 로컬로 저장</strong>합니다:</p>
+            <p>본 앱은 다음 데이터를 <strong>사용자 기기 안</strong>의 앱 전용 저장 공간에 저장합니다:</p>
             <ul>
-                <li>가짜 전화를 위해 설정한 발신자 이름 및 표시 설정</li>
-                <li>앱 환경설정 및 설정값 (벨소리 선택, 진동, 지연 타이머 등)</li>
-                <li>언어 설정</li>
-                <li>버전 2.0부터: 직접 입력하거나 연락처에서 고른 발신자의 전화번호</li>
-                <li>버전 2.0부터: 통화 배경으로 고른 사진의 사본</li>
+                <li>설정한 발신자: 이름, 표시 설정, 그리고 연락처에서 고르거나 (버전 2.0부터) 직접 입력한 전화번호</li>
+                <li>앱 환경설정 및 설정값 (벨소리 선택, 진동, 지연 타이머, 언어 등)</li>
                 <li>가짜 전화 기록</li>
+                <li>버전 2.0부터: 통화 배경으로 고른 사진의 사본</li>
             </ul>
-            <p>저희는 이 데이터를 어디로도 전송하지 않습니다. 앱을 삭제하거나 앱 데이터를 초기화하면 삭제됩니다.</p>
-            <p>버전 2.0부터는 휴대전화의 기본 전화 앱으로 가짜 전화를 표시할 수 있습니다. 이때 본 앱은 발신자의 이름과 번호를 기기 안의 전화 앱에 전달합니다. 휴대전화는 이 통화를 일반 통화와 똑같이 처리하므로 통화 기록에 남고, 자동 통화 녹음을 켜 두었다면 녹음됩니다. 이 기록은 전화 앱에서 직접 삭제할 때까지 휴대전화에 남습니다.</p>
+            <p>저희는 이 데이터를 받지 않습니다. 앱을 삭제하거나 앱 데이터를 초기화하면 삭제됩니다. 새 휴대전화로 옮길 때 Android가 이 데이터를 함께 복사할 수 있습니다. 버전 1.7.5까지의 예외는 아래 Microsoft Clarity와 오류 보고 항목에 적었습니다.</p>
+            <p>버전 2.0부터는 휴대전화의 기본 전화 앱으로 가짜 전화를 표시할 수 있습니다. 이때 본 앱은 발신자의 이름과 번호를 기기 안의 전화 앱에 전달합니다. 휴대전화는 이 통화를 일반 통화와 똑같이 처리하므로 통화 기록에 남고, 자동 통화 녹음을 켜 두었다면 녹음됩니다. 이 기록은 전화 앱에서 직접 삭제할 때까지 남으며, 휴대전화 백업에 포함될 수 있습니다.</p>
 
             <h3>3. 제3자 서비스</h3>
             <p>본 앱은 다음과 같은 제3자 서비스를 통합하고 있으며, 각 서비스는 자체 개인정보처리방침에 따라 데이터를 수집할 수 있습니다:</p>
 
             <p><strong>a) Google AdMob (광고)</strong></p>
             <p>
-                저희는 배너 광고 및 전면 광고(버전 1.7.5까지는 네이티브 광고 및 전면 광고)를 표시하기 위해 Google AdMob을 사용합니다. AdMob은 맞춤형 또는 비맞춤형 광고를 제공하기 위해 기기 식별자, IP 주소, 광고 상호작용 데이터 등을 수집 및 처리할 수 있습니다. 자세한 내용은
+                저희는 배너 광고 및 전면 광고를 표시하기 위해 Google AdMob을 사용합니다. AdMob은 맞춤형 또는 비맞춤형 광고를 제공하기 위해 기기 식별자, IP 주소, 광고 상호작용 데이터 등을 수집 및 처리할 수 있습니다. 자세한 내용은
                 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>을 참조하세요.
             </p>
 
             <p><strong>b) Microsoft Clarity (분석, 버전 1.7.5까지)</strong></p>
             <p>
-                버전 1.7.5까지는 사용자가 앱과 상호작용하는 방식을 이해하기 위해 Microsoft Clarity를 사용합니다. 버전 2.0에는 들어 있지 않습니다. Clarity는 세션 정보, 화면 상호작용, 기기 정보 등의 사용 데이터를 수집할 수 있습니다. Clarity는 개인 식별 정보를 수집하지 않습니다. 자세한 내용은
+                버전 1.7.5까지는 사용자가 앱과 상호작용하는 방식을 이해하기 위해 Microsoft Clarity를 사용합니다. 버전 2.0에는 들어 있지 않습니다. Clarity는 앱 화면과 사용 과정을 세션 정보, 기기 정보와 함께 기록합니다. 입력 중인 글자와 통화 화면의 발신자 정보는 가려집니다. 홈 화면이나 기록 화면에 표시되는 발신자 이름처럼 화면에 있는 다른 글자는 기록에 보일 수 있습니다. 자세한 내용은
                 <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener">Microsoft 개인정보처리방침</a>을 참조하세요.
             </p>
 
@@ -330,27 +332,33 @@
 
             <p><strong>d) Firebase Analytics / Google Analytics for Firebase</strong></p>
             <p>
-                저희는 사용자의 집계된 사용 패턴을 이해하기 위해 Firebase Analytics(Google Analytics for Firebase) 를 사용합니다. 예를 들어 EJECT 버튼이 얼마나 자주 발사되는지, 어떤 트리거 모드가 가장 인기 있는지, 얼마나 많은 사용자가 튜토리얼을 완료하는지 등을 측정합니다. Firebase Analytics 는 기기 식별자(예: Android 광고 ID), 세션 시간, 앱이 정의한 이벤트 매개변수를 수집할 수 있습니다. 데이터는 Google 에 의해 집계 형태로 처리되며, 개인 이름·이메일 등 개인 식별 정보와 연결되지 않습니다. 버전 2.0부터는 법에 따라 동의가 필요한 지역(예: 유럽경제지역, 영국)에서 사용자가 동의하지 않으면 분석이 켜지지 않습니다. 자세한 내용은
+                저희는 사용자의 집계된 사용 패턴을 이해하기 위해 Firebase Analytics(Google Analytics for Firebase) 를 사용합니다. 예를 들어 EJECT 버튼이 얼마나 자주 발사되는지, 어떤 트리거 모드가 가장 인기 있는지, 가짜 통화가 얼마나 이어지는지 등을 측정합니다. Firebase Analytics 는 기기 식별자(예: Android 광고 ID), 세션 시간, 앱이 정의한 이벤트 매개변수, 앱에서 한 구매(상품과 가격), IP 주소로 추정한 대략적인 위치를 수집할 수 있습니다. 데이터는 Google 에 의해 집계 형태로 처리되며, 개인 이름·이메일 등 개인 식별 정보와 연결되지 않습니다. 버전 2.0부터는 법에 따라 동의가 필요한 지역(예: 유럽경제지역, 영국)에서 사용자가 동의하지 않으면 분석이 켜지지 않습니다. 자세한 내용은
                 <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase 데이터 공개 정책</a> 및
                 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>을 참조하세요.
             </p>
 
             <p><strong>e) Firebase Crashlytics (오류 보고)</strong></p>
             <p>
-                저희는 앱이 비정상 종료되는 문제를 찾아 고치기 위해 Firebase Crashlytics를 사용합니다. 앱이 비정상 종료되면 멈춘 코드 위치, 앱의 상태, 기기 모델, Android 버전, 그리고 이 앱 설치에 부여된 식별자가 담긴 보고서를 Google에 전송합니다. 버전 1.7.5까지는 앱 언어와 프리미엄 구매 여부도 함께 보냅니다. 저희는 이 보고서에 발신자 이름, 전화번호, 연락처를 넣지 않습니다. 자세한 내용은 <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase 데이터 공개 정책</a>을 참조하세요.
+                저희는 앱이 비정상 종료되는 문제를 찾아 고치기 위해 Firebase Crashlytics를 사용합니다. 앱이 비정상 종료되거나 응답을 멈추면 문제가 생긴 코드 위치, 앱의 상태, 기기 모델, Android 버전, 그리고 이 앱 설치에 부여된 식별자가 담긴 보고서를 Google에 전송합니다. 분석이 켜져 있으면 종료 직전의 분석 이벤트도 보고서에 들어갑니다. 버전 1.7.5까지는 휴대전화에 설정된 언어와 지역, 프리미엄 구매 여부도 함께 보냅니다. Crashlytics는 앱이 문제없이 실행되는 비율을 알 수 있도록 앱을 열 때도 기기 모델, Android 버전, 네트워크 연결 종류를 Google에 전송합니다. 저희는 이 보고서에 발신자 이름, 전화번호, 연락처를 넣지 않습니다. 자세한 내용은 <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase 데이터 공개 정책</a>을 참조하세요.
+            </p>
+
+            <p>
+                버전 1.7.5까지는 오류 보고서를 기기에도 저장하고, 다음에 앱을 열 때 그 내용(기기 모델, Android 버전, 시각, 오류 내용)을 담은 이메일 작성 화면을 엽니다. 사용자가 이메일을 보내지 않으면 아무것도 전송되지 않습니다. 보내면 저희가 사용자의 이메일 주소도 알게 됩니다.
             </p>
 
             <h3>4. 사용 권한</h3>
             <p>본 앱은 다음과 같은 Android 권한을 요청하며, 각각 특정 기능 목적을 위해 사용됩니다:</p>
             <ul>
                 <li><strong>다른 앱 위에 표시 (오버레이 권한)</strong> — 다른 앱 위에 가짜 수신 전화 화면을 표시하여 실제 전화 통화를 시뮬레이션하는 데 필요합니다.</li>
-                <li><strong>전화 상태</strong> — 실제 전화 통화가 진행 중인지 감지하여 앱이 실제 통화를 방해하지 않도록 하는 데 사용됩니다.</li>
-                <li><strong>연락처 읽기</strong> — 가짜 발신자 표시에 연락처를 선택할 수 있도록 선택적으로 사용됩니다. 버전 1.7.5까지는 이름과 사진을, 버전 2.0은 이름과 전화번호를 사용합니다. 연락처 데이터는 로컬에서만 사용되며 업로드되지 않습니다.</li>
+                <li><strong>전화 상태</strong> — 실제 전화 통화가 진행 중인지 감지하여 앱이 실제 통화를 방해하지 않도록 하는 데 사용됩니다. 버전 2.0부터는 기본 전화 앱에 전화를 표시하도록 허용했는지 확인하는 데도 사용됩니다.</li>
+                <li><strong>연락처 읽기</strong> — 가짜 발신자로 쓸 연락처를 고를 수 있도록 선택적으로 사용됩니다. 연락처의 이름과 전화번호를 사용합니다. 버전 2.0부터는 기본 전화 앱에 이름이 두 번 나오지 않도록 발신자의 번호가 연락처에 있는지도 확인합니다. 저희는 연락처를 업로드하지 않습니다.</li>
                 <li><strong>알림</strong> — 소리 및 진동 알림을 포함한 가짜 전화 알림을 전달하는 데 필요합니다.</li>
                 <li><strong>진동</strong> — 가짜 전화가 발생할 때 기기를 진동시켜 실제 수신 전화를 시뮬레이션하는 데 사용됩니다.</li>
-                <li><strong>카메라</strong> (버전 1.7.5까지) — 가짜 수신 전화가 발생할 때 시각적 알림으로 카메라 플래시 LED 를 깜박이는 용도로만 사용됩니다. 사진 촬영이나 동영상 녹화에는 절대 사용되지 않습니다.</li>
                 <li><strong>배터리 최적화 무시</strong> — 선택 권한. 사용자가 허용한 경우, Doze / 앱 대기 모드에서도 예약된 가짜 전화, 흔들기 트리거, 사이드 버튼 트리거가 정상 동작하도록 합니다. 이 권한으로 다른 백그라운드 작업을 실행하지 않습니다.</li>
                 <li><strong>포그라운드 서비스 (특수 용도)</strong> — 화면이 꺼진 상태에서도 가짜 전화·흔들기 감지기·사이드 버튼 감지기가 활성 상태를 유지하도록 요구됩니다. 선언된 서브타입: <code>fake_call_simulation</code>, <code>shake_gesture_pattern_detection</code>, <code>hardware_button_pattern_detection</code>.</li>
+                <li><strong>전체 화면 알림</strong> — 잠긴 휴대전화에 가짜 전화를 표시하는 데 사용됩니다.</li>
+                <li><strong>포그라운드 서비스 (미디어 재생)</strong> — 화면이 꺼진 상태에서 볼륨 버튼 입력을 받는 데 사용됩니다.</li>
+                <li><strong>인터넷 및 광고 ID</strong> — 3항의 제3자 서비스가 사용합니다.</li>
                 <li><strong>정확한 알람</strong> (버전 2.0부터) — 예약한 가짜 전화가 제시간에 울리게 하는 데 사용됩니다.</li>
                 <li><strong>시작할 때 실행</strong> (버전 2.0부터) — 켜 두었던 흔들기·사이드 버튼 트리거를 휴대전화를 다시 켠 뒤에도 이어서 사용하기 위한 권한입니다.</li>
             </ul>
