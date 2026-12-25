@@ -74,8 +74,8 @@ describe('callers', () => {
       listCallers({ ...getSettings(), customCallers: [{ ...sam, label }] }, ko, ['010-1234-5678'])
         .filter(({ id }) => id !== 'dad')
         .map((caller) => caller.labels[0]);
-    expect(labels('010-2484-1120')).toEqual(['폰 010-1234-5678', '폰 010-2484-1120']);
-    expect(labels('폰 010-2484-1120')[1]).toBe('폰 010-2484-1120');
+    expect(labels('010-1484-1120')).toEqual(['폰 010-1234-5678', '폰 010-1484-1120']);
+    expect(labels('폰 010-1484-1120')[1]).toBe('폰 010-1484-1120');
     expect(labels('')[1]).toBe('휴대전화');
   });
 });
