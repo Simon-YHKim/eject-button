@@ -1,9 +1,12 @@
 package com.ejectbutton.call.ui
 
 import android.animation.ValueAnimator
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.SystemClock
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.Insets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +21,10 @@ import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 private val Sizes = listOf(320 to 568, 360 to 640, 412 to 915, 640 to 360, 915 to 412, 673 to 841, 1280 to 800)
+private val OneUiStyles = OneUi.entries.map(::OneUiStyle)
+private val PixelStyles = listOf(false, true).map(::PixelStyle)
+private val Styles: List<CallStyle> = OneUiStyles + PixelStyles
+
 private val Names = listOf("Dr. Kim Seoul University Hosp.", "서울대학교병원 응급의료센터 김민수 교수님 진료실", "डॉ. राजेश कुमार श्रीवास्तव जी")
 
 @RunWith(RobolectricTestRunner::class)
@@ -41,7 +48,7 @@ class CallScreenTest {
     @Test
     fun `accept, decline and end are fully visible and at least 64 dp in every window`() {
         val problems = mutableListOf<String>()
-        for (style in CallStyles.all) for ((width, height) in Sizes) for (fontScale in listOf(1f, 2f)) for (name in Names) {
+        for (style in Styles) for ((width, height) in Sizes) for (fontScale in listOf(1f, 2f)) for (name in Names) {
             val insets = if (width < height) Insets.of(0, 32, 0, 48) else Insets.of(32, 24, 48, 24)
             val safe = Rect(
                 insets.left.toFloat(),
@@ -54,10 +61,10 @@ class CallScreenTest {
                 for ((label, bounds) in labels.zip(all)) {
                     val inside = safe.intersect(bounds) == bounds
                     if (!inside || bounds.width < 64 || bounds.height < 64) {
-                        problems += "${style.id} $phase ${width}x$height x$fontScale $label $bounds"
+                        problems += "$style $phase ${width}x$height x$fontScale $label $bounds"
                     }
                 }
-                if (all.size == 2 && all[0].overlaps(all[1])) problems += "${style.id} ${width}x$height overlap"
+                if (all.size == 2 && all[0].overlaps(all[1])) problems += "$style ${width}x$height overlap"
             }
 
             screen.show(width, height, fontScale, insets = insets) {
@@ -79,20 +86,20 @@ class CallScreenTest {
 
     @Test
     fun `a tap on each control runs its action`() {
-        for (style in CallStyles.all) {
+        for (style in Styles) {
             log.clear()
             showIncoming(style)
             screen.tap("Answer")
             screen.tap("Decline")
             showInCall(style)
             screen.tap("End call")
-            assertEquals(style.id, listOf("accept", "decline", "end"), log)
+            assertEquals("$style", listOf("accept", "decline", "end"), log)
         }
     }
 
     @Test
     fun `one ui answers after a long drag in any direction, not after a short one`() {
-        showIncoming(OneUiStyle)
+        showIncoming(OneUiStyles.last())
         val accept = screen.bounds("Answer").center
         screen.drag(accept, Offset(0f, -100f))
         assertEquals(emptyList<String>(), log)
@@ -105,56 +112,56 @@ class CallScreenTest {
 
     @Test
     fun `pixel slider acts on release past two thirds of the way`() {
-        showIncoming(PixelStyle)
+        showIncoming(PixelStyles[0])
         val thumb = Offset(206f, screen.bounds("Answer").center.y)
         screen.drag(thumb, Offset(60f, 0f))
         screen.run(1000)
         screen.drag(thumb, Offset(110f, 0f), release = false)
         assertEquals(emptyList<String>(), log)
-        showIncoming(PixelStyle)
+        showIncoming(PixelStyles[0])
         screen.drag(thumb, Offset(110f, 0f))
-        showIncoming(PixelStyle)
+        showIncoming(PixelStyles[0])
         screen.drag(thumb, Offset(-110f, 0f))
         assertEquals(listOf("accept", "decline"), log)
     }
 
     @Test
     fun `keypad shows the typed digits and closes again`() {
-        for (style in CallStyles.all) {
+        for (style in Styles) {
             showInCall(style)
             screen.tap("Keypad")
             for (key in listOf("1", "0", "#")) screen.tap(key)
-            assertTrue(style.id, "10#" in screen.texts())
+            assertTrue("$style", "10#" in screen.texts())
             screen.tap("Keypad")
-            assertTrue(style.id, "Mom" in screen.texts())
+            assertTrue("$style", "Mom" in screen.texts())
         }
     }
 
     @Test
     fun `the timer counts real time`() {
         val start = SystemClock.elapsedRealtime()
-        for (style in CallStyles.all) {
+        for (style in Styles) {
             screen.show(412, 915) {
                 style.InCall(CallUi("Mom", "Mobile", EnglishStrings, answeredAtElapsed = start), actions)
             }
             val shown = { screen.texts().first { ":" in it } }
             screen.run(65_000)
             val expected = formatCallTime((SystemClock.elapsedRealtime() - start) / 1000)
-            assertEquals(style.id, expected, shown())
+            assertEquals("$style", expected, shown())
         }
     }
 
     @Test
     fun `the preview fits its bounds and stands still`() {
-        for (style in CallStyles.all) {
+        for (style in Styles) {
             val start = SystemClock.elapsedRealtime() - 12_000
             screen.show(200, 300) {
                 CallPreview(style, CallUi("Mom", "Mobile", EnglishStrings, answeredAtElapsed = start))
             }
             screen.run(5000)
-            assertTrue(style.id, "00:12" in screen.texts())
+            assertTrue("$style", "00:12" in screen.texts())
             val end = screen.bounds("End call")
-            assertTrue("${style.id} $end", end.left > 100 - 70 && end.right < 100 + 70 && end.bottom < 300)
+            assertTrue("$style $end", end.left > 100 - 70 && end.right < 100 + 70 && end.bottom < 300)
         }
     }
 
@@ -167,12 +174,48 @@ class CallScreenTest {
             screen.run(200)
             return !before.sameAs(screen.picture())
         }
-        for (style in CallStyles.all) assertTrue(style.id, moves(style))
+        for (style in Styles) assertTrue("$style", moves(style))
         setAnimatorScale(0f)
         try {
-            for (style in CallStyles.all) assertFalse(style.id, moves(style))
+            for (style in Styles) assertFalse("$style", moves(style))
         } finally {
             setAnimatorScale(1f)
+        }
+    }
+
+    @Test
+    fun `the photo of the user fills the window, sharp while it rings`() {
+        val stripes = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply {
+            for (x in 0 until width) for (y in 0 until height) {
+                setPixel(x, y, if (x / 8 % 2 == 0) Color.RED else Color.BLUE)
+            }
+        }
+        val ui = CallUi("Mom", "Mobile", EnglishStrings, photo = stripes.asImageBitmap())
+        // Nothing else is drawn at the top edge.
+        fun colors() = screen.picture().let { picture ->
+            (0 until picture.width).map { picture.getPixel(it, 2) }
+        }
+        fun contrast() = colors().let { line -> line.maxOf(Color::red) - line.minOf(Color::red) }
+
+        for (style in Styles) {
+            screen.show(412, 915) { style.Incoming(ui, actions) }
+            assertTrue("$style ${contrast()}", contrast() > 100)
+        }
+        for (style in OneUiStyles) {
+            screen.show(412, 915) { style.InCall(ui.copy(answeredAtElapsed = 0), actions) }
+            assertTrue("$style ${contrast()}", contrast() < 60)
+        }
+    }
+
+    @Test
+    fun `hold is on the card of the older Galaxy screen and in the menu of the others`() {
+        for (style in OneUiStyles) {
+            showInCall(style)
+            val isOnCard = screen.hasButton("Hold")
+            assertEquals("$style", style.version == OneUi.CARD, isOnCard)
+            screen.tap("More")
+            assertTrue("$style", "Add call" in screen.texts())
+            screen.tap("Hold")
         }
     }
 

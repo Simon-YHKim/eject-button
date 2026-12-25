@@ -14,6 +14,7 @@ enum CallStore {
     "ringtone": true,
     "vibration": true,
     "callStyle": "auto",
+    "callPhoto": NSNull(),
     "selectedCallerId": NSNull(),
     "delaySeconds": 0,
     "customDelaySeconds": 60,

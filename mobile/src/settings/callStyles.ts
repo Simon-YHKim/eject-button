@@ -6,4 +6,5 @@ export const STYLE_NAMES: Record<CallStyle, TextKey> = {
   system: 'styleSystem',
   oneui: 'styleOneui',
   pixel: 'stylePixel',
+  pixelTap: 'stylePixelTap',
 };

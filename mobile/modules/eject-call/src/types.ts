@@ -20,9 +20,11 @@ export type VolumeStep = 'UP' | 'DOWN';
  * `system` = the phone's own call screen: CallKit on iOS, the phone app on
  * Android. It is the only style on iOS. On Android it needs the
  * `callingAccount` permission; without it native code falls back to `auto`.
- * `oneui` and `pixel` are drawn by us; `auto` picks one of them for this phone.
+ * We draw the others: `oneui` as Samsung does on this Android version, `pixel`
+ * and `pixelTap` as Google does with a slider or with two buttons. `auto` picks
+ * one for the phone app that is installed.
  */
-export type CallStyle = 'auto' | 'system' | 'oneui' | 'pixel';
+export type CallStyle = 'auto' | 'system' | 'oneui' | 'pixel' | 'pixelTap';
 
 export type CallState = {
   phase: Phase;
@@ -70,6 +72,8 @@ export type CallProfile = {
   /** Number of a caller from the phone's contacts, so that the phone app can find the name. */
   contactNumber: string | null;
   style: CallStyle;
+  /** `Settings.callPhoto` */
+  photo: string | null;
   delaySeconds: number;
   ringtone: boolean;
   vibration: boolean;
@@ -148,6 +152,11 @@ export type Settings = {
   ringtone: boolean;
   vibration: boolean;
   callStyle: CallStyle;
+  /**
+   * Path of the picture behind a call that we draw, from `pickCallPhoto`. `null` = the background
+   * of the style. No app may read the one that is set in the phone app.
+   */
+  callPhoto: string | null;
   selectedCallerId: string | null;
   delaySeconds: number;
   /** Last custom delay, so the option can show it again. */
@@ -174,6 +183,7 @@ export type CallPreviewProps = {
   style: CallStyle;
   callerName: string;
   callerLabel: string;
+  photo: string | null;
   phase: 'ringing' | 'inCall';
   strings: CallStrings;
 };

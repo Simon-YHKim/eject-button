@@ -45,13 +45,13 @@ private val PreviewInsets = PaddingValues(top = 36.dp, bottom = 24.dp)
  * Children marked [optional] are left out when they do not fit. All others are measured from the
  * bottom up, so the buttons get their full size first and the caller's name gets what is left.
  *
- * @param panel drawn behind the controls up to the window edges.
+ * @param panel drawn behind the controls up to the window edges, so it gets the insets.
  */
 @Composable
 fun CallLayout(
     background: Modifier,
     dark: Boolean,
-    panel: @Composable (twoPane: Boolean) -> Unit = {},
+    panel: @Composable CallArea.(insets: PaddingValues) -> Unit = {},
     caller: @Composable CallArea.() -> Unit,
     controls: @Composable CallArea.() -> Unit,
 ) {
@@ -73,11 +73,12 @@ fun CallLayout(
                 val controlsArea = CallArea(min(controlsWidth - right, MaxContentWidth), height, twoPane = true)
                 Row {
                     Pane(Modifier.width(callerWidth), insets.copy(right = 0.dp), listOf({ callerArea.caller() }))
+                    val controlsInsets = insets.copy(left = 0.dp)
                     Pane(
                         Modifier.width(controlsWidth),
-                        insets.copy(left = 0.dp),
+                        controlsInsets,
                         listOf({ controlsArea.controls() }),
-                        panel = { panel(true) },
+                        panel = { controlsArea.panel(controlsInsets) },
                     )
                 }
             } else {
@@ -86,7 +87,7 @@ fun CallLayout(
                     Modifier,
                     insets,
                     listOf({ area.caller() }, { area.controls() }),
-                    panel = { panel(false) },
+                    panel = { area.panel(PaddingValues(left, 0.dp, right, insets.calculateBottomPadding())) },
                 )
             }
         }

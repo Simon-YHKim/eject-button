@@ -34,7 +34,7 @@ Set `version` in `app.json` to the same version name. The settings screen shows 
 - [ ] 16 KB pages: from 2027-02-01 Google Play [refuses updates](https://developer.android.com/guide/practices/page-sizes) without them. `bundletool dump config --bundle=app-release.aab` contains `PAGE_ALIGNMENT_16K`, and the alignment step of `mobile.yml` passes for `app-release.apk`.
 - [ ] `aapt2 dump permissions app-release.apk` lists no permission without a known reason. Compare it with release 92. `modules/eject-call/android/src/main/AndroidManifest.xml` explains the new ones.
 - [ ] Copy `store/ko-KR` to `../fastlane/metadata/android/ko-KR`. The texts describe the new app, so they must not go live before it. The listings in other languages still describe the old one.
-- [ ] `../docs/privacy-policy.html` describes the new app in both languages: Firebase Crashlytics is missing, although the old app has used it since 1.0.10 (name it for both versions; this need not wait for the release), a banner replaces the native ads, and a contact gives its name and number. Clarity, the camera flash and contact photos end with version 1.7.5, which people keep using for a while, so say so instead of deleting them.
+- [ ] `../docs/privacy-policy.html` describes the new app in both languages: Firebase Crashlytics is missing, although the old app has used it since 1.0.10 (name it for both versions; this need not wait for the release), a banner replaces the native ads, a contact gives its name and number, and a photo chosen for the call background is copied into the app and never leaves the phone. Clarity, the camera flash and contact photos end with version 1.7.5, which people keep using for a while, so say so instead of deleting them.
 - [ ] Firebase receives data from this build: one event in DebugView, and one test crash in Crashlytics. Nobody has checked that the committed `google-services.json` belongs to a real project.
 - [ ] The Play Console answers for data safety, full-screen intent and foreground services match the new app. Clarity is gone.
 
@@ -54,6 +54,8 @@ Afterwards `../app` can go. Move `google-services.json` out of it first and chan
 
 ## 4. Later: target API 37
 
+Test first with `adb shell cmd audio set-enable-hardening enable`: Android 17 [silences sound from the background](https://developer.android.com/about/versions/17/changes/bg-audio) more strictly for apps that target it, and a call after a delay rings from there.
+
 From 2027-01-27 apps that target API 37 need the system contact picker or an approved declaration for `READ_CONTACTS` ([policy](https://support.google.com/googleplay/android-developer/answer/16935362)). `expo-contacts` needs the permission on Android today.
 
 ## 5. App Store: steps for the owner
@@ -65,5 +67,5 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 - [ ] AdMob: add an iOS app. Replace the test id `iosAppId` in `app.json`, set `EXPO_PUBLIC_ADMOB_BANNER_IOS` and `EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS`, create the consent and IDFA messages, and add [Google's `SKAdNetworkItems`](https://developers.google.com/admob/ios/privacy/strategies) as `skAdNetworkItems`.
 - [ ] Put the App Store address into `ios.appStoreUrl` in `app.json`.
 - [ ] Raise `ios.buildNumber` in `app.json` for every upload.
-- [ ] Test on a real iPhone with TestFlight.
+- [ ] Test on a real iPhone with TestFlight. CallKit does not ring on a simulator, so nobody has seen the call screen yet. Try a caller from the contacts who has a photo or poster, one without, and a typed name.
 - [ ] Book an App Review appointment before the first submission. The review notes say that the app calls only the user's own phone, that no number is dialled, and how to start a call in 10 seconds, with a video from a real iPhone.

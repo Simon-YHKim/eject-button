@@ -2,6 +2,7 @@ package com.ejectbutton.call.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 
 /** Translated texts, sent by JavaScript with every profile. Mirrors `CallStrings` in types.ts. */
 @Immutable
@@ -37,6 +38,8 @@ data class CallUi(
     val bluetoothName: String? = null,
     /** `SystemClock.elapsedRealtime()` when the call was answered. Null while ringing. */
     val answeredAtElapsed: Long? = null,
+    /** The picture the user chose for the background. */
+    val photo: ImageBitmap? = null,
 )
 
 /** The only things a call screen can ask for. Mute, keypad and the like are local UI state. */
@@ -58,10 +61,7 @@ class CallActions(
 interface CallStyle {
     val id: String
 
-    /** `Build.MANUFACTURER` values, in lower case, whose phones look like this. */
-    val manufacturers: Set<String> get() = emptySet()
-
-    /** Whether the screen is dark, so the status bar needs light icons. [night] is the system setting. */
+    /** Whether the screen is dark without a photo. [night] is the system setting. */
     fun isDark(night: Boolean): Boolean = true
 
     @Composable

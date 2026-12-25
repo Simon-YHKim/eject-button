@@ -49,10 +49,12 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import java.text.BreakIterator
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -179,15 +181,21 @@ private val KeypadKeys = listOf(
     "*" to "", "0" to "+", "#" to "",
 )
 
-/** Rows are [KeyHeight] high, less when the window is low. */
+/** Rows are [keyHeight] high, less when the window is low. */
 @Composable
-fun CallKeypad(state: InCallState, color: Color, keyColor: Color, modifier: Modifier = Modifier) {
+fun CallKeypad(
+    state: InCallState,
+    color: Color,
+    keyColor: Color,
+    modifier: Modifier = Modifier,
+    keyHeight: Dp = 56.dp,
+) {
     // Independent of the font scale: the letters are decoration and must not push the digits out.
     val lettersSize = with(LocalDensity.current) { 10.dp.toSp() }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KeyGap)) {
         for (row in KeypadKeys.chunked(3)) {
             Row(
-                Modifier.weight(1f, fill = false).heightIn(max = KeyHeight),
+                Modifier.weight(1f, fill = false).heightIn(max = keyHeight),
                 horizontalArrangement = Arrangement.spacedBy(KeyGap),
             ) {
                 for ((digit, letters) in row) {
@@ -198,7 +206,7 @@ fun CallKeypad(state: InCallState, color: Color, keyColor: Color, modifier: Modi
                                 state.digits = (state.digits + digit).takeLast(MaxDigits)
                             }
                             .background(keyColor)
-                            .heightIn(min = KeyHeight),
+                            .heightIn(min = keyHeight),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -217,34 +225,37 @@ fun CallKeypad(state: InCallState, color: Color, keyColor: Color, modifier: Modi
     }
 }
 
-private val KeyHeight = 56.dp
 private val KeyGap = 6.dp
 private const val MaxDigits = 16
 
 /**
- * What "More" opens. Takes no space itself and opens upwards over the controls, so it belongs right
- * above the end button. Only hold can work without a real call; the rest is dimmed as during call setup.
+ * What "More" opens. Takes no space itself. It opens upwards over the controls and belongs right above
+ * the end button, or [atTop] downwards for a screen that has hold elsewhere. Only hold can work without
+ * a real call; the rest is dimmed as during call setup.
  */
 @Composable
-fun CallMenu(state: InCallState, strings: CallStrings, background: Color, color: Color) {
+fun CallMenu(state: InCallState, strings: CallStrings, background: Color, color: Color, atTop: Boolean = false) {
     if (!state.menuOpen) return
     Box(
         Modifier
             .fillMaxWidth()
             .height(0.dp)
-            .wrapContentSize(Alignment.BottomEnd, unbounded = true)
-            .offset(x = (-20).dp, y = (-8).dp),
+            .zIndex(1f)
+            .wrapContentSize(if (atTop) Alignment.TopEnd else Alignment.BottomEnd, unbounded = true)
+            .offset(x = (-20).dp, y = if (atTop) 0.dp else (-8).dp),
     ) {
         Column(Modifier.width(240.dp).clip(RoundedCornerShape(26.dp)).background(background).padding(vertical = 8.dp)) {
-            MenuRow(
-                CallIcons.Pause,
-                strings.hold,
-                color,
-                Modifier.callButton(strings.hold, RectangleShape, selected = state.onHold) {
-                    state.onHold = !state.onHold
-                    state.menuOpen = false
-                },
-            )
+            if (!atTop) {
+                MenuRow(
+                    CallIcons.Pause,
+                    strings.hold,
+                    color,
+                    Modifier.callButton(strings.hold, RectangleShape, selected = state.onHold) {
+                        state.onHold = !state.onHold
+                        state.menuOpen = false
+                    },
+                )
+            }
             MenuRow(CallIcons.AddCall, strings.addCall, color, Modifier.alpha(0.4f))
             MenuRow(CallIcons.Video, strings.videoCall, color, Modifier.alpha(0.4f))
         }

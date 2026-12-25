@@ -1,0 +1,37 @@
+import { useState } from 'react';
+
+import { EjectCall } from '../../modules/eject-call';
+import { useT } from '../i18n';
+import { updateSettings, useSettings } from '../state/settings';
+import { AppText, Group, Row } from '../ui/components';
+
+/** The picture behind the calls that we draw. */
+export function CallBackground({ onChange }: { onChange: () => void }) {
+  const t = useT();
+  const { callPhoto } = useSettings();
+  const [failed, setFailed] = useState(false);
+
+  const set = (photo: string | null) => {
+    updateSettings({ callPhoto: photo });
+    onChange();
+  };
+  const pick = async () => {
+    setFailed(false);
+    try {
+      const photo = await EjectCall.pickCallPhoto();
+      if (photo) set(photo);
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  return (
+    <>
+      <Group title={t('callBackground')}>
+        <Row label={t('pickPhoto')} onPress={pick} />
+        {callPhoto && <Row label={t('removePhoto')} onPress={() => set(null)} />}
+      </Group>
+      {failed && <AppText accessibilityLiveRegion="polite">{t('photoFailed')}</AppText>}
+    </>
+  );
+}

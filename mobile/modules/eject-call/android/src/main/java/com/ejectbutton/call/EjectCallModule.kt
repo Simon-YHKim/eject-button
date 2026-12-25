@@ -1,16 +1,24 @@
 package com.ejectbutton.call
 
 import android.content.Context
-import android.os.Build
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import com.ejectbutton.call.ui.CallPreviewView
 import com.ejectbutton.call.ui.CallStyles
+import expo.modules.kotlin.activityresult.AppContextActivityResultContract
+import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 private const val STATE_CHANGE = "onStateChange"
@@ -28,6 +36,7 @@ class EjectCallModule : Module() {
     private val analytics by lazy { Analytics(context) }
     private val disguise by lazy { Disguise(context) }
     private val permissions by lazy { Permissions(context, controller) }
+    private lateinit var photoPicker: AppContextActivityResultLauncher<String, Uri?>
 
     override fun definition() = ModuleDefinition {
         Name("EjectCall")
@@ -40,6 +49,7 @@ class EjectCallModule : Module() {
                 controller.history.changes.collect { sendEvent(HISTORY_CHANGE, emptyMap<String, Any>()) }
             }
         }
+        RegisterActivityContracts { photoPicker = registerForActivityResult(PhotoPicker) }
         OnActivityEntersForeground {
             permissions.onReturn()
             controller.resume()
@@ -52,7 +62,7 @@ class EjectCallModule : Module() {
             val systemStyle = if (controller.phoneApp.isAvailable) listOf(SYSTEM_STYLE) else emptyList()
             mapOf(
                 "callStyles" to listOf("auto") + systemStyle + CallStyles.all.map { it.id },
-                "autoStyle" to CallStyles.autoId(Build.MANUFACTURER),
+                "autoStyle" to CallStyles.autoId(context),
                 "backgroundTriggers" to controller.triggers().map { it.id },
                 "disguises" to disguise.all,
                 "maxCallDelaySeconds" to MAX_DELAY_SECONDS,
@@ -83,6 +93,12 @@ class EjectCallModule : Module() {
         Function("getSettings") { controller.settings.read() }
         Function("updateSettings") { patch: Map<String, Any?> -> controller.settings.update(patch) }
 
+        AsyncFunction("pickCallPhoto") Coroutine { ->
+            photoPicker.launch(IMAGES)?.let { photo ->
+                withContext(Dispatchers.IO) { CallPhoto(context).save(photo) } ?: throw UnreadablePhotoException()
+            }
+        }
+
         Function("getHistory") { controller.history.list() }
         Function("clearHistory") { controller.history.clear() }
 
@@ -97,6 +113,7 @@ class EjectCallModule : Module() {
             Prop("callStyle") { view: CallPreviewView, style: String -> view.setStyle(style) }
             Prop("callerName") { view: CallPreviewView, name: String -> view.setCallerName(name) }
             Prop("callerLabel") { view: CallPreviewView, label: String -> view.setCallerLabel(label) }
+            Prop("photo") { view: CallPreviewView, path: String? -> view.setPhoto(path) }
             Prop("phase") { view: CallPreviewView, phase: String -> view.setPhase(phase) }
             Prop("strings") { view: CallPreviewView, strings: Map<String, Any?> ->
                 view.setStrings(callStrings(JSONObject(strings)))
@@ -104,3 +121,17 @@ class EjectCallModule : Module() {
         }
     }
 }
+
+private const val IMAGES = "image/*"
+
+/** The photo picker of the system. It needs no permission, because the app gets only the chosen picture. */
+private object PhotoPicker : AppContextActivityResultContract<String, Uri?> {
+    private val picker = PickVisualMedia()
+
+    override fun createIntent(context: Context, input: String) =
+        picker.createIntent(context, PickVisualMediaRequest(PickVisualMedia.SingleMimeType(input)))
+
+    override fun parseResult(input: String, resultCode: Int, intent: Intent?) = picker.parseResult(resultCode, intent)
+}
+
+private class UnreadablePhotoException : CodedException("This phone cannot read the picture")

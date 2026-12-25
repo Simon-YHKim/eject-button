@@ -36,6 +36,12 @@ declare class EjectCallModule extends NativeModule<EjectCallEvents> {
   getSettings(): Settings;
   updateSettings(patch: Partial<Settings>): void;
 
+  /**
+   * Android: opens the photo picker of the system and copies the picture, for `Settings.callPhoto`.
+   * `null` if the user chose none. Fails if this phone cannot read the picture.
+   */
+  pickCallPhoto(): Promise<string | null>;
+
   getHistory(): HistoryEntry[];
   clearHistory(): void;
 

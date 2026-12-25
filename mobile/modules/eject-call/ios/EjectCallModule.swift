@@ -67,6 +67,9 @@ public final class EjectCallModule: Module {
       CallStore.updateSettings(patch)
     }
 
+    // iOS draws the call screen, with the photo or poster of the contact.
+    AsyncFunction("pickCallPhoto") { () -> String? in nil }
+
     Function("getHistory") { () -> [[String: Any]] in
       CallStore.history
     }

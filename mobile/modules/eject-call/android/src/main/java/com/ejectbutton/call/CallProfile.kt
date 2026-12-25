@@ -14,6 +14,8 @@ data class CallProfile(
     val callerLabels: List<String>,
     val contactNumber: String?,
     val style: String,
+    /** Path of a picture for the background of a call that we draw. */
+    val photo: String?,
     val delaySeconds: Int,
     val ringtone: Boolean,
     val vibration: Boolean,
@@ -26,8 +28,9 @@ fun callProfile(json: JSONObject) = CallProfile(
     callerId = json.getString("callerId"),
     callerName = json.getString("callerName"),
     callerLabels = json.getJSONArray("callerLabels").strings(),
-    contactNumber = if (json.isNull("contactNumber")) null else json.getString("contactNumber"),
+    contactNumber = json.textOrNull("contactNumber"),
     style = json.getString("style"),
+    photo = json.textOrNull("photo"),
     delaySeconds = json.getInt("delaySeconds"),
     ringtone = json.getBoolean("ringtone"),
     vibration = json.getBoolean("vibration"),
@@ -58,5 +61,7 @@ fun callStrings(json: JSONObject) = CallStrings(
     notificationText = json.getString("notificationText"),
     overlayMissing = json.getString("overlayMissing"),
 )
+
+private fun JSONObject.textOrNull(name: String) = if (isNull(name)) null else getString(name)
 
 private fun JSONArray.strings() = List(length()) { getString(it) }

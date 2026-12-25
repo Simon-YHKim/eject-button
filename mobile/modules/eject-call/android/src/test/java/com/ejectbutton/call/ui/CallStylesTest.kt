@@ -5,22 +5,29 @@ import org.junit.Test
 
 class CallStylesTest {
     @Test
-    fun `automatic follows the maker of the phone`() {
-        assertEquals("oneui", CallStyles.resolve("auto", "samsung").id)
-        assertEquals("oneui", CallStyles.resolve("auto", "SAMSUNG").id)
-        assertEquals("pixel", CallStyles.resolve("auto", "Google").id)
+    fun `automatic follows the phone app, then the maker`() {
+        assertEquals("pixel", CallStyles.autoId("com.google.android.dialer", "samsung"))
+        assertEquals("oneui", CallStyles.autoId("com.samsung.android.dialer", "samsung"))
+        assertEquals("oneui", CallStyles.autoId("com.example.dialer", "SAMSUNG"))
+        assertEquals("oneui", CallStyles.autoId(null, "samsung"))
+        assertEquals("pixel", CallStyles.autoId("com.example.dialer", "Google"))
     }
 
     @Test
-    fun `a chosen style wins and an unknown one falls back`() {
-        assertEquals("pixel", CallStyles.resolve("pixel", "samsung").id)
-        assertEquals("pixel", CallStyles.resolve("unknown", "samsung").id)
+    fun `a chosen style wins, anything else is the automatic one`() {
+        assertEquals("pixelTap", CallStyles.resolve("pixelTap", autoId = "oneui").id)
+        for (id in listOf("auto", "system", "unknown")) {
+            assertEquals(id, "oneui", CallStyles.resolve(id, autoId = "oneui").id)
+        }
     }
 
     @Test
-    fun `without the phone app its style is the automatic one`() {
-        assertEquals("oneui", CallStyles.resolve("system", "samsung").id)
-        assertEquals("pixel", CallStyles.resolve("system", "Google").id)
+    fun `the Galaxy screen follows the Android version`() {
+        assertEquals(OneUi.CARD, OneUi.of(sdk = 26, minor = 0))
+        assertEquals(OneUi.CARD, OneUi.of(sdk = 35, minor = 0))
+        assertEquals(OneUi.CARD, OneUi.of(sdk = 36, minor = 0))
+        assertEquals(OneUi.TILES, OneUi.of(sdk = 36, minor = 1))
+        assertEquals(OneUi.TILES_HIGH, OneUi.of(sdk = 37, minor = 0))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.ejectbutton.call.ui
 
+import android.os.Build
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -14,16 +15,21 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -38,10 +44,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -55,12 +64,45 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 
 /**
- * One UI layout. Accept is left, decline is right. Both react to a tap or to a drag in any
- * direction. Positions and timing were measured in screen recordings of One UI 9.
+ * Samsung changed its call screens with these versions. The app may not read the version of One UI,
+ * but each one belongs to an Android version.
+ *
+ * @property nameGap space above the name, as a part of the height.
  */
-object OneUiStyle : CallStyle {
+enum class OneUi(val nameGap: Float) {
+    /** One UI 7 and 8.0: all controls of a call are on one card. */
+    CARD(nameGap = 0.06f),
+
+    /** One UI 8.5: each control has its own tile. */
+    TILES(nameGap = 0.065f),
+
+    /** One UI 9: the name moved up, and the keypad became smaller. */
+    TILES_HIGH(nameGap = 0.03f),
+    ;
+
+    companion object {
+        /** [minor] is 1 for the second Android 16. */
+        fun of(sdk: Int, minor: Int): OneUi = when {
+            sdk >= 37 -> TILES_HIGH
+            sdk == 36 && minor >= 1 -> TILES
+            else -> CARD
+        }
+
+        fun ofThisPhone(): OneUi {
+            val sdk = Build.VERSION.SDK_INT
+            return of(sdk, if (sdk >= 36) Build.getMinorSdkVersion(Build.VERSION.SDK_INT_FULL) else 0)
+        }
+    }
+}
+
+/**
+ * One UI layout. Accept is left, decline is right. Both react to a tap or to a drag in any
+ * direction. Positions and timing were measured in screen recordings of One UI 7 to 9.
+ */
+class OneUiStyle(val version: OneUi) : CallStyle {
     override val id = "oneui"
-    override val manufacturers = setOf("samsung")
+
+    override fun toString() = "$id $version"
 
     @Composable
     override fun Incoming(ui: CallUi, actions: CallActions) {
@@ -74,29 +116,23 @@ object OneUiStyle : CallStyle {
         }
 
         CallLayout(
-            background = IncomingBackground,
+            background = callBackground(ui.photo, IncomingBackground),
             dark = true,
             caller = {
-                Status(ui.strings.incomingCall, topGap = if (twoPane) 0.dp else height * 0.045f)
-                Name(ui)
+                Status(ui.strings.incomingCall)
+                Name(ui, version)
                 Number(ui)
             },
             controls = {
-                Row(
+                AssistPill(
+                    ui.strings,
                     Modifier
                         .optional(4)
                         .padding(bottom = (height * 0.045f).coerceIn(16.dp, 44.dp))
-                        .alpha(others)
-                        // On a real phone this answers the call too, with text instead of voice.
-                        .callButton(ui.strings.callAssist, CircleShape, onClick = actions.accept)
-                        .background(Color(0x8C1E1E28))
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(CallIcons.Sparkle, contentDescription = null, Modifier.size(16.dp), tint = Color.White)
-                    CallText(ui.strings.callAssist, Color.White, 14.sp, weight = FontWeight.Medium)
-                }
+                        .alpha(others),
+                    // On a real phone this answers the call too, with text instead of voice.
+                    onClick = actions.accept,
+                )
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -139,76 +175,110 @@ object OneUiStyle : CallStyle {
     override fun InCall(ui: CallUi, actions: CallActions) {
         val state = remember { InCallState() }
         val s = ui.strings
+        val hasCard = version == OneUi.CARD
         CallLayout(
-            background = InCallBackground.pointerInput(Unit) { detectTapGestures { state.menuOpen = false } },
+            background = callBackground(ui.photo, InCallBackground, blurred = true)
+                .pointerInput(Unit) { detectTapGestures { state.menuOpen = false } },
             dark = true,
+            panel = { insets ->
+                if (hasCard && !state.keypadOpen) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(insets)
+                            .padding(bottom = if (twoPane) 0.dp else height * 0.025f)
+                            .wrapContentWidth()
+                            .width(width * (1 - 2 * SideMargin))
+                            .background(CardColor, RoundedCornerShape(28.dp)),
+                    )
+                }
+            },
             caller = {
                 Status(
                     rememberCallTime(ui.answeredAtElapsed ?: 0),
-                    topGap = if (twoPane) 0.dp else height * 0.045f,
                     icon = if (state.onHold) CallIcons.Pause else CallIcons.Call,
+                    onMore = if (hasCard) ({ state.menuOpen = !state.menuOpen }) else null,
+                    strings = s,
                 )
+                if (hasCard) CallMenu(state, s, MenuColor, Color.White, atTop = true)
                 if (state.keypadOpen && state.digits.isNotEmpty()) {
                     CallerName(state.digits, Color.White, 34.sp, FontWeight.Normal)
                 } else {
-                    Name(ui, Modifier.alpha(if (state.onHold) 0.5f else 1f))
+                    Name(ui, version, Modifier.alpha(if (state.onHold) 0.5f else 1f))
                     Number(ui)
                 }
             },
             controls = {
-                val side = width * 0.075f
+                val side = width * SideMargin
                 val rowGap = (height * 0.036f).coerceIn(10.dp, 36.dp)
+                val toggleSpeaker = { state.speaker = !state.speaker }
+                val toggleMute = { state.muted = !state.muted }
+                val closeKeypad = { state.keypadOpen = false }
                 if (state.keypadOpen) {
+                    val actionsBelow = version == OneUi.TILES_HIGH
                     Column(
                         Modifier
                             .padding(horizontal = side)
-                            .padding(top = 8.dp, bottom = rowGap)
-                            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(28.dp))
+                            .padding(top = 8.dp, bottom = if (actionsBelow) 16.dp else rowGap)
+                            .background(CardColor, RoundedCornerShape(28.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        CallKeypad(state, Color.White, Color.Transparent, Modifier.weight(1f, fill = false))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                            KeypadAction(CallIcons.Speaker, s.speaker, state.speaker) { state.speaker = !state.speaker }
-                            KeypadAction(CallIcons.Hide, s.keypad, true) { state.keypadOpen = false }
-                            KeypadAction(CallIcons.MicOff, s.mute, state.muted) { state.muted = !state.muted }
-                        }
-                    }
-                } else {
-                    Row(Modifier.optional(5).fillMaxWidth().padding(horizontal = side).padding(bottom = 12.dp)) {
-                        Spacer(Modifier.weight(2f))
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            Box(
-                                Modifier
-                                    .callButton(s.callAssist, CircleShape, state.assist) {
-                                        state.assist = !state.assist
-                                    }
-                                    .background(Color(0xB332283C))
-                                    .size(48.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                TileIcon(CallIcons.Sparkle, state.assist, 22.dp)
+                        CallKeypad(state, Color.White, Color.Transparent, Modifier.weight(1f, fill = false), keyHeight = 68.dp)
+                        if (!actionsBelow) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                                KeypadAction(CallIcons.Speaker, s.speaker, state.speaker, toggleSpeaker)
+                                KeypadAction(CallIcons.Hide, s.keypad, true, closeKeypad)
+                                KeypadAction(CallIcons.MicOff, s.mute, state.muted, toggleMute)
                             }
                         }
                     }
-                    Row(Modifier.optional(3).fillMaxWidth().padding(horizontal = side).padding(bottom = rowGap)) {
+                    if (actionsBelow) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = side).padding(bottom = rowGap)) {
+                            Tile(CallIcons.Speaker, s.speaker, state.speaker, caption = null, onClick = toggleSpeaker)
+                            Tile(CallIcons.Hide, s.keypad, true, caption = null, onClick = closeKeypad)
+                            Tile(CallIcons.MicOff, s.mute, state.muted, caption = null, onClick = toggleMute)
+                        }
+                    }
+                } else {
+                    val toggleAssist = { state.assist = !state.assist }
+                    if (!hasCard) {
+                        AssistCircle(s, state.assist, Modifier.optional(5).padding(horizontal = side), toggleAssist)
+                    } else if (height > 640.dp) {
+                        // Has no height of its own, because the card starts right below it.
+                        val above = Modifier.height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true)
+                        AssistPill(s, above.padding(bottom = 16.dp), state.assist, toggleAssist)
+                    }
+                    val row = Modifier.fillMaxWidth().padding(horizontal = side).padding(bottom = rowGap)
+                    Row(Modifier.optional(3).padding(top = if (hasCard) 12.dp else 0.dp).then(row)) {
                         val recordingSince = state.recordingSince
                         Tile(
                             CallIcons.Cassette,
                             s.record,
                             recordingSince != null,
                             caption = if (recordingSince == null) s.record else rememberCallTime(recordingSince),
-                        ) { state.toggleRecording() }
-                        Tile(CallIcons.MicOff, s.mute, state.muted) { state.muted = !state.muted }
-                        Tile(CallIcons.Bluetooth, ui.bluetoothName ?: s.bluetooth, state.bluetooth) {
+                            filled = !hasCard,
+                            onClick = state::toggleRecording,
+                        )
+                        if (hasCard) {
+                            Tile(CallIcons.Pause, s.hold, state.onHold, filled = false) { state.onHold = !state.onHold }
+                        } else {
+                            Tile(CallIcons.MicOff, s.mute, state.muted, onClick = toggleMute)
+                        }
+                        Tile(CallIcons.Bluetooth, ui.bluetoothName ?: s.bluetooth, state.bluetooth, filled = !hasCard) {
                             state.bluetooth = !state.bluetooth
                         }
                     }
-                    Row(Modifier.optional(4).fillMaxWidth().padding(horizontal = side).padding(bottom = rowGap)) {
-                        Tile(CallIcons.Speaker, s.speaker, state.speaker) { state.speaker = !state.speaker }
-                        Tile(CallIcons.Keypad, s.keypad, false) { state.keypadOpen = true }
-                        Tile(CallIcons.More, s.more, state.menuOpen) { state.menuOpen = !state.menuOpen }
+                    Row(Modifier.optional(4).then(row)) {
+                        Tile(CallIcons.Speaker, s.speaker, state.speaker, filled = !hasCard, onClick = toggleSpeaker)
+                        if (hasCard) {
+                            Tile(CallIcons.MicOff, s.mute, state.muted, filled = false, onClick = toggleMute)
+                        }
+                        Tile(CallIcons.Keypad, s.keypad, false, filled = !hasCard) { state.keypadOpen = true }
+                        if (!hasCard) {
+                            Tile(CallIcons.More, s.more, state.menuOpen) { state.menuOpen = !state.menuOpen }
+                        }
                     }
-                    CallMenu(state, s, Color(0xFF34303F), Color.White)
+                    if (!hasCard) CallMenu(state, s, MenuColor, Color.White)
                 }
                 Box(
                     Modifier
@@ -230,22 +300,49 @@ private val ButtonSize = 72.dp
 private val Green = Color(0xFF12A564)
 private val Red = Color(0xFFD63C34)
 private val SelectedGreen = Color(0xFF3DD68C)
+private val CardColor = Color.White.copy(alpha = 0.1f)
+private val MenuColor = Color(0xFF34303F)
+
+/** On each side of the controls, as a part of the width. */
+private const val SideMargin = 0.075f
 
 @Composable
-private fun Status(text: String, topGap: Dp, icon: ImageVector? = null) {
-    Row(
-        Modifier.optional(1).padding(top = topGap, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun CallArea.Status(
+    text: String,
+    icon: ImageVector? = null,
+    strings: CallStrings? = null,
+    onMore: (() -> Unit)? = null,
+) {
+    Box(
+        Modifier
+            .optional(1)
+            .padding(top = if (twoPane) 0.dp else (height * 0.045f - 14.dp).coerceAtLeast(0.dp))
+            .fillMaxWidth()
+            .height(48.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, Modifier.size(18.dp), tint = Color.White)
-        CallText(text, Color.White.copy(alpha = 0.85f), 16.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) Icon(icon, contentDescription = null, Modifier.size(18.dp), tint = Color.White)
+            CallText(text, Color.White.copy(alpha = 0.85f), 16.sp)
+        }
+        if (strings != null && onMore != null) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = width * 0.13f - 24.dp)
+                    .callButton(strings.more, CircleShape, onClick = onMore)
+                    .size(48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(CallIcons.More, contentDescription = null, Modifier.size(24.dp).rotate(90f), tint = Color.White)
+            }
+        }
     }
 }
 
 @Composable
-private fun CallArea.Name(ui: CallUi, modifier: Modifier = Modifier) {
-    val gap = if (twoPane) 0.dp else (height * 0.03f).coerceAtMost(28.dp)
+private fun CallArea.Name(ui: CallUi, version: OneUi, modifier: Modifier = Modifier) {
+    val gap = if (twoPane) 0.dp else (height * version.nameGap).coerceAtMost(56.dp)
     CallerName(ui.callerName, Color.White, 40.sp, FontWeight.Bold, modifier.padding(top = gap))
 }
 
@@ -257,6 +354,40 @@ private fun Number(ui: CallUi) {
         15.sp,
         Modifier.optional(2).padding(top = 8.dp, start = 24.dp, end = 24.dp),
     )
+}
+
+@Composable
+private fun AssistPill(strings: CallStrings, modifier: Modifier, selected: Boolean? = null, onClick: () -> Unit) {
+    Row(
+        modifier
+            .callButton(strings.callAssist, CircleShape, selected, onClick)
+            .background(Color(0x8C1E1E28))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TileIcon(CallIcons.Sparkle, selected == true, 16.dp)
+        CallText(strings.callAssist, Color.White, 14.sp, weight = FontWeight.Medium)
+    }
+}
+
+/** Above the third column of tiles. */
+@Composable
+private fun AssistCircle(strings: CallStrings, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Row(modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Spacer(Modifier.weight(2f))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .callButton(strings.callAssist, CircleShape, selected, onClick)
+                    .background(Color(0xB332283C))
+                    .size(48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                TileIcon(CallIcons.Sparkle, selected, 22.dp)
+            }
+        }
+    }
 }
 
 private class IncomingButton(val icon: ImageVector, val label: String, val color: Color, val action: () -> Unit)
@@ -339,38 +470,48 @@ private fun DragButton(
     }
 }
 
+/** Without a [caption] only screen readers get the [label]. On the card the controls are not [filled]. */
 @Composable
 private fun RowScope.Tile(
     icon: ImageVector,
     label: String,
     selected: Boolean,
-    caption: String = label,
+    caption: String? = label,
+    filled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val isDark = isSystemInDarkTheme()
+    val fill = when {
+        !filled -> Color.Transparent
+        isDark -> if (selected) Color(0xFF1C1C22) else Color(0x8C4A4459)
+        else -> if (selected) Color.White else Color.White.copy(alpha = 0.25f)
+    }
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
                 .callButton(label, RoundedCornerShape(22.dp), selected, onClick)
-                .background(if (selected) Color(0xFF1C1C22) else Color(0x8C4A4459))
+                .background(fill)
                 .size(64.dp),
             contentAlignment = Alignment.Center,
         ) {
-            TileIcon(icon, selected, 28.dp)
+            TileIcon(icon, selected, 28.dp, if (filled && !isDark) Green else SelectedGreen)
         }
-        CallText(
-            caption,
-            Color.White.copy(alpha = 0.92f),
-            13.sp,
-            Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp),
-            minSize = 10.sp,
-            maxLines = 2,
-        )
+        if (caption != null) {
+            CallText(
+                caption,
+                Color.White.copy(alpha = 0.92f),
+                13.sp,
+                Modifier.padding(top = if (filled) 8.dp else 0.dp, start = 2.dp, end = 2.dp),
+                minSize = 10.sp,
+                maxLines = 2,
+            )
+        }
     }
 }
 
 @Composable
-private fun TileIcon(icon: ImageVector, selected: Boolean, size: Dp) {
-    Icon(icon, contentDescription = null, Modifier.size(size), tint = if (selected) SelectedGreen else Color.White)
+private fun TileIcon(icon: ImageVector, selected: Boolean, size: Dp, selectedColor: Color = SelectedGreen) {
+    Icon(icon, contentDescription = null, Modifier.size(size), tint = if (selected) selectedColor else Color.White)
 }
 
 @Composable
@@ -383,54 +524,34 @@ private fun KeypadAction(icon: ImageVector, label: String, selected: Boolean, on
     }
 }
 
-/** A soft light. [x], [y] are fractions of the window, [radius] is a fraction of its shorter side. */
-private class Blob(val color: Long, val alpha: Float, val x: Float, val y: Float, val radius: Float)
+private fun gradient(vararg stops: Pair<Float, Long>) =
+    Brush.verticalGradient(*stops.map { (at, color) -> at to Color(color) }.toTypedArray())
 
-private fun backdrop(stops: Array<Pair<Float, Color>>, blobs: List<Blob>) = Modifier.drawWithCache {
-    val base = Brush.verticalGradient(*stops)
-    val lights = blobs.map { blob ->
-        Brush.radialGradient(
-            listOf(Color(blob.color).copy(alpha = blob.alpha), Color.Transparent),
-            Offset(size.width * blob.x, size.height * blob.y),
-            size.width * blob.radius,
-        )
-    }
-    onDrawBehind {
-        drawRect(base)
-        lights.forEach { drawRect(it) }
-    }
+private val Cold = gradient(
+    0f to 0xFF0A0912, 0.1f to 0xFF0D0C13, 0.25f to 0xFF1B1322, 0.4f to 0xFF312E51,
+    0.5f to 0xFF444776, 0.62f to 0xFF626584, 0.8f to 0xFF7C7B8D, 1f to 0xFF7B8194,
+)
+private val Warm = gradient(
+    0f to 0xFF0C041B, 0.1f to 0xFF170A23, 0.25f to 0xFF39152C, 0.4f to 0xFF6D3538,
+    0.5f to 0xFF895848, 0.62f to 0xFF927D66, 0.8f to 0xFF998879, 1f to 0xFF94868F,
+)
+private val ToTheRight = Brush.horizontalGradient(
+    // The slow start hides where the second gradient begins.
+    0.34f to Color.Transparent,
+    0.5f to Color.Black.copy(alpha = 0.14f),
+    0.7f to Color.Black.copy(alpha = 0.5f),
+    1f to Color.Black,
+)
+
+/** Dark at the top, blue on the left and brown on the right, without a picture of the phone maker. */
+private fun backdrop(shade: Float) = Modifier.drawBehind {
+    drawRect(Cold)
+    drawContext.canvas.saveLayer(size.toRect(), Paint())
+    drawRect(Warm)
+    drawRect(ToTheRight, blendMode = BlendMode.DstIn)
+    drawContext.canvas.restore()
+    drawRect(Color.Black, alpha = shade)
 }
 
-private val IncomingBackground = backdrop(
-    arrayOf(
-        0f to Color(0xFF0F0A1A),
-        0.2f to Color(0xFF1A1528),
-        0.4f to Color(0xFF2B2140),
-        0.6f to Color(0xFF3D2B4A),
-        0.8f to Color(0xFF5A4352),
-        1f to Color(0xFF8A7A6A),
-    ),
-    listOf(
-        Blob(0xFF5A6EB4, 0.55f, -0.05f, 0.05f, 0.55f),
-        Blob(0xFFD2826E, 0.50f, 1.05f, 0.55f, 0.55f),
-        Blob(0xFFDCC88C, 0.45f, 0.95f, 1.05f, 0.50f),
-        Blob(0xFF968CB4, 0.40f, -0.05f, 1.05f, 0.55f),
-    ),
-)
-
-private val InCallBackground = backdrop(
-    arrayOf(
-        0f to Color(0xFF020204),
-        0.3f to Color(0xFF08081A),
-        0.55f to Color(0xFF221A34),
-        0.75f to Color(0xFF3F2B46),
-        0.9f to Color(0xFF6B4452),
-        1f to Color(0xFFA27063),
-    ),
-    listOf(
-        Blob(0xFF5A6EB4, 0.35f, -0.10f, 0.42f, 0.70f),
-        Blob(0xFFD28866, 0.55f, 1.10f, 0.78f, 0.85f),
-        Blob(0xFFE9B886, 0.45f, 0.95f, 1.05f, 0.70f),
-        Blob(0xFF6E5A8A, 0.45f, -0.10f, 1.05f, 0.80f),
-    ),
-)
+private val IncomingBackground = backdrop(shade = 0f)
+private val InCallBackground = backdrop(shade = 0.2f)

@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -9,6 +9,7 @@ import {
   type CallStyle,
 } from '../../modules/eject-call';
 import { callStrings, getLanguage, useT } from '../i18n';
+import { CallBackground } from '../settings/CallBackground';
 import { STYLE_NAMES } from '../settings/callStyles';
 import { Choice } from '../settings/Choice';
 import { SystemScreenSheet } from '../settings/SystemScreenSheet';
@@ -34,6 +35,7 @@ export default function CallStyleScreen() {
   const [phase, setPhase] = useState<CallPreviewProps['phase']>('ringing');
 
   const [settingUp, setSettingUp] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
 
   // iOS has only its own call screen, so there is nothing to choose.
   const onlySystem = autoStyle === 'system';
@@ -52,6 +54,11 @@ export default function CallStyleScreen() {
     setSettingUp(false);
   }, []);
 
+  const notes: Partial<Record<CallStyle, string>> = {
+    auto: t('styleAutoBody', { style: t(STYLE_NAMES[autoStyle]) }),
+    system: t('styleSystemBody'),
+  };
+
   // The phone app cannot be previewed.
   const preview =
     usesSystem && !onlySystem ? null : (
@@ -65,6 +72,7 @@ export default function CallStyleScreen() {
           style={shownStyle}
           callerName={caller.name}
           callerLabel={caller.labels[0]}
+          photo={settings.callPhoto}
           phase={phase}
           strings={callStrings(getLanguage())}
         />
@@ -72,7 +80,10 @@ export default function CallStyleScreen() {
     );
 
   const choices = onlySystem ? (
-    <AppText>{t('styleSystemBody')}</AppText>
+    <>
+      <AppText>{t('styleSystemBody')}</AppText>
+      <AppText color="muted">{t('systemContactHint')}</AppText>
+    </>
   ) : (
     <>
       {preview && (
@@ -94,27 +105,34 @@ export default function CallStyleScreen() {
           <Choice
             key={callStyle}
             label={t(STYLE_NAMES[callStyle])}
-            note={
-              {
-                auto: t('styleAutoBody', { style: t(STYLE_NAMES[autoStyle]) }),
-                system: t('styleSystemBody'),
-                oneui: undefined,
-                pixel: undefined,
-              }[callStyle]
-            }
+            note={notes[callStyle]}
             selected={settings.callStyle === callStyle}
             onPress={() => choose(callStyle)}
           />
         ))}
       </Group>
-      {usesSystem && <AppText color="muted">{t('systemNote')}</AppText>}
+      {usesSystem ? (
+        <>
+          <AppText color="muted">{t('systemContactHint')}</AppText>
+          <AppText color="muted">{t('systemNote')}</AppText>
+        </>
+      ) : (
+        <>
+          <CallBackground onChange={() => scroll.current?.scrollTo({ y: 0 })} />
+          {callStyles.includes('system') && (
+            <AppText variant="note" color="muted">
+              {t('callBackgroundNote', { style: t('styleSystem') })}
+            </AppText>
+          )}
+        </>
+      )}
       {settingUp && <SystemScreenSheet onClose={() => setSettingUp(false)} onReady={useSystem} />}
     </>
   );
 
   if (!twoPane || !preview) {
     return (
-      <Screen title={t('callScreen')}>
+      <Screen title={t('callScreen')} scrollRef={scroll}>
         {preview}
         {choices}
       </Screen>

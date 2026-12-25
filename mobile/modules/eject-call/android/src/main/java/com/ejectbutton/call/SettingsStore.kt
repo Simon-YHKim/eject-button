@@ -21,10 +21,11 @@ private val PATTERN_COMMANDS = mapOf(
 
 /**
  * `Settings` in types.ts, kept in the preference file of the old app with its keys, types and
- * encodings. Only `call_style` and `delay_sec` are new.
+ * encodings. Only `call_style`, `call_photo` and `delay_sec` are new.
  */
 class SettingsStore(context: Context) {
     private val prefs = context.legacyPrefs()
+    private val photos = CallPhoto(context)
 
     fun read(): Map<String, Any?> = mapOf(
         "theme" to (THEMES.firstOrNull { it == text("theme_mode") } ?: THEMES.first()).lowercase(Locale.ROOT),
@@ -32,6 +33,7 @@ class SettingsStore(context: Context) {
         "ringtone" to prefs.getBoolean("setting_ringtone", true),
         "vibration" to prefs.getBoolean("setting_vibration", true),
         "callStyle" to (text("call_style") ?: "auto"),
+        "callPhoto" to text("call_photo"),
         "selectedCallerId" to text("selected_scenario_id"),
         "delaySeconds" to if (prefs.contains("delay_sec")) prefs.getInt("delay_sec", 0) else legacyDelay(),
         "customDelaySeconds" to customDelay(),
@@ -56,6 +58,10 @@ class SettingsStore(context: Context) {
                 "ringtone" -> edit.putBoolean("setting_ringtone", value as Boolean)
                 "vibration" -> edit.putBoolean("setting_vibration", value as Boolean)
                 "callStyle" -> edit.putString("call_style", value as String)
+                "callPhoto" -> {
+                    edit.putString("call_photo", value as String?)
+                    photos.keepOnly(value)
+                }
                 "selectedCallerId" -> edit.putString("selected_scenario_id", value as String?)
                 "delaySeconds" -> edit.putInt("delay_sec", (value as Number).toInt())
                 "customDelaySeconds" -> edit.putInt("custom_delay_sec", (value as Number).toInt())

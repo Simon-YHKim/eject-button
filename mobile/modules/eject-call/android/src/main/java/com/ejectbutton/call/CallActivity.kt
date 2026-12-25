@@ -42,9 +42,10 @@ class CallActivity : Activity() {
 
     /** The system takes the colour of the icons from this window, not from the one above it. */
     private fun colorBarIcons() {
-        val style = CallController.get(this).state.value.call?.profile?.style ?: return
+        val profile = CallController.get(this).state.value.call?.profile ?: return
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val isDark = CallStyles.resolve(style, Build.MANUFACTURER).isDark(night == Configuration.UI_MODE_NIGHT_YES)
+        val isDark = profile.photo != null ||
+            CallStyles.resolve(profile.style, this).isDark(night == Configuration.UI_MODE_NIGHT_YES)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !isDark
             isAppearanceLightNavigationBars = !isDark

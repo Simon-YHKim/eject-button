@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -63,27 +64,31 @@ import kotlin.math.sin
 
 /**
  * Google Phone layout, Material 3 Expressive. A white thumb slides left to decline and right to
- * answer. Colours come from the wallpaper palette of the phone, as in the real app.
+ * answer. With [tap] there are two buttons instead; the real app offers both. Colours come from the
+ * wallpaper palette of the phone, as in the real app.
  */
-object PixelStyle : CallStyle {
-    override val id = "pixel"
+class PixelStyle(private val tap: Boolean) : CallStyle {
+    override val id = if (tap) "pixelTap" else "pixel"
+
+    override fun toString() = id
 
     override fun isDark(night: Boolean) = night
 
     @Composable
     override fun Incoming(ui: CallUi, actions: CallActions) {
         val colors = pixelColors()
+        val onBackground = colors.over(ui.photo)
         CallLayout(
-            background = Modifier.background(colors.background),
+            background = callBackground(ui.photo, Modifier.background(colors.background)),
             dark = colors.dark,
             caller = {
                 CallText(
                     ui.strings.incomingCall,
-                    colors.muted,
+                    onBackground.muted,
                     16.sp,
                     Modifier.optional(1).padding(top = if (twoPane) 0.dp else height * 0.12f, bottom = 12.dp),
                 )
-                Caller(ui, colors)
+                Caller(ui, onBackground)
             },
             controls = {
                 Row(
@@ -98,15 +103,17 @@ object PixelStyle : CallStyle {
                     Icon(CallIcons.Message, contentDescription = null, Modifier.size(20.dp), tint = colors.text)
                     CallText(ui.strings.sendMessage, colors.text, 15.sp, weight = FontWeight.Medium)
                 }
-                AnswerSlider(
-                    ui.strings,
-                    colors,
-                    actions,
-                    Modifier
-                        .padding(bottom = if (twoPane) 0.dp else height * 0.09f)
-                        .padding(horizontal = 24.dp)
-                        .widthIn(max = 360.dp),
-                )
+                val place = Modifier.padding(bottom = if (twoPane) 0.dp else height * 0.09f)
+                if (tap) {
+                    AnswerButtons(ui.strings, colors, onBackground.text, actions, place)
+                } else {
+                    AnswerSlider(
+                        ui.strings,
+                        colors,
+                        actions,
+                        place.padding(horizontal = 24.dp).widthIn(max = 360.dp),
+                    )
+                }
             },
         )
     }
@@ -115,13 +122,13 @@ object PixelStyle : CallStyle {
     override fun InCall(ui: CallUi, actions: CallActions) {
         val state = remember { InCallState() }
         val colors = pixelColors()
+        val onBackground = colors.over(ui.photo)
         val s = ui.strings
         CallLayout(
-            background = Modifier
-                .background(colors.background)
+            background = callBackground(ui.photo, Modifier.background(colors.background))
                 .pointerInput(Unit) { detectTapGestures { state.menuOpen = false } },
             dark = colors.dark,
-            panel = { twoPane ->
+            panel = {
                 val shape = if (twoPane) RoundedCornerShape(topStart = 40.dp, bottomStart = 40.dp)
                 else RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)
                 Box(Modifier.fillMaxSize().background(colors.panel, shape))
@@ -133,14 +140,14 @@ object PixelStyle : CallStyle {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (state.onHold) {
-                        Icon(CallIcons.Pause, contentDescription = null, Modifier.size(18.dp), tint = colors.muted)
+                        Icon(CallIcons.Pause, contentDescription = null, Modifier.size(18.dp), tint = onBackground.muted)
                     }
-                    CallText(rememberCallTime(ui.answeredAtElapsed ?: 0), colors.muted, 16.sp)
+                    CallText(rememberCallTime(ui.answeredAtElapsed ?: 0), onBackground.muted, 16.sp)
                 }
                 if (state.keypadOpen && state.digits.isNotEmpty()) {
-                    CallerName(state.digits, colors.text, 36.sp, FontWeight.Normal)
+                    CallerName(state.digits, onBackground.text, 36.sp, FontWeight.Normal)
                 } else {
-                    Caller(ui, colors, Modifier.alpha(if (state.onHold) 0.5f else 1f))
+                    Caller(ui, onBackground, Modifier.alpha(if (state.onHold) 0.5f else 1f))
                 }
             },
             controls = {
@@ -286,6 +293,41 @@ private fun RowScope.SliderLabel(label: String, color: Color, alpha: Float, onCl
     }
 }
 
+/** Two buttons with their labels below. */
+@Composable
+private fun AnswerButtons(
+    strings: CallStrings,
+    colors: PixelColors,
+    labelColor: Color,
+    actions: CallActions,
+    modifier: Modifier,
+) {
+    Row(modifier.fillMaxWidth()) {
+        AnswerButton(CallIcons.CallEnd, strings.decline, colors.decline, colors.onDecline, labelColor, actions.decline)
+        AnswerButton(CallIcons.Call, strings.accept, colors.accept, colors.onAccept, labelColor, actions.accept)
+    }
+}
+
+@Composable
+private fun RowScope.AnswerButton(
+    icon: ImageVector,
+    label: String,
+    color: Color,
+    iconColor: Color,
+    labelColor: Color,
+    onClick: () -> Unit,
+) {
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.callButton(label, CircleShape, onClick = onClick).background(color).size(86.dp, 72.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, Modifier.size(32.dp).rotate(rememberWiggle()), tint = iconColor)
+        }
+        CallText(label, labelColor, 16.sp, Modifier.padding(top = 10.dp).clearAndSetSemantics {}, minSize = 11.sp)
+    }
+}
+
 /** Degrees. The handset shakes once when the call comes in. */
 @Composable
 private fun rememberWiggle(): Float {
@@ -322,7 +364,7 @@ private fun RowScope.PanelButton(
     }
 }
 
-private class PixelColors(
+private data class PixelColors(
     val dark: Boolean,
     val background: Color,
     val panel: Color,
@@ -335,8 +377,14 @@ private class PixelColors(
     val decline: Color,
     val onDecline: Color,
     val declineText: Color,
+    val accept: Color,
+    val onAccept: Color,
     val acceptText: Color,
-)
+) {
+    /** For texts right on the background, which can be a photo. */
+    fun over(photo: ImageBitmap?) =
+        if (photo == null) this else copy(text = Color.White, muted = Color.White.copy(alpha = 0.85f))
+}
 
 @Composable
 private fun pixelColors(): PixelColors {
@@ -355,6 +403,7 @@ private fun darkColors(context: Context): PixelColors {
     val tone90 = context.systemColor(android.R.color.system_accent1_100, 0xFFD8E3FF)
     val text = context.systemColor(android.R.color.system_neutral1_100, 0xFFE3E2E6)
     val red = Color(0xFFEF665C)
+    val green = Color(0xFF5BBA76)
     return PixelColors(
         dark = true,
         background = Color.Black.copy(alpha = 0.2f).compositeOver(tone10),
@@ -368,7 +417,9 @@ private fun darkColors(context: Context): PixelColors {
         decline = red,
         onDecline = Color(0xFF2B0503),
         declineText = red,
-        acceptText = Color(0xFF5BBA76),
+        accept = green,
+        onAccept = Color(0xFF00210C),
+        acceptText = green,
     )
 }
 
@@ -390,6 +441,8 @@ private fun lightColors(context: Context): PixelColors {
         decline = red,
         onDecline = Color.White,
         declineText = Color(0xFFB3261E),
+        accept = Color(0xFF1E8E3E),
+        onAccept = Color.White,
         acceptText = Color(0xFF146C2E),
     )
 }

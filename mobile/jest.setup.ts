@@ -8,6 +8,7 @@ jest.mock('./modules/eject-call', () => {
     ringtone: true,
     vibration: true,
     callStyle: 'auto',
+    callPhoto: null,
     selectedCallerId: null,
     delaySeconds: 0,
     customDelaySeconds: 30,
@@ -29,7 +30,7 @@ jest.mock('./modules/eject-call', () => {
       addListener: jest.fn(() => ({ remove: jest.fn() })),
       getState: jest.fn(() => idle),
       getCapabilities: jest.fn(() => ({
-        callStyles: ['auto', 'system', 'oneui', 'pixel'],
+        callStyles: ['auto', 'system', 'oneui', 'pixel', 'pixelTap'],
         autoStyle: 'pixel',
         backgroundTriggers: ['shake', 'volume'],
         disguises: ['none', 'calculator', 'memo', 'weather', 'clock'],
@@ -46,6 +47,7 @@ jest.mock('./modules/eject-call', () => {
       updateSettings: jest.fn((patch: Partial<Settings>) => {
         saved = { ...saved, ...patch };
       }),
+      pickCallPhoto: jest.fn(async () => null),
       getHistory: jest.fn(() => []),
       clearHistory: jest.fn(),
       getDisguise: jest.fn(() => 'none'),

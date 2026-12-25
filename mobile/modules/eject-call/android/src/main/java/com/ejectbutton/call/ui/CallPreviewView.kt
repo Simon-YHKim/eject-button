@@ -1,15 +1,20 @@
 package com.ejectbutton.call.ui
 
 import android.content.Context
-import android.os.Build
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
+import com.ejectbutton.call.CallPhoto
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Picture of a call screen for the style picker. Takes no touches and is hidden from screen readers. */
 class CallPreviewView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
@@ -17,6 +22,7 @@ class CallPreviewView(context: Context, appContext: AppContext) : ExpoView(conte
     private var name by mutableStateOf("")
     private var label by mutableStateOf("")
     private var answeredAt by mutableStateOf<Long?>(null)
+    private var photoPath by mutableStateOf<String?>(null)
     private var texts by mutableStateOf<CallStrings?>(null)
 
     // Compose asks for new layout passes that React Native would ignore.
@@ -26,10 +32,13 @@ class CallPreviewView(context: Context, appContext: AppContext) : ExpoView(conte
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         val content = ComposeView(context)
         content.setContent {
+            val photo by produceState<ImageBitmap?>(null, photoPath) {
+                value = withContext(Dispatchers.IO) { CallPhoto.load(photoPath)?.asImageBitmap() }
+            }
             texts?.let {
                 CallPreview(
-                    CallStyles.resolve(styleId, Build.MANUFACTURER),
-                    CallUi(name, label, it, answeredAtElapsed = answeredAt),
+                    CallStyles.resolve(styleId, context),
+                    CallUi(name, label, it, answeredAtElapsed = answeredAt, photo = photo),
                 )
             }
         }
@@ -46,6 +55,10 @@ class CallPreviewView(context: Context, appContext: AppContext) : ExpoView(conte
 
     fun setCallerLabel(label: String) {
         this.label = label
+    }
+
+    fun setPhoto(path: String?) {
+        photoPath = path
     }
 
     /** `ringing` or `inCall`. */
