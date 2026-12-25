@@ -14,7 +14,7 @@
 
 ---
 
-## Latest — 26.12.26 00:20 / PR #27 머지, Apple 앱 ID 등록, 유료 앱 계약에서 멈춤
+## Latest — 26.12.26 00:44 / 출시 워크플로를 새 앱으로 전환, 처리방침 PR 대기, Apple 계약 대기
 
 새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
 Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.
@@ -23,19 +23,26 @@ Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱
 - [PR #27](https://github.com/Simon-YHKim/eject-button/pull/27) 머지(26.12.26 00:16). 마지막 커밋에서 CI 세 개(`check` · `android` · `ios`)가 모두 통과했다.
 - Apple 에 앱 ID `com.simonykim.ejectbutton` 을 등록했다. 켠 기능은 Time Sensitive Notifications 하나다.
 - App Store Connect 의 앱은 만들지 못했다. 유료 앱 계약의 새 버전에 동의해야 새 앱을 만들 수 있다고 나온다.
+- `release-aab.yml` 이 새 앱을 만든다. 같은 검사를 이 PC 에서 만든 출시 빌드(1093, 업로드 키 없음)에 돌려 통과했다: 결제 9.1.0, 이름이 바뀐 클래스 84.9%, 16 KB. 워크플로 자체는 아직 실행하지 않았다.
+- Android 16 에뮬레이터에서 1.7.5(1092)를 이 빌드로 업데이트했다. 발신자 · 10초 · 다크 모드 · 언어 · 진동 · 숨긴 발신자 · 예전 기록 · 계산기 위장이 이어지고, 화면을 꺼도 울리고, 위장을 끄면 원래 아이콘으로 돌아온다.
+- 개인정보처리방침을 두 버전의 코드와 대조해 고쳤다: [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29). 머지하면 바로 공개되므로 열어 두었다.
 
 ### 다음 1개
 **Simon:** [App Store Connect 의 비즈니스](https://appstoreconnect.apple.com/business)에서 "유료 앱 계약" 줄의 "약관 보기 및 동의하기". 계정 소유자의 법적 동의라서 대신 누르지 않는다.
 그다음 Claude 가 앱 "비상탈출" 을 만든다(기본 언어 한국어, 중국 본토 제외).
 
+### Simon 이 정할 것
+- **Clarity 가림 설정(지금 Play 에 있는 1.7.5 의 문제):** 홈 화면과 기록 화면의 발신자 이름이 화면 기록에 보일 수 있다. Clarity 의 Settings → Masking 을 Strict 로 바꾼다. 지금 설정은 확인하지 못했다.
+- PR #29 를 읽고 머지할지. Play Console 의 데이터 보안 답변도 `docs/play-data-safety.md` 와 맞춘다.
+- Android 새 앱을 언제 내부 테스트에 올릴지. `release-aab.yml` 을 버전 2.0.0 으로 실행하면 된다.
+- 스토어 정책 위험: "갤럭시/픽셀 스타일" 이름과 모양, `docs/play-policy-declarations.md` 98행의 "to impersonate as" 문구.
+
 ### 막힌 것
 - iOS: 위 계약. 구독을 팔려면 같은 화면의 은행 계좌와 세금 양식(대한민국 · 미국)도 필요하다.
 - 아이폰 실기기 시험: 아이폰이 있는지 아직 모른다. CallKit 수신 화면은 시뮬레이터에서 울리지 않는다.
 
-### Android 출시까지 남은 일 (`mobile/RELEASE.md` 1~3절)
-- `release-aab.yml` 을 새 앱용으로 고치고, 1092 에서 업그레이드해 시험한다.
-- 개인정보처리방침과 Play 데이터 보안 답변을 새 앱에 맞춘다.
-- 스토어 정책 위험을 정한다: "갤럭시/픽셀 스타일" 이름과 모양, `docs/play-policy-declarations.md` 98행의 "to impersonate as" 문구.
+### 알려진 한계
+- 앱이 그린 수신 화면의 "메시지 보내기"는 모양만 있다. 예전 앱도 같다. "내 폰 전화 화면" 스타일에서는 폰의 버튼이 그대로 작동한다.
 
 ### 참고
 - GitHub 의 macOS 서버가 모자라면 `ios` 검사가 15분 뒤 `cancelled` 로 끝난다. `gh run rerun <id> --failed` 로 다시 돌린다.

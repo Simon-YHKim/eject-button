@@ -1,0 +1,20 @@
+name: Prepare the tests of the call module
+description: >
+  Downloads the Android versions that the tests run on. Robolectric would do that itself, but it gives
+  up when the server is busy once.
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      id: cache
+      with:
+        path: ~/.m2/repository/org/robolectric
+        key: robolectric-${{ hashFiles('mobile/modules/eject-call/android/build.gradle') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        for version in 8.1.0-robolectric-4611349-i7 10-robolectric-5803371-i7 14-robolectric-10818077-i7 15-robolectric-13954326-i7; do
+          jar="org/robolectric/android-all-instrumented/$version/android-all-instrumented-$version.jar"
+          get() { curl -fsSL --retry 4 --retry-all-errors --create-dirs -o "$HOME/.m2/repository/$jar" "$1/$jar"; }
+          get https://repo1.maven.org/maven2 || get https://maven-central.storage-download.googleapis.com/maven2
+        done

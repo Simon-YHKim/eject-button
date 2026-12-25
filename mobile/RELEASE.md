@@ -2,39 +2,21 @@
 
 Google Play has the native app from `../app`, package `com.simonykim.ejectbutton`. Its last release build is version 1.7.5, code 1092. Starting a release, uploading and publishing are decisions of the owner.
 
-## 1. Change `.github/workflows/release-aab.yml`
+## 1. Build with `.github/workflows/release-aab.yml`
 
-**Edit this file. Do not rename it or replace it with a new one.** The version code is `1000 + GITHUB_RUN_NUMBER`, and GitHub counts the runs of each workflow file separately. A new file starts at 1, which gives code 1001, and Google Play refuses codes that are not higher than the last one. The next run gives 1093.
+Start it by hand with the version from `app.json`, or push the tag `v` + version. It stops if the two differ. The settings screen shows the version from `app.json`.
 
-- [ ] Replace `platforms;android-36 build-tools;36.0.0` with `platforms;android-37.0 build-tools;37.0.0 cmake;3.31.6`.
-- [ ] Add Node 24, then in `mobile/`: `npm ci`, `npm run check`, `npx expo prebuild --platform android --clean --no-install`.
-- [ ] Remove the steps that write `keystore.properties` and `secrets.properties`. Decode the keystore to `$RUNNER_TEMP/release.jks` and set these variables for the Gradle steps:
+**Do not rename the file or replace it with a new one.** The version code is `1000 + GITHUB_RUN_NUMBER`, and GitHub counts the runs of each workflow file separately. A new file starts at 1, which gives code 1001, and Google Play refuses codes that are not higher than the last one. The next run gives 1093.
 
-  | Variable                                                                 | Value                             |
-  | ------------------------------------------------------------------------ | --------------------------------- |
-  | `RELEASE_KEYSTORE_FILE`                                                  | full path of the decoded keystore |
-  | `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` | the secrets with the same names   |
-  | `EXPO_PUBLIC_ADMOB_BANNER_ANDROID`                                       | secret `ADMOB_BANNER_ID`          |
-  | `EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID`                                 | secret `ADMOB_INTERSTITIAL_ID`    |
+The workflow builds this app, no longer the one in `../app`. An urgent fix for the old app needs the workflow from before this change: run it from a branch that has the old file.
 
-  `EXPO_PUBLIC_` values are compiled into the app, where anyone can read them. Never give a password such a name. `CLARITY_PROJECT_ID` is no longer used.
-
-- [ ] Stop the run if one of these variables is empty or an ad id starts with `ca-app-pub-3940256099942544`, which is Google's test account. Without `RELEASE_KEYSTORE_FILE`, Gradle signs with the debug key and does not fail.
-- [ ] Run Gradle in `mobile/android`: `./gradlew :eject-call:testDebugUnitTest :app:bundleRelease :app:assembleRelease` with the same `-PversionCodeOverride` and `-PversionNameOverride` as today. This also uploads the R8 mapping to Crashlytics.
-- [ ] Change `app/build/outputs/` to `mobile/android/app/build/outputs/` in the verify and rename steps. The last step deletes `$RUNNER_TEMP/release.jks`.
-- [ ] Raise `timeout-minutes` from 35 to 90.
-
-Set `version` in `app.json` to the same version name. The settings screen shows that value.
+It runs all tests, signs with the upload key, uploads the R8 mapping to Crashlytics and publishes the AAB and APK as a GitHub release. Before publishing it checks the version, the billing library, the share of renamed classes, the signing certificate and the 16 KB pages, which Google Play [demands for updates](https://developer.android.com/guide/practices/page-sizes) from 2027-02-01.
 
 ## 2. Check the result
 
-- [ ] `java scripts/CheckAndroidBillingVersion.java`, as today. The expected billing version is still 9.1.0.
-- [ ] `java scripts/MeasureObfuscation.java --minimum-class-ratio 25 app-release.aab`. Google Play warned at 23%.
-- [ ] `apksigner verify --print-certs app-release.apk` shows the same certificate as the APK of release `release-build-92`.
-- [ ] 16 KB pages: from 2027-02-01 Google Play [refuses updates](https://developer.android.com/guide/practices/page-sizes) without them. `bundletool dump config --bundle=app-release.aab` contains `PAGE_ALIGNMENT_16K`, and the alignment step of `mobile.yml` passes for `app-release.apk`.
 - [ ] `aapt2 dump permissions app-release.apk` lists no permission without a known reason. Compare it with release 92. `modules/eject-call/android/src/main/AndroidManifest.xml` explains the new ones.
 - [ ] Copy `store/ko-KR` to `../fastlane/metadata/android/ko-KR`. The texts describe the new app, so they must not go live before it. The listings in other languages still describe the old one.
-- [ ] `../docs/privacy-policy.html` describes the new app in both languages: Firebase Crashlytics is missing, although the old app has used it since 1.0.10 (name it for both versions; this need not wait for the release), a banner replaces the native ads, a contact gives its name and number, and a photo chosen for the call background is copied into the app and is never sent anywhere. Clarity, the camera flash and contact photos end with version 1.7.5, which people keep using for a while, so say so instead of deleting them.
+- [ ] `../docs/privacy-policy.html` names Crashlytics and describes version 2.0: [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29). Cloudflare publishes the page as soon as it is merged. It says nothing about the iPhone app yet.
 - [ ] Firebase receives data from this build: one event in DebugView, and one test crash in Crashlytics. Nobody has checked that the committed `google-services.json` belongs to a real project.
 - [ ] The Play Console answers for data safety, full-screen intent and foreground services match the new app. Clarity is gone.
 
