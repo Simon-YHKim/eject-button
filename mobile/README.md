@@ -7,7 +7,7 @@ Expo SDK 58, React Native 0.88, TypeScript. The call itself is native code: `mod
 ## Set up
 
 - Node 22.18 or later. Run `npm ci`.
-- Android: JDK 17 and the Android SDK with accepted licences (`sdkmanager --licenses`). `ANDROID_HOME` points to it. Gradle downloads the missing SDK, NDK and CMake packages.
+- Android: JDK 17 and the Android SDK with accepted licences (`sdkmanager --licenses`). `ANDROID_HOME` points to it. Install CMake with `sdkmanager "cmake;3.31.6"`. Gradle downloads the other packages.
 - iOS: a Mac with Xcode 26.4 or later and CocoaPods.
 
 `android/` and `ios/` are generated and not in git. Change `app.json`, `app.config.js` or `plugins/` instead, then run `npx expo prebuild --clean`.

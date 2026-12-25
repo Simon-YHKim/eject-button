@@ -1,0 +1,59 @@
+# Runs in CI on a simulator, because the call module has no other iOS test.
+appId: com.simonykim.ejectbutton
+name: The app opens and calls
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 60000
+- takeScreenshot: 1-intro
+- tapOn: Look around first
+- assertVisible: Mom calls you right now
+- takeScreenshot: 2-home
+- tapOn: Settings
+- waitForAnimationToEnd
+- takeScreenshot: 3-settings
+- launchApp
+
+# In front
+- tapOn: Call me now
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 4-ringing
+- tapOn:
+    text: Accept|Answer
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 5-answered
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 6-in-call
+- tapOn:
+    text: End call
+    optional: true
+
+# In the background, after a delay
+- launchApp
+- tapOn: 10 sec
+- tapOn: Call me now
+- takeScreenshot: 7-countdown
+- pressKey: Home
+- extendedWaitUntil:
+    visible: Accept|Answer
+    timeout: 20000
+    optional: true
+- takeScreenshot: 8-ringing-in-background
+
+# Korean and dark
+- launchApp:
+    arguments:
+      AppleLanguages: (ko)
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 9-korean

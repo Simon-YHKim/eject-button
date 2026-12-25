@@ -49,6 +49,8 @@ jobs:
           java-version: 17
           cache: gradle
           cache-dependency-path: mobile/package-lock.json
+      # Gradle does not download this CMake version by itself. `app.json` selects it.
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.31.6" "build-tools;37.0.0" > /dev/null
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
       - name: Test the call module and build the app
@@ -98,3 +100,23 @@ jobs:
           name: ios-simulator-app
           path: ${{ runner.temp }}/EjectButton.app.zip
           if-no-files-found: error
+      - name: Let it ring on a simulator
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: true
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
+          unzip -q maestro.zip
+          cd "$GITHUB_WORKSPACE/mobile"
+          xcrun simctl list devices available
+          xcrun simctl bootstatus "iPhone 17" -b
+          xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/EjectButton.app
+          "$RUNNER_TEMP/maestro/bin/maestro" test --test-output-dir="$RUNNER_TEMP/screens" .maestro/ios.yaml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-screens
+          path: ${{ runner.temp }}/screens
