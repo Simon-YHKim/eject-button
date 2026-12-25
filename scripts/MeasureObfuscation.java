@@ -34,7 +34,8 @@ import java.util.zip.ZipFile;
  * app/build/outputs/mapping/release/mapping.txt works too.
  *
  * Play does not publish its formula. Our class-level figure came out 20.23%
- * against the Play reading of 23% for the same bundle, so this is a proxy that
+ * against the Play reading of 23% for the same bundle (it still counted classes that R8
+ * had removed, which adds about two points), so this is a proxy that
  * tracks the same thing rather than a reproduction of the Play metric. It is
  * accurate enough to separate "well under the floor" from "well over it".
  *
@@ -198,6 +199,9 @@ public final class MeasureObfuscation {
      *       java.lang.String field -> a       field line, indented, no parenthesis
      *       1:10:void run():12:21 -> b        method line, indented, has parentheses
      *
+     * A class that is no longer in the app is listed as "Foo -> R8$$REMOVED$$CLASS$$12:". It was not
+     * renamed, so it is left out together with its members.
+     *
      * R8 emits one method line per inlined frame, so a single source method can
      * appear many times inside one class. We de-duplicate on name plus parameter
      * list per class; otherwise heavily-inlined code inflates the method totals.
@@ -205,6 +209,7 @@ public final class MeasureObfuscation {
     static Stats measure(BufferedReader reader) throws IOException {
         Stats s = new Stats();
         Set<String> seenMembers = new HashSet<>();
+        boolean removed = false;
         String line;
         while ((line = reader.readLine()) != null) {
             if (line.isEmpty() || line.stripLeading().startsWith("#")) {
@@ -224,6 +229,10 @@ public final class MeasureObfuscation {
                     continue;
                 }
                 String renamed = right.substring(0, right.length() - 1);
+                removed = renamed.startsWith("R8$$REMOVED$$CLASS$$");
+                if (removed) {
+                    continue;
+                }
                 s.classTotal++;
                 if (renamed.equals(left)) {
                     s.keptByPackage.merge(packagePrefix(left), 1L, Long::sum);
@@ -234,6 +243,9 @@ public final class MeasureObfuscation {
                 continue;
             }
 
+            if (removed) {
+                continue;
+            }
             int paren = left.indexOf('(');
             if (paren >= 0) {
                 String original = stripLineNumbers(lastToken(left.substring(0, paren)));
@@ -289,6 +301,8 @@ public final class MeasureObfuscation {
                 "com.ejectbutton.ui.Widget -> t2.a:",
                 "    java.lang.String label -> b",
                 "    void render() -> c",
+                "com.ejectbutton.ui.Unused -> R8$$REMOVED$$CLASS$$7:",
+                "    void gone() -> a",
                 "androidx.compose.ui.Modifier -> androidx.compose.ui.Modifier:",
                 "    void apply() -> apply",
                 "");
