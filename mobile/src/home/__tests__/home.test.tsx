@@ -250,6 +250,18 @@ describe('adding a caller', () => {
     ]);
   });
 
+  test('a contact with another name is no contact, or the phone app would show the real name', async () => {
+    jest.mocked(pickContact).mockResolvedValueOnce({ name: 'Kim ', number: '4155550123' });
+    await render(<Home />);
+    await openSheet();
+    await user.press(screen.getByRole('button', { name: 'Choose from contacts' }));
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Boss');
+    await save();
+    expect(getSettings().customCallers).toMatchObject([
+      { name: 'Boss', label: '(415) 555-0123', fromContacts: false },
+    ]);
+  });
+
   test('says why the contacts do not open', async () => {
     jest.mocked(pickContact).mockResolvedValueOnce('denied');
     await render(<Home />);

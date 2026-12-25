@@ -20,7 +20,7 @@ function CallerForm({ onClose }: { onClose: () => void }) {
   const t = useT();
   const [name, setName] = useState('');
   const [number, setNumber] = useState('');
-  const [pickedNumber, setPickedNumber] = useState('');
+  const [picked, setPicked] = useState({ name: '', number: '' });
   const [nameMissing, setNameMissing] = useState(false);
   const [denied, setDenied] = useState(false);
 
@@ -33,15 +33,17 @@ function CallerForm({ onClose }: { onClose: () => void }) {
     const contact = await pickContact().catch(() => null);
     setDenied(contact === 'denied');
     if (!contact || contact === 'denied') return;
-    changeName(contact.name);
-    const picked = formatNumber(contact.number, getLocales()[0]?.regionCode);
-    setNumber(picked);
-    setPickedNumber(picked);
+    const { regionCode } = getLocales()[0] ?? {};
+    const chosen = { name: contact.name, number: formatNumber(contact.number, regionCode) };
+    changeName(chosen.name);
+    setNumber(chosen.number);
+    setPicked(chosen);
   };
 
   const save = () => {
     if (!name.trim()) return setNameMissing(true);
-    addCaller(name.trim(), number.trim(), number !== '' && number === pickedNumber);
+    const isContact = number !== '' && number === picked.number && name === picked.name;
+    addCaller(name.trim(), number.trim(), isContact);
     onClose();
   };
 

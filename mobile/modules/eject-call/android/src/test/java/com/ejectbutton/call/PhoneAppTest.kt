@@ -4,9 +4,14 @@ import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.ComponentName
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Looper
+import android.provider.ContactsContract
 import android.telecom.Connection
 import android.telecom.DisconnectCause
 import android.telecom.PhoneAccount
@@ -70,6 +75,11 @@ class PhoneAppTest {
 
     private fun settle(seconds: Long = 0) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
 
+    /** The names in the address book for any number. */
+    private fun contacts(vararg names: String) =
+        Robolectric.buildContentProvider(Contacts::class.java).create(ContactsContract.AUTHORITY).get()
+            .also { it.names = names.toList() }
+
     /** Starts a call and lets the phone app ask for it. */
     private fun ring(): Connection {
         assertEquals(StartResult.OK, controller.start(BUTTON))
@@ -110,10 +120,32 @@ class PhoneAppTest {
 
     @Test
     fun `the phone app looks up the name of a contact`() {
+        contacts("Dad", "Mom")
         controller.setProfile(profileJson(style = "system", contactNumber = "+82 10-1234-5678"))
         val connection = ring()
         assertEquals("+82 10-1234-5678", connection.address.schemeSpecificPart)
         assertNull("Samsung would show the name twice", connection.callerDisplayName)
+    }
+
+    @Test
+    fun `the phone app gets the name when the contact is gone`() {
+        contacts()
+        controller.setProfile(profileJson(style = "system", contactNumber = "010-1234-5678"))
+        assertEquals("Mom", ring().callerDisplayName)
+    }
+
+    @Test
+    fun `the phone app gets the name when the contact has another one`() {
+        contacts("Kim")
+        controller.setProfile(profileJson(style = "system", contactNumber = "010-1234-5678"))
+        assertEquals("Mom", ring().callerDisplayName)
+    }
+
+    @Test
+    fun `the phone app gets the name when we may not read the contacts`() {
+        contacts("Mom").refuses = true
+        controller.setProfile(profileJson(style = "system", contactNumber = "010-1234-5678"))
+        assertEquals("Mom", ring().callerDisplayName)
     }
 
     @Test
@@ -310,4 +342,21 @@ class PhoneAppTest {
         Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SystemDialogs::class.java)) { _, method, _ ->
             error("The phone permission is granted, but ${method.name} was called")
         } as SystemDialogs
+}
+
+class Contacts : ContentProvider() {
+    var names = emptyList<String>()
+    var refuses = false
+
+    override fun onCreate() = true
+
+    override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor {
+        if (refuses) throw SecurityException()
+        return MatrixCursor(columns).also { rows -> names.forEach { rows.addRow(arrayOf(it)) } }
+    }
+
+    override fun getType(uri: Uri) = null
+    override fun insert(uri: Uri, values: ContentValues?) = null
+    override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
 }
