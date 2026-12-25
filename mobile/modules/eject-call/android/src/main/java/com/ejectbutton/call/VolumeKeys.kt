@@ -1,5 +1,7 @@
 package com.ejectbutton.call
 
+import android.content.Context
+import android.media.AudioManager
 import android.os.Build
 import android.view.KeyEvent
 import android.view.Window
@@ -41,9 +43,26 @@ class VolumeKeys(private val controller: CallController) {
     /** React Native passes on only the release of a key while a sheet is open. This also gets the press. */
     fun listenTo(sheet: Window) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
-        sheet.decorView.addOnUnhandledKeyEventListener { _, event ->
-            if (event.action == KeyEvent.ACTION_DOWN) onKeyDown(event) else onKeyUp(event)
+        sheet.decorView.addOnUnhandledKeyEventListener { view, event ->
+            when {
+                event.action != KeyEvent.ACTION_DOWN -> onKeyUp(event)
+                onKeyDown(event) -> true
+                event.repeatCount > 0 && isArmed() -> changeVolume(view.context, event)
+                else -> false
+            }
         }
+    }
+
+    /** The system drops the repeats of a key whose press this has taken, so nothing else would do it. */
+    private fun changeVolume(context: Context, event: KeyEvent): Boolean {
+        val direction = when (stepOf(event.keyCode) ?: return false) {
+            VolumeStep.UP -> AudioManager.ADJUST_RAISE
+            VolumeStep.DOWN -> AudioManager.ADJUST_LOWER
+        }
+        context.getSystemService(AudioManager::class.java).adjustSuggestedStreamVolume(
+            direction, AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI,
+        )
+        return true
     }
 
     private fun isArmed() = controller.state.value.let { it.phase == Phase.ARMED && it.trigger == Trigger.VOLUME }
