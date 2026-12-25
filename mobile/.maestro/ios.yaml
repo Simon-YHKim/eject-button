@@ -1,6 +1,6 @@
 # Runs in CI on a simulator, because the call module has no other iOS test.
 appId: com.simonykim.ejectbutton
-name: The app opens and calls
+name: The app opens and counts down
 ---
 - launchApp:
     clearState: true
@@ -18,37 +18,16 @@ name: The app opens and calls
 - takeScreenshot: 3-settings
 - launchApp
 
-# In front
+# CallKit has no service on a simulator, so no call can ring. The app has to say so and stay usable.
 - tapOn: Call me now
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: 4-ringing
-- tapOn:
-    text: Accept|Answer
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: 5-answered
-- launchApp:
-    stopApp: false
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: 6-in-call
-- tapOn:
-    text: End call
-    optional: true
-
-# In the background, after a delay
+- extendedWaitUntil:
+    visible: The call could not start. Please try again.
+    timeout: 90000
+- takeScreenshot: 4-not-started
 - launchApp
 - tapOn: 10 sec
 - tapOn: Call me now
-- takeScreenshot: 7-countdown
-- pressKey: Home
-- extendedWaitUntil:
-    visible: Accept|Answer
-    timeout: 20000
-    optional: true
-- takeScreenshot: 8-ringing-in-background
+- takeScreenshot: 5-countdown
 
 # Korean and dark
 - launchApp:
@@ -56,4 +35,4 @@ name: The app opens and calls
       AppleLanguages: (ko)
 - waitForAnimationToEnd:
     timeout: 4000
-- takeScreenshot: 9-korean
+- takeScreenshot: 6-korean

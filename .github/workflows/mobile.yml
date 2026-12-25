@@ -100,7 +100,7 @@ jobs:
           name: ios-simulator-app
           path: ${{ runner.temp }}/EjectButton.app.zip
           if-no-files-found: error
-      - name: Let it ring on a simulator
+      - name: Try the app on a simulator
         env:
           MAESTRO_CLI_NO_ANALYTICS: true
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
@@ -119,4 +119,4 @@ jobs:
         if: always()
         with:
           name: ios-screens
-          path: ${{ runner.temp }}/screens
+          path: ${{ runner.temp }}/screens/**/*.png

@@ -22,6 +22,8 @@ public final class CallEngine: NSObject {
   private var call: Call?
   private var timer: Task<Void, Never>?
   private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+  /// `ring` waits here for the answer of iOS.
+  private var report: CheckedContinuation<Bool, Never>?
 
   private override init() {
     super.init()
@@ -76,8 +78,9 @@ public final class CallEngine: NSObject {
     let update = CXCallUpdate()
     update.localizedCallerName = name
     if let number = ringing.profile.contactNumber {
-      // With a number, iOS finds the photo of the contact.
-      update.remoteHandle = CXHandle(type: .phoneNumber, value: number)
+      // With the digits, iOS finds the photo or poster of the contact.
+      update.remoteHandle = CXHandle(
+        type: .phoneNumber, value: number.filter { "+0123456789".contains($0) })
     } else {
       update.remoteHandle = CXHandle(
         type: .generic, value: ringing.label.isEmpty ? name : ringing.label)
@@ -89,9 +92,13 @@ public final class CallEngine: NSObject {
     update.supportsDTMF = true
     provider.configuration = Self.configuration(ringtone: ringing.profile.ringtone)
 
-    let shown = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+    let shown = await withCheckedContinuation { (report: CheckedContinuation<Bool, Never>) in
+      self.report = report
       provider.reportNewIncomingCall(with: id, update: update) { error in
-        done.resume(returning: error == nil)
+        let shown = error == nil
+        Task { @MainActor in
+          if self.call?.id == id { self.endReport(shown) }
+        }
       }
     }
     if shown {
@@ -101,6 +108,11 @@ public final class CallEngine: NSObject {
       finish(.failed, tellSystem: false)
     }
     return shown
+  }
+
+  private func endReport(_ shown: Bool) {
+    report?.resume(returning: shown)
+    report = nil
   }
 
   public func cancel() {
@@ -145,6 +157,8 @@ public final class CallEngine: NSObject {
     emit?("onHistoryChange", [:])
     publish()
     letSleep()
+    // iOS never answers if its call service is not reachable.
+    endReport(false)
   }
 
   private var isInRealCall: Bool { observer.calls.contains { !$0.hasEnded } }
