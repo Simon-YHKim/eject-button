@@ -6,8 +6,24 @@
     "version": "2.0.0",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.simonykim.ejectbutton" },
-    "android": { "package": "com.simonykim.ejectbutton" },
-    "plugins": [["expo-build-properties", { "android": { "minSdkVersion": 26, "targetSdkVersion": 36 } }]]
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.simonykim.ejectbutton"
+    },
+    "android": {
+      "package": "com.simonykim.ejectbutton"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26,
+            "targetSdkVersion": 36
+          }
+        }
+      ]
+    ]
   }
 }

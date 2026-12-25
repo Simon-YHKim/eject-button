@@ -1,0 +1,56 @@
+import type { CallState, Settings } from './modules/eject-call';
+
+/** Tests run without native code. This stands in for the call engine; override per test. */
+jest.mock('./modules/eject-call', () => {
+  const settings: Settings = {
+    theme: 'light',
+    language: 'en',
+    ringtone: true,
+    vibration: true,
+    callStyle: 'auto',
+    selectedCallerId: null,
+    delaySeconds: 0,
+    customDelaySeconds: 30,
+    volumePattern: [],
+    customCallers: [],
+    hiddenPresetIds: [],
+    introSeen: true,
+    hasShared: false,
+    callCount: 0,
+    reviewRequested: false,
+    isPremium: false,
+    adsRemoved: false,
+  };
+  let saved = settings;
+  const idle: CallState = { phase: 'idle', trigger: null, firesAt: null, answeredAt: null };
+  return {
+    CallPreview: 'CallPreview',
+    EjectCall: {
+      addListener: jest.fn(() => ({ remove: jest.fn() })),
+      getState: jest.fn(() => idle),
+      getCapabilities: jest.fn(() => ({
+        callStyles: ['auto', 'oneui', 'pixel', 'hyperos', 'coloros'],
+        autoStyle: 'pixel',
+        backgroundTriggers: ['shake', 'volume'],
+        disguises: ['none', 'calculator', 'memo', 'weather', 'clock'],
+        maxCallDelaySeconds: 9999,
+      })),
+      setProfile: jest.fn(),
+      startCall: jest.fn(async () => 'ok'),
+      arm: jest.fn(async () => 'ok'),
+      cancel: jest.fn(),
+      setVolumeRecording: jest.fn(),
+      getPermission: jest.fn(() => 'granted'),
+      requestPermission: jest.fn(async () => 'granted'),
+      getSettings: jest.fn(() => saved),
+      updateSettings: jest.fn((patch: Partial<Settings>) => {
+        saved = { ...saved, ...patch };
+      }),
+      getHistory: jest.fn(() => []),
+      clearHistory: jest.fn(),
+      getDisguise: jest.fn(() => 'none'),
+      setDisguise: jest.fn(async () => undefined),
+      logEvent: jest.fn(),
+    },
+  };
+});
