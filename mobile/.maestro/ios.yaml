@@ -14,6 +14,7 @@ name: The app opens and counts down
 - assertVisible: Mom calls you right now
 - takeScreenshot: 2-home
 - tapOn: Settings
+- assertVisible: Back
 - waitForAnimationToEnd
 - takeScreenshot: 3-settings
 - tapOn: Back
@@ -28,7 +29,7 @@ name: The app opens and counts down
 - tapOn: Call me now
 - takeScreenshot: 5-countdown
 
-# Korean and dark
+# Korean
 - launchApp:
     arguments:
       AppleLanguages: (ko)
