@@ -4,7 +4,6 @@ appId: com.simonykim.ejectbutton
 name: The app opens and counts down
 ---
 - launchApp:
-    clearState: true
     permissions:
       all: unset
 - extendedWaitUntil:

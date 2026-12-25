@@ -78,6 +78,8 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      # The first start takes minutes and slows everything down, so it happens while the app is built.
+      - run: xcrun simctl boot "iPhone 17"
       - run: npm ci
       - run: npx expo prebuild --platform ios --no-install
       - run: pod install
