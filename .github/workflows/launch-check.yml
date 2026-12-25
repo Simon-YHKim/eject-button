@@ -53,11 +53,12 @@ jobs:
           def plain(info):
               info.pop('UILaunchStoryboardName')
               info['UILaunchScreen'] = {'UIColorName': 'SplashScreenBackground', 'UIImageName': 'SplashScreenLogo'}
-          variant('same')
-          variant('noimage', re.sub(r'<imageView .*?</imageView>', '', re.sub(r'<constraint [^>]*SplashScreen[^>]*/>', '', source), flags=re.S))
-          variant('plain', change=plain)
+          variant('unsigned')
+          variant('signed')
           P
-          ls -d *.app
+          codesign --force --deep --sign - signed.app
+          codesign --verify --verbose signed.app
+          codesign --verify --verbose unsigned.app || true
       - name: Install and open
         run: |
           mkdir out
@@ -75,11 +76,9 @@ jobs:
             kill -INT $R; sleep 4
             xcrun simctl terminate booted "$2" || true
           }
-          try EjectButton.app com.simonykim.ejectbutton original
-          try same.app com.example.same same
-          try noimage.app com.example.noimage noimage
-          try plain.app com.example.plain plain
-          try EjectButton.app com.simonykim.ejectbutton original-again
+          try signed.app com.example.signed signed
+          try unsigned.app com.example.unsigned unsigned
+          try signed.app com.example.signed signed-again
           cp ~/Library/Logs/DiagnosticReports/*.ips out/ 2>/dev/null || true
           grep -ciE denylist out/launch.log || true
       - uses: actions/upload-artifact@v7
