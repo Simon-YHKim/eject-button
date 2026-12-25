@@ -94,7 +94,7 @@ jobs:
           name: ios-simulator-app
           path: ${{ runner.temp }}/EjectButton.app.zip
           if-no-files-found: error
-      - name: Try the app on a simulator
+      - name: Try the app on simulators
         env:
           MAESTRO_CLI_NO_ANALYTICS: true
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
@@ -106,9 +106,13 @@ jobs:
           unzip -q maestro.zip
           cd "$GITHUB_WORKSPACE/mobile"
           xcrun simctl list devices available
-          xcrun simctl bootstatus "iPhone 17" -b
-          xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/EjectButton.app
-          "$RUNNER_TEMP/maestro/bin/maestro" test --test-output-dir="$RUNNER_TEMP/screens" .maestro/ios.yaml
+          for device in "iPhone 17" "iPad (A16)"; do
+            xcrun simctl bootstatus "$device" -b
+            xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/EjectButton.app
+            "$RUNNER_TEMP/maestro/bin/maestro" test --test-output-dir="$RUNNER_TEMP/screens/$device" .maestro/ios.yaml
+            # On a failure this line is not reached, so the next step finds the device still running.
+            xcrun simctl shutdown "$device"
+          done
       # The screenshots do not show why a call did not start.
       - name: Keep the logs of a failed try
         if: failure()

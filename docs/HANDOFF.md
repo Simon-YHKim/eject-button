@@ -14,7 +14,37 @@
 
 ---
 
-## Latest — 26.12.26 02:33 / "메시지 보내기" 작동, Apple 계약 · 처리방침 PR 은 Simon 대기
+## Latest — 26.12.26 06:09 / 작은 화면 · 화면 회전 · iOS 상태 표시줄 수정, Apple 계약 · 처리방침 PR 은 Simon 대기
+
+새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
+Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.
+
+### 이번에 한 것 ([PR #32](https://github.com/Simon-YHKim/eject-button/pull/32))
+- 작은 화면: 360×780 dp 에서 일본어나 1.3배 글자를 쓰면 홈 화면 마지막 줄이 광고에 가려졌다. 자리가 모자라면 빨간 버튼이 먼저 줄어든다(최소 132 dp).
+- 화면 회전: 앱을 켠 채 가로로 돌리면 선택 칸이 좁아졌다(Android · iOS). Yoga 는 `flex: 1` 의 기준값을 처음 한 번만 계산한다. 방향에 따라 바뀌는 칸에는 `layout.ts` 의 `pane` 을 쓴다.
+- iOS 어두운 테마: 시계와 배터리가 검은 배경에 검은색이었다. `UIViewControllerBasedStatusBarAppearance` 를 켜고 `_layout.tsx` 의 `statusBarStyle` 로 정한다.
+- 아이패드에는 없는 동작 버튼과 뒷면 탭 안내를 뺐다. 첫 화면 제목은 모든 언어에서 문장 단위로 줄을 바꾼다.
+- CI 의 iOS 시험이 아이폰 17 과 아이패드(A16)에서 화면을 13장씩 찍는다(가로, 어두운 테마, 시트, 설정 안쪽 화면 포함).
+
+### 확인
+- `npm run check` 192개 통과. CI 의 `check` · `android` · `ios` 통과.
+- CI 의 아이폰 · 아이패드 사진에서 위 수정을 눈으로 확인했다. 작은 화면과 회전은 Android 16 에뮬레이터에서 고치기 전과 뒤를 비교했다.
+- 320×568 dp 에서는 "언제" 부터, 360×640 dp 에서는 마지막 줄을 보려면 여전히 스크롤해야 한다.
+
+### 다음 1개
+**Simon:** [App Store Connect 의 비즈니스](https://appstoreconnect.apple.com/business)에서 "유료 앱 계약" 줄의 "약관 보기 및 동의하기". 계정 소유자의 법적 동의라서 대신 누르지 않는다.
+그다음 Claude 가 앱 "비상탈출" 을 만든다(기본 언어 한국어, 중국 본토 제외).
+
+### Simon 이 정할 것 · 막힌 것
+아래 26.12.26 00:44 블록과 같다: Clarity 가림 설정, PR #29, Android 내부 테스트 시기, 스토어 정책 위험, 은행 계좌와 세금 양식, 아이폰이 있는지.
+
+### 참고
+- CI 는 통과해도 화면이 이상할 수 있다. iOS 화면을 바꾸면 실행 결과의 `ios-screens` 를 받아서 직접 본다.
+- `ios` 검사는 이제 한 시간쯤 걸린다.
+
+---
+
+## 26.12.26 02:33 / "메시지 보내기" 작동, Apple 계약 · 처리방침 PR 은 Simon 대기
 
 새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
 Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.

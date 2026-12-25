@@ -223,6 +223,22 @@ describe('a message', () => {
   });
 });
 
+test.each([
+  [false, 'Action button, Back Tap or Siri'],
+  [true, 'Shortcuts or Siri'],
+])('names only the ways an iOS device has (iPad: %s)', async (isPad, ways) => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+  Object.defineProperty(Platform, 'isPad', { value: isPad, configurable: true });
+  native.getCapabilities.mockReturnValueOnce({
+    ...native.getCapabilities(),
+    backgroundTriggers: [],
+  });
+  await render(<Home />);
+  expect(screen.getByText(ways)).toBeOnTheScreen();
+  delete (Platform as { isPad?: boolean }).isPad;
+  platform.restore();
+});
+
 describe('adding a caller', () => {
   const openSheet = () => user.press(screen.getByRole('button', { name: 'Add' }));
   const save = async () => user.press(screen.getAllByRole('button', { name: 'Add' }).at(-1)!);

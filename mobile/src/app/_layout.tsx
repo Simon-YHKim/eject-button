@@ -44,7 +44,14 @@ export default function RootLayout() {
     >
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <NavigationBar style={isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+          // On iOS each screen decides, and `StatusBar` only counts while a sheet is open.
+          statusBarStyle: Platform.OS === 'ios' ? (isDark ? 'light' : 'dark') : undefined,
+        }}
+      >
         <Stack.Protected guard={introSeen} redirectTo="intro">
           <Stack.Screen name="index" />
         </Stack.Protected>

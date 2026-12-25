@@ -1,5 +1,6 @@
-# Runs in CI on a simulator, because the call module has no other iOS test. On a slow day the simulator
-# needs half a minute to open the app, so the flow waits long and opens it only when it has to.
+# Runs in CI on an iPhone and an iPad simulator, because the call module has no other iOS test. On a
+# slow day the simulator needs half a minute to open the app, so the flow waits long and opens it only
+# when it has to.
 appId: com.simonykim.ejectbutton
 name: The app opens and counts down
 ---
@@ -28,8 +29,23 @@ name: The app opens and counts down
 - tapOn: 10 sec
 - tapOn: Call me now
 - takeScreenshot: 5-countdown
+- tapOn: Cancel
+- tapOn: Without opening the app.*
+- assertVisible: Call without opening the app
+- waitForAnimationToEnd
+- takeScreenshot: 6-without-opening
+- tapOn: Close
+- tapOn: Add
+- assertVisible: Who should call\?
+- waitForAnimationToEnd
+- takeScreenshot: 7-add-caller
+- tapOn: Cancel
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: 8-landscape
+- setOrientation: PORTRAIT
 
-# Korean
+# Korean, and the dark theme
 - launchApp:
     arguments:
       AppleLanguages: (ko)
@@ -38,4 +54,23 @@ name: The app opens and counts down
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 4000
-- takeScreenshot: 6-korean
+- takeScreenshot: 9-korean
+- tapOn: 설정
+- tapOn: 테마.*
+- tapOn: 어둡게
+- waitForAnimationToEnd
+- takeScreenshot: 10-dark-settings
+- tapOn: 전화 화면.*
+- assertVisible: 연락처에서 고른 사람이면.*
+- waitForAnimationToEnd
+- takeScreenshot: 11-call-screen
+- tapOn: 뒤로
+- tapOn: 프리미엄
+- assertVisible: 구매 복원
+- waitForAnimationToEnd
+- takeScreenshot: 12-premium
+- tapOn: 뒤로
+- tapOn: 도움말과 권한
+- assertVisible: 버튼을 누르면 진짜처럼 전화가 와요\.
+- waitForAnimationToEnd
+- takeScreenshot: 13-help
