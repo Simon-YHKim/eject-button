@@ -14,7 +14,13 @@ class CallStylesTest {
     @Test
     fun `a chosen style wins and an unknown one falls back`() {
         assertEquals("pixel", CallStyles.resolve("pixel", "samsung").id)
-        assertEquals("pixel", CallStyles.resolve("system", "samsung").id)
+        assertEquals("pixel", CallStyles.resolve("unknown", "samsung").id)
+    }
+
+    @Test
+    fun `without the phone app its style is the automatic one`() {
+        assertEquals("oneui", CallStyles.resolve("system", "samsung").id)
+        assertEquals("pixel", CallStyles.resolve("system", "Google").id)
     }
 
     @Test

@@ -9,6 +9,7 @@ import android.media.AudioTrack
 import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -36,8 +37,9 @@ private const val SAMPLE_RATE = 8_000
  * name of the app in the volume panel. So presses at the lowest or highest volume are not noticed.
  * With the screen off there is no panel, and a media session gets every press.
  *
- * But newer versions (seen on Android 16) keep the keys if the system made the last sound of the
- * phone, such as the ringtone of a real call. So each time the screen goes off, this plays silence.
+ * But since Android 15 the system keeps the keys if it made the last sound of the phone, such as the
+ * ringtone of a real call. So each time the screen goes off, this plays silence. The last player also
+ * gets the buttons of a headset, so this stays quiet while music plays.
  */
 class VolumeTrigger(
     context: Context,
@@ -81,16 +83,20 @@ class VolumeTrigger(
         session.isActive = !power.isInteractive
         silence?.release()
         // Without it the keys may not arrive, which is no reason to crash.
-        silence = if (session.isActive) runCatching(::playSilence).getOrNull() else null
+        val needsSilence = session.isActive && !audio.isMusicActive &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+        silence = if (needsSilence) runCatching(::playSilence).getOrNull() else null
     }
 
     /** [direction] is 0 when the key is released. */
-    private fun onKey(direction: Int) {
+    internal fun onKey(direction: Int) {
         if (direction == 0) return
-        if (audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION) {
-            // The keys belong to the real call.
+        val mode = audio.mode
+        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION) {
             val stream = if (audio.isBluetoothScoOn) STREAM_BLUETOOTH_SCO else AudioManager.STREAM_VOICE_CALL
-            return audio.adjustStreamVolume(stream, direction, 0)
+            audio.adjustStreamVolume(stream, direction, 0)
+            // The keys belong to the call. But before Android 11 an app without one can leave the second mode set.
+            if (mode == AudioManager.MODE_IN_CALL || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
         }
         if (audio.isMusicActive) {
             passedOnAt = SystemClock.elapsedRealtime()

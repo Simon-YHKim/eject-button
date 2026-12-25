@@ -264,6 +264,38 @@ class CallControllerTest {
     }
 
     @Test
+    fun `a restored countdown sets its alarm again and keeps the phone awake without exact alarms`() {
+        controller.setProfile(profileJson(delaySeconds = 600))
+        controller.start(BUTTON)
+        val firesAt = state.firesAt
+        pass(100)
+        // Taking the exact alarm permission away removes the alarm and ends the process.
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        CallAlarm(app).cancel()
+        ShadowPowerManager.reset()
+
+        newController()
+        assertEquals(firesAt, shadowOf(alarms).scheduledAlarms.single().triggerAtMs)
+        assertTrue(lockHeld())
+    }
+
+    @Test
+    fun `a restored countdown does not ring into a real call that began before`() {
+        controller.setProfile(profileJson(delaySeconds = 60))
+        controller.start(BUTTON)
+        val setAt = SystemClock.elapsedRealtime()
+        app.getSystemService(AudioManager::class.java).mode = AudioManager.MODE_IN_CALL
+
+        val timed = newController()
+        val alarmed = newController()
+        alarmed.onAlarm(BUTTON, setAt)
+        assertEquals(IDLE, alarmed.state.value.phase)
+        pass(60)
+        assertEquals(IDLE, timed.state.value.phase)
+        assertEquals("realCall", reasons.first())
+    }
+
+    @Test
     fun `a restored countdown rings on time`() {
         controller.setProfile(profileJson(delaySeconds = 600))
         controller.start(BUTTON)
@@ -407,6 +439,8 @@ class CallControllerTest {
         assertNull(shadowOf(app).nextStartedService)
         updated.setProfile(profileJson())
         assertEquals("Mom", updated.profile?.callerName)
+        pass(0)
+        assertEquals("listens again", CallService::class.java.name, shadowOf(app).nextStartedService?.component?.className)
     }
 
     @Test

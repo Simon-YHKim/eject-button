@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAudioTrack
 
 @RunWith(RobolectricTestRunner::class)
@@ -66,6 +67,46 @@ class VolumeTriggerTest {
         assertEquals(1, sounds)
         turnScreen(on = false)
         assertEquals(2, sounds)
+    }
+
+    @Test
+    fun `plays no silence over music, which would take the headset buttons away from it`() {
+        turnScreen(on = true)
+        trigger
+        shadowOf(context.getSystemService(AudioManager::class.java)).setIsMusicActive(true)
+        turnScreen(on = false)
+        assertEquals(0, sounds)
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun `plays no silence on versions that do not need it`() {
+        turnScreen(on = false)
+        trigger
+        assertEquals(0, sounds)
+    }
+
+    @Test
+    fun `during an internet call the keys belong to the call`() {
+        assertEquals(0, patternsDuringInternetCall())
+    }
+
+    @Test
+    @Config(sdk = [29])
+    fun `on old versions an app may have forgotten to end the call mode`() {
+        // The manifest of the finished app has it, but not the one of this module.
+        shadowOf(context).grantPermissions("${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        assertEquals(1, patternsDuringInternetCall())
+    }
+
+    private fun patternsDuringInternetCall(): Int {
+        turnScreen(on = false)
+        context.getSystemService(AudioManager::class.java).mode = AudioManager.MODE_IN_COMMUNICATION
+        trigger.onKey(1)
+        main.idleFor(Duration.ofMillis(300))
+        trigger.onKey(-1)
+        main.idleFor(Duration.ofSeconds(2))
+        return patterns
     }
 
     @Test

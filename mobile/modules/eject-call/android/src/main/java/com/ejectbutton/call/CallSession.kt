@@ -91,8 +91,7 @@ class CallSession(
     }
 
     private fun draw() {
-        val wanted = if (call.profile.style == SYSTEM_STYLE) "auto" else call.profile.style
-        val style = CallStyles.resolve(wanted, Build.MANUFACTURER)
+        val style = CallStyles.resolve(call.profile.style, Build.MANUFACTURER)
         val actions = CallActions(
             accept = controller::answer,
             decline = { controller.end(EndReason.DECLINED) },

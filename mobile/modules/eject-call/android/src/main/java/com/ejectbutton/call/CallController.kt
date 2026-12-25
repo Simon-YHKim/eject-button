@@ -75,14 +75,17 @@ class CallController(
     val state = _state.asStateFlow()
 
     init {
-        _state.value.firesAt?.let { ringAt(it, _state.value.call!!) }
+        _state.value.firesAt?.let { schedule(it, _state.value.call!!) }
     }
 
     fun setProfile(json: JSONObject) {
         // A broken profile fails here, where JavaScript sees it, and not when the call is due.
         val accountName = callProfile(json).accountName
-        val isRenamed = accountName != profile?.accountName
+        val old = profile
+        val isRenamed = accountName != old?.accountName
         prefs.edit { putString("profile", json.toString()) }
+        // Until now an armed trigger could not listen. This runs on the thread of JavaScript.
+        if (old == null) handler.post(::resume)
         if (isRenamed && phoneApp.isSwitchedOn) phoneApp.register(accountName)
     }
 
@@ -134,7 +137,7 @@ class CallController(
     fun onAlarm(trigger: Trigger, setAt: Long) {
         val state = _state.value
         when {
-            state.phase == Phase.COUNTDOWN -> ring(state.call!!)
+            state.phase == Phase.COUNTDOWN -> ringWhenDue(state.call!!)
             state.call == null && setAt < createdAt && !isRealCall() ->
                 profile?.let { ring(newCall(it, trigger)) }
         }
@@ -202,18 +205,22 @@ class CallController(
     }
 
     private fun countDown(call: Call) {
-        val delay = call.profile.delaySeconds * 1000L
-        val firesAt = SystemClock.elapsedRealtime() + delay
-        val isExact = alarm.set(firesAt, call.trigger)
-        if (delay <= SHORT_DELAY_MILLIS || !isExact) wakeLock.acquire(delay + LOCK_MARGIN_MILLIS)
+        val firesAt = SystemClock.elapsedRealtime() + call.profile.delaySeconds * 1000L
+        schedule(firesAt, call)
         saveCountdown(firesAt, call.trigger)
-        ringAt(firesAt, call)
         publish(CallState(Phase.COUNTDOWN, call.trigger, firesAt = firesAt, call = call))
     }
 
-    private fun ringAt(time: Long, call: Call) {
-        handler.postDelayed({ ring(call) }, time - SystemClock.elapsedRealtime())
+    /** The handler is on time, but stands still while the phone sleeps. Then the alarm rings. */
+    private fun schedule(firesAt: Long, call: Call) {
+        val delay = firesAt - SystemClock.elapsedRealtime()
+        val isExact = alarm.set(firesAt, call.trigger)
+        if (delay <= SHORT_DELAY_MILLIS || !isExact) wakeLock.acquire(delay + LOCK_MARGIN_MILLIS)
+        handler.postDelayed({ ringWhenDue(call) }, delay)
     }
+
+    /** After a restart of the process nothing has reported a real call that was already there. */
+    private fun ringWhenDue(call: Call) = if (isRealCall()) end(EndReason.REAL_CALL) else ring(call)
 
     private fun saveCountdown(firesAt: Long, trigger: Trigger) = prefs.edit {
         putLong("countdown_fires_at", firesAt)
@@ -227,7 +234,7 @@ class CallController(
         remove("countdown_boot")
     }
 
-    /** The countdown of a process that was killed. Its alarm is still set, unless the phone restarted. */
+    /** The countdown of a process that was killed. After a restart of the phone it is no longer expected. */
     private fun savedCountdown(): CallState? {
         val firesAt = prefs.getLong("countdown_fires_at", 0)
         val trigger = Trigger.of(prefs.getString("countdown_trigger", null)) ?: return null
