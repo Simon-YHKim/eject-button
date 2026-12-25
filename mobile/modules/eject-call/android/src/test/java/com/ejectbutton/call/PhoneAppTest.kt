@@ -111,7 +111,9 @@ class PhoneAppTest {
     @Test
     fun `the phone app looks up the name of a contact`() {
         controller.setProfile(profileJson(style = "system", contactNumber = "+82 10-1234-5678"))
-        assertEquals("+82 10-1234-5678", ring().address.schemeSpecificPart)
+        val connection = ring()
+        assertEquals("+82 10-1234-5678", connection.address.schemeSpecificPart)
+        assertNull("Samsung would show the name twice", connection.callerDisplayName)
     }
 
     @Test

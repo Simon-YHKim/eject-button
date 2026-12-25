@@ -32,7 +32,10 @@ private class PhoneAppCall(private val controller: CallController, call: Call, a
 
     init {
         setAddress(address, TelecomManager.PRESENTATION_ALLOWED)
-        setCallerDisplayName(call.profile.callerName, TelecomManager.PRESENTATION_ALLOWED)
+        // The phone app knows the name of a contact. Samsung's would show ours below it, so the name twice.
+        if (call.profile.contactNumber == null) {
+            setCallerDisplayName(call.profile.callerName, TelecomManager.PRESENTATION_ALLOWED)
+        }
         // Without the last one the system itself tries to send the message of a declined call. Android and
         // One UI then stop, because our account has no SIM. Other makers may not.
         connectionCapabilities = CAPABILITY_MUTE or CAPABILITY_SUPPORT_HOLD or CAPABILITY_HOLD or
