@@ -41,6 +41,8 @@ data class CallUi(
     val answeredAtElapsed: Long? = null,
     /** The picture the user chose for the background. */
     val photo: ImageBitmap? = null,
+    /** What the phone offers to send instead of answering. Without any, "Send message" does nothing. */
+    val replies: List<String> = emptyList(),
 )
 
 /** The only things a call screen can ask for. Mute, keypad and the like are local UI state. */
@@ -56,7 +58,7 @@ class CallActions(
  * nothing about services, so the live call and the in-app preview share it.
  *
  * Rules: accept, decline and end stay visible and at least 64 dp at any window
- * size and font scale; everything else may shrink or disappear. Window insets
+ * size and font scale until the user opens a list over them; everything else may shrink or disappear. Window insets
  * are available through the usual Compose insets APIs.
  */
 interface CallStyle {

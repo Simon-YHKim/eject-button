@@ -45,7 +45,7 @@ While a countdown runs or a trigger is armed, the choices are replaced by the ca
 
 **Settings** `/settings`: call screen; ringtone and vibration; without opening the app; disguise icon (Android); look and language; premium; history; help and permissions; about. Grouped rows.
 
-**Call screen style** `/call-style`: large live preview of the native screen and a list of styles. "Automatic" is first and is the default. For the screens we draw, a photo can become the background. No app can read the background that is set in the phone app; only the phone's own call screen can show it.
+**Call screen style** `/call-style`: large live preview of the native screen and a list of styles. "Automatic" is first and is the default. For the screens we draw, a photo can become the background. "Send message" opens the default replies of the phone; choosing one only declines the call and sends nothing. No app can read the background that is set in the phone app; only the phone's own call screen can show it.
 
 **Intro** `/intro`: one page. Headline, the real button as a demo, skip.
 

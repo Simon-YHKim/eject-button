@@ -30,12 +30,15 @@ class SettingsStore(context: Context) {
     private val prefs = context.legacyPrefs()
     private val photos = CallPhoto(context)
 
+    /** Null follows the phone. */
+    val language get() = text("app_language")
+
     /** Path of the picture behind a call that we draw. It stays behind when the user moves to a new phone. */
     val callPhoto get() = text("call_photo")?.takeIf { File(it).exists() }
 
     fun read(): Map<String, Any?> = mapOf(
         "theme" to (THEMES.firstOrNull { it == text("theme_mode") } ?: THEMES.first()).lowercase(Locale.ROOT),
-        "language" to text("app_language"),
+        "language" to language,
         "ringtone" to prefs.getBoolean("setting_ringtone", true),
         "vibration" to prefs.getBoolean("setting_vibration", true),
         "callStyle" to (text("call_style") ?: "auto"),

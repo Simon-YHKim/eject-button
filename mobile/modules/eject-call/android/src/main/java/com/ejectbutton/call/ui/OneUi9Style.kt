@@ -50,6 +50,7 @@ object OneUi9Style : CallStyle {
     @Composable
     override fun Incoming(ui: CallUi, actions: CallActions) {
         var dragged by remember { mutableStateOf<String?>(null) }
+        var replying by remember { mutableStateOf(false) }
         val others = alphaBeside(dragged)
         HideNavigationBar()
         // Only this text gets smaller with the text size of the phone.
@@ -58,6 +59,11 @@ object OneUi9Style : CallStyle {
             CallLayout(
                 background = callBackground(ui.photo, IncomingBackground),
                 dark = true,
+                sheet = { insets ->
+                    OneUiReplies(replying, ui, insets, { replying = false }, actions.decline) {
+                        MessageHandle(ui, messageSize, it)
+                    }
+                },
                 caller = {
                     Status(ui.strings.incomingCall, 16.sp, Modifier.padding(top = fit(9.dp)))
                     CallerName(ui.callerName, Color.White, 40.sp, FontWeight.Bold, Modifier.padding(top = fit(13.dp)))
@@ -79,19 +85,14 @@ object OneUi9Style : CallStyle {
                         HandsetSize,
                         onDrag = { dragged = it },
                     )
-                    Column(
-                        Modifier.optional(5).padding(bottom = 12.dp).alpha(others),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(Modifier.size(66.dp, 3.dp).background(Color.White, CircleShape))
-                        CallText(
-                            ui.strings.sendMessage,
-                            Color.White,
-                            messageSize,
-                            Modifier.padding(top = 12.dp),
-                            weight = FontWeight.SemiBold,
-                        )
-                    }
+                    MessageHandle(
+                        ui,
+                        messageSize,
+                        Modifier
+                            .optional(5)
+                            .alpha(if (replying) 0f else others)
+                            .repliesHandle(ui, isOpen = false) { replying = true },
+                    )
                 },
             )
         }
@@ -236,6 +237,20 @@ private fun AssistPill(strings: CallStrings, modifier: Modifier, onClick: () -> 
     ) {
         Icon(CallIcons.Stars, contentDescription = null, Modifier.size(20.dp), tint = Color.White)
         CallText(strings.callAssist, Color.White, 16.sp, weight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun MessageHandle(ui: CallUi, size: TextUnit, modifier: Modifier) {
+    Column(modifier.padding(bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(66.dp, 3.dp).background(Color.White, CircleShape))
+        CallText(
+            ui.strings.sendMessage,
+            Color.White,
+            size,
+            Modifier.padding(top = 12.dp),
+            weight = FontWeight.SemiBold,
+        )
     }
 }
 

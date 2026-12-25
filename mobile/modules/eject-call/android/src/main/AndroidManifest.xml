@@ -24,6 +24,11 @@
     <!-- An armed trigger listens again after a restart of the phone. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Its replies for "Send message" are shown on our call screen too. -->
+    <queries>
+        <package android:name="com.android.server.telecom" />
+    </queries>
+
     <application>
         <!--
           Analytics is off until the user agrees and JavaScript turns it on. Release builds send crash
