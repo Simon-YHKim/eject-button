@@ -1,9 +1,9 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useRef } from 'react';
-import { Appearance, AppState, View } from 'react-native';
+import { Appearance, AppState, Platform, View } from 'react-native';
 
 import { showInterstitialAfterCall } from '../services/ads';
 import { maybeAskForReview } from '../services/growth';
@@ -22,10 +22,12 @@ export default function RootLayout() {
   const colors = useColors();
   const isDark = useIsDark();
   const { introSeen, theme } = useSettings();
+  const { phase } = useCallState();
 
   useCallProfile();
   useAppServices();
   useAfterCall();
+  useInCallScreen();
   useReviewRequest();
 
   // The keyboard, system dialogs and the space behind the app follow the chosen theme too.
@@ -45,6 +47,9 @@ export default function RootLayout() {
         <Stack.Protected guard={!introSeen} redirectTo="index">
           <Stack.Screen name="intro" options={{ animation: 'fade' }} />
         </Stack.Protected>
+        <Stack.Protected guard={phase === 'inCall'}>
+          <Stack.Screen name="in-call" options={{ animation: 'fade', gestureEnabled: false }} />
+        </Stack.Protected>
       </Stack>
     </View>
   );
@@ -60,6 +65,16 @@ function useAfterCall() {
     answered.current = false;
     if (SHOW_AD_AFTER_CALL && AppState.currentState === 'active') void showInterstitialAfterCall();
   }, [phase]);
+}
+
+/** Android draws the running call itself. On iOS the user can open the app during a call. */
+function useInCallScreen() {
+  // Unlike the global `router`, this one also works when a call runs before the first render.
+  const router = useRouter();
+  const { phase } = useCallState();
+  useEffect(() => {
+    if (Platform.OS === 'ios' && phase === 'inCall') router.navigate('/in-call');
+  }, [phase, router]);
 }
 
 function useReviewRequest() {

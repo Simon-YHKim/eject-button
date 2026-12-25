@@ -15,7 +15,8 @@ export function maxDelay(): number {
 export function chooseDelay(delaySeconds: number): void {
   updateSettings({ delaySeconds });
   const needsAlarm = delaySeconds > EjectCall.getCapabilities().maxCallDelaySeconds;
-  if (needsAlarm && EjectCall.getPermission('alarm') === 'denied') {
+  // Someone who refused is not sent to the Settings app again. The help page still offers it.
+  if (needsAlarm && EjectCall.getPermission('alarm') === 'undetermined') {
     void EjectCall.requestPermission('alarm').catch(() => {});
   }
 }

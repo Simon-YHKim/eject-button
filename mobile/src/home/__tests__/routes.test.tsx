@@ -11,6 +11,7 @@ import {
 } from '../../../modules/eject-call';
 import RootLayout from '../../app/_layout';
 import Home from '../../app/index';
+import InCall from '../../app/in-call';
 import Intro from '../../app/intro';
 import { showInterstitialAfterCall } from '../../services/ads';
 import { maybeAskForReview } from '../../services/growth';
@@ -49,6 +50,7 @@ const open = () =>
     settings: () => null,
     index: Home,
     intro: Intro,
+    'in-call': InCall,
   });
 
 beforeEach(async () => {
@@ -115,4 +117,64 @@ test('coming back to the app may ask for a review', async () => {
   const listeners = jest.mocked(AppState.addEventListener).mock.calls;
   await act(() => listeners.forEach(([, listener]) => listener('active')));
   expect(maybeAskForReview).toHaveBeenCalled();
+});
+
+test('iOS shows the running call in the app until it ends', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+  const app = await open();
+  await change('ringing');
+  expect(app.getPathname()).toBe('/');
+  await change('inCall');
+  expect(app.getPathname()).toBe('/in-call');
+  expect(screen.getByText('0:00')).toBeOnTheScreen();
+  await act(() => jest.advanceTimersByTime(2000));
+  expect(screen.getByText('0:02')).toBeOnTheScreen();
+
+  const mute = screen.getByRole('switch', { name: 'Mute' });
+  expect(mute).not.toBeChecked();
+  await fireEvent.press(mute);
+  expect(screen.getByRole('switch', { name: 'Mute' })).toBeChecked();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'End call' }));
+  expect(native.cancel).toHaveBeenCalledTimes(1);
+  await change('idle');
+  expect(app.getPathname()).toBe('/');
+  expect(router.canGoBack()).toBe(false);
+  platform.restore();
+});
+
+test('Android draws the running call itself', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'android');
+  const app = await open();
+  await change('inCall');
+  expect(app.getPathname()).toBe('/');
+  await change('idle');
+  platform.restore();
+});
+
+test('after a call iOS returns to the screen that was open', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+  const app = await open();
+  await act(() => router.push('/settings'));
+  await change('inCall');
+  expect(app.getPathname()).toBe('/in-call');
+  await change('idle');
+  expect(app.getPathname()).toBe('/settings');
+  await act(() => router.back());
+  expect(app.getPathname()).toBe('/');
+  expect(router.canGoBack()).toBe(false);
+  platform.restore();
+});
+
+test('iOS can be opened while a call is already running', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+  const before = await open();
+  await change('inCall');
+  await before.unmount();
+
+  const app = await open();
+  expect(app.getPathname()).toBe('/in-call');
+  await change('idle');
+  expect(app.getPathname()).toBe('/');
+  platform.restore();
 });

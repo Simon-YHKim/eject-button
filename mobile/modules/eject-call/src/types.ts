@@ -97,7 +97,8 @@ export type StartResult =
 export type Permission =
   'overlay' | 'callingAccount' | 'notifications' | 'battery' | 'phoneState' | 'alarm';
 /** `unavailable` = this platform or OS version has no such permission. */
-export type PermissionStatus = 'granted' | 'denied' | 'unavailable';
+/** `undetermined`: iOS has not asked yet. After that, only its Settings app can change the answer. */
+export type PermissionStatus = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 
 export type Capabilities = {
   callStyles: CallStyle[];
