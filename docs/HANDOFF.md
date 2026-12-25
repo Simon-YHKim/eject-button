@@ -14,7 +14,58 @@
 
 ---
 
-## Latest — 26.12.25 18:14 / PR #27 리뷰 반영, Android 10·16·17 확인
+## Latest — 26.12.25 20:16 / 갤럭시 실기기 시험, One UI 9 화면 새로 맞춤, 거절 메시지 차단
+
+브랜치 `claude/expo-ios-migration`, [PR #27](https://github.com/Simon-YHKim/eject-button/pull/27). 새 앱은 `mobile/`, 기존 앱 `app/` 은 그대로다.
+설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
+
+### Simon 이 정한 것 (26.12.25 18:42)
+- 갤럭시(SM-S948N)에 시험 앱을 설치해 시험해도 된다. Play 에서 받은 앱은 건드리지 않는다.
+- Apple Developer 계정은 있고 로그인도 되어 있다.
+- 통화 직후 전면 광고는 유지한다.
+- PR #27 은 남은 일을 모두 끝낸 뒤 머지한다.
+
+### 이번에 한 것
+- 갤럭시(One UI 9, Android 17)의 진짜 통화 화면을 재서 갤럭시 스타일을 새로 그렸다(`OneUi9Style.kt`). 나란히 놓으면 1~2 px 차이다.
+- 가짜 전화를 "메시지로 거절"하면 시스템이 연락처 번호로 진짜 문자를 보내려 했다. 막았다.
+  Android 16 에뮬레이터에서 고치기 전에는 시스템이 전송을 시도하다 SIM 없는 계정이라 멈췄고(`Couldn't send SMS message: Invalid SubId`), 고친 뒤에는 시도 자체가 없다.
+- "이 폰의 진짜 전화 화면" 에서 삼성 전화 앱이 "번호정보 없음" 을 크게 보여 줬다. 이제 번호를 넘긴다.
+- Android 17 에서 발신 계정 스위치가 옮겨간 화면(`com.android.server.telecomui`)도 연다.
+- 대기 중 진행 고리의 위쪽과 오른쪽 끝이 잘려 보이던 것을 고쳤다.
+- 중국 · 인도 · 멕시코의 지어낸 번호를 아무도 쓰지 않는 대역으로 바꿨다. 갤럭시에서는 이 번호가 통화 기록에 남는다.
+- 울리는 동안 내비게이션 바는 삼성 폰에서만 숨긴다. 순정 Android 17 에서는 "전체 화면 보기" 안내가 전화를 덮었다.
+- CI 의 iOS 시험이 느린 시뮬레이터 때문에 실패했다(앱을 다시 켜는 데 48초). 기다리는 시간을 늘리고 다시 켜는 단계를 뺐다.
+
+### 테스트
+`npm run check` 188개, 엔진 테스트 131개 통과. 변경 전체를 교차 리뷰해 확인된 13건을 고쳤다. CI 결과는 PR 에서 본다.
+
+### 갤럭시에서 확인한 것
+- 화면을 끄고 잠근 채: 울림, 받기, 끊은 뒤 잠금 화면으로 복귀.
+- "이 폰의 진짜 전화 화면" 은 삼성 전화 앱에서 울리고 **폰에 설정한 통화 배경이 그대로 나온다.**
+- 자동 통화 녹음을 켠 갤럭시에서는 "이 폰의 진짜 전화 화면" 으로 온 가짜 전화도 받으면 녹음된다. 설정 화면에 안내를 넣었다.
+
+### 확인 못 한 것
+- 갤럭시: 흔들기 · 볼륨 버튼, 사진 배경, 연락처에서 고른 사람, 10초 · 1분 지연, 새 빌드의 키패드와 번호 표시. 폰이 잠겨 있어 못 했다.
+- 아이폰 실기기, 구매, 헤드셋 버튼, Doze 중 긴 지연.
+
+### 다음 1개
+갤럭시 잠금이 풀리면 위의 갤럭시 항목을 시험하고, 시험 앱(`com.simonykim.ejectbutton.test`)을 지운다.
+
+### Simon 이 할 일
+- [Apple Developer 계정](https://developer.apple.com/account)에서 바뀐 라이선스 계약에 동의한다. 안 하면 앱 등록과 TestFlight 가 막힌다.
+- 아이폰에서 아이콘 아래에 보일 앱 이름을 정한다(통화 화면에도 나온다). 추천은 "안심콜".
+- 아이폰이 있는지 알려 준다. 없으면 CallKit 수신 화면은 확인할 수 없다.
+- "갤럭시/픽셀 스타일" 이름과 모양의 스토어 정책 위험, `docs/play-policy-declarations.md` 98행의 "to impersonate as" 문구.
+- 개인정보처리방침 · Play 데이터 보안 답변 갱신(`mobile/RELEASE.md` 2절).
+
+### 자료 위치 (이 PC에만 있음, git 제외)
+`_local/tools/`: `engine.sh`(엔진 테스트), `shots.sh`(스타일별 그림), `sign.sh`, `lib.sh` · `ui.py`(에뮬레이터 조작), `galaxy.sh` · `galaxy-build.sh` · `lab.sh`(갤럭시 시험), `reply.sh`(메시지로 거절), `ringfilm.sh`(울리는 순간 녹화).
+`_local/galaxy-ref/`: 진짜 삼성 화면 캡처. 공개 저장소이므로 커밋하지 않는다.
+에뮬레이터는 `eject_test_api29`(5582) · `eject_test_api36`(5580) · `eject_test_api37`(5584)만 쓴다.
+
+---
+
+## 26.12.25 18:14 / PR #27 리뷰 반영, Android 10·16·17 확인
 
 브랜치 `claude/expo-ios-migration`. 새 앱은 `mobile/`, 기존 앱 `app/` 은 그대로다.
 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
