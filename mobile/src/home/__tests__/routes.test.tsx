@@ -134,7 +134,8 @@ test('an ad waits a moment for the app, which a call screen of Android covers', 
 
   await enter('background');
   await finishCall();
-  await act(() => jest.advanceTimersByTime(10_000));
+  // Timers stand still in the background, only the clock goes on.
+  jest.setSystemTime(Date.now() + 10_000);
   await enter('active');
   expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
 });

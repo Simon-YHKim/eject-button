@@ -72,18 +72,15 @@ function useAfterCall() {
       void showInterstitialAfterCall();
       return;
     }
-    // Later than this the user did something else in between, and an ad would only surprise.
-    const timer = setTimeout(() => subscription.remove(), TIME_TO_COME_BACK);
+    const endedAt = Date.now();
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
-      stopWaiting();
-      void showInterstitialAfterCall();
-    });
-    const stopWaiting = () => {
-      clearTimeout(timer);
       subscription.remove();
-    };
-    return stopWaiting;
+      // Later the user did something else in between, and an ad would only surprise. A timer cannot
+      // tell, because it stands still while the app is in the background.
+      if (Date.now() - endedAt <= TIME_TO_COME_BACK) void showInterstitialAfterCall();
+    });
+    return () => subscription.remove();
   }, [phase]);
 }
 

@@ -24,6 +24,11 @@ enum Permissions {
     }
   }
 
+  /// The app is asleep after a long wait, so only an alarm or a notification can reach the user.
+  static var canWakeUser: Bool {
+    status("alarm") == "granted" || status("notifications") == "granted"
+  }
+
   /// iOS shows its prompt only once. After that, the choice can be changed in Settings.
   @MainActor
   static func request(_ permission: String) async {

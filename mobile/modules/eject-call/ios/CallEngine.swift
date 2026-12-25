@@ -36,7 +36,11 @@ public final class CallEngine: NSObject {
 
   public func start(_ trigger: Trigger) async -> StartResult {
     guard call == nil else { return .busy }
-    guard !isInRealCall, let profile = CallStore.profile else { return .unsupported }
+    guard !isInRealCall, var profile = CallStore.profile else { return .unsupported }
+    // The user may have turned alarms and notifications off since choosing the delay.
+    if profile.delaySeconds > Self.maxCountdownSeconds, !Permissions.canWakeUser {
+      profile.delaySeconds = Self.maxCountdownSeconds
+    }
 
     let started = Call(trigger: trigger, profile: profile)
     call = started
@@ -103,13 +107,34 @@ public final class CallEngine: NSObject {
     finish(call?.phase == .inCall ? .hungUp : .cancelled)
   }
 
+  /// "Call now" on the alarm of the call `id`. That call may have been refused in the meantime.
+  public func ringFromAlarm(_ id: String) async -> Bool {
+    if let call, call.id.uuidString == id {
+      // Opening the app may have started it already.
+      if call.phase != .countdown { return true }
+      if await ring() { return true }
+    }
+    removeAlerts(id)
+    return false
+  }
+
+  /// "Stop" on the alarm of the call `id`. A newer call goes on.
+  public func stopFromAlarm(_ id: String) {
+    if call?.id.uuidString == id { cancel() }
+    removeAlerts(id)
+  }
+
+  private func removeAlerts(_ id: String) {
+    if let id = UUID(uuidString: id) { BackupAlerts.remove(id) }
+  }
+
   /// The only way a call ends, whatever the reason. `tellSystem` is false when iOS already knows.
   private func finish(_ reason: EndReason, tellSystem: Bool = true) {
     guard let ended = call else { return }
     call = nil
     timer?.cancel()
     CallStore.waitingCall = nil
-    // An alarm gets through a Focus that refused the call.
+    // An alarm gets through a Focus that refused the call. Its buttons remove what is left.
     if reason != .failed { BackupAlerts.remove(ended.id) }
     if tellSystem, ended.phase != .countdown {
       provider.reportCall(

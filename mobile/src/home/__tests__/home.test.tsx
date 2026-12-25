@@ -12,6 +12,7 @@ import {
 } from '../../../modules/eject-call';
 import Home from '../../app/index';
 import Intro from '../../app/intro';
+import en from '../../i18n/en.json';
 import { shareApp } from '../../services/growth';
 import { getSettings, updateSettings } from '../../state/settings';
 import { pickContact } from '../pickContact';
@@ -43,6 +44,7 @@ function change(state: Partial<CallState>) {
 const isCover = (node: TestInstance) =>
   (StyleSheet.flatten(node.props.style) as ViewStyle | undefined)?.backgroundColor === '#0B0C0E';
 
+const START_FAILED = en.startFailed;
 const button = () => screen.getByRole('button', { name: 'Call me now' });
 const chip = (name: string) => screen.getByRole('radio', { name });
 
@@ -162,6 +164,24 @@ describe('a refused alarm', () => {
     expect(screen.queryByRole('radio', { name: '1 min' })).not.toBeOnTheScreen();
   });
 
+  test('shortens a saved delay too, once the notifications were turned off', async () => {
+    updateSettings({ delaySeconds: 60 });
+    answers('unavailable', 'granted');
+    await render(<Home />);
+    expect(getSettings().delaySeconds).toBe(60);
+    answers('unavailable', 'denied');
+    await act(() =>
+      jest.mocked(AppState.addEventListener).mock.calls.forEach(([, listen]) => listen('active')),
+    );
+    expect(getSettings().delaySeconds).toBe(25);
+    expect(screen.getByLabelText('Mom calls you in 25 sec')).toBeOnTheScreen();
+
+    updateSettings({ delaySeconds: 60 });
+    answers('undetermined', 'denied');
+    await render(<Home />);
+    expect(getSettings().delaySeconds).toBe(25);
+  });
+
   test('does not matter when notifications can tell the user', async () => {
     answers('denied', 'granted');
     await render(<Home />);
@@ -171,6 +191,21 @@ describe('a refused alarm', () => {
 });
 
 describe('a message', () => {
+  test('tells that a delayed call was refused when it was due', async () => {
+    updateSettings({ delaySeconds: 10 });
+    await render(<Home />);
+    await user.press(button());
+    const entry = { id: '1', callerName: 'Mom', trigger: 'button' as const, at: 1 };
+    const history = { ...entry, legacyDate: null, durationSeconds: 0 };
+    native.getHistory.mockReturnValue([{ ...history, reason: 'missed' }]);
+    await emit('onHistoryChange', {});
+    expect(screen.queryByText(START_FAILED)).not.toBeOnTheScreen();
+    native.getHistory.mockReturnValue([{ ...history, reason: 'failed' }]);
+    await emit('onHistoryChange', {});
+    expect(screen.getByText(START_FAILED)).toBeOnTheScreen();
+    native.getHistory.mockReturnValue([]);
+  });
+
   test('is read out on iOS and stays longer with a screen reader', async () => {
     const platform = jest.replaceProperty(Platform, 'OS', 'ios');
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');

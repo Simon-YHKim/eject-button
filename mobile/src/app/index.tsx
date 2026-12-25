@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Settings } from 'lucide-react-native';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EjectCall } from '../../modules/eject-call';
 import { AddCallerSheet } from '../home/AddCallerSheet';
 import { Choices } from '../home/Choices';
+import { checkDelay } from '../home/delay';
 import { DelaySheet } from '../home/DelaySheet';
 import { EjectButton, RING_SPACE } from '../home/EjectButton';
 import { HandsFreeSheet } from '../home/HandsFreeSheet';
@@ -52,6 +53,7 @@ export default function Home() {
   const [notice, setNotice] = useState<NoticeContent | null>(null);
   const starter = useStart(() => setNotice({ text: t('startFailed') }));
   const swap = useSwapAnimation();
+  useCheckedDelay();
 
   const paneHeight = buttonPaneHeight({
     height: height - insets.top - insets.bottom - HEADER_HEIGHT,
@@ -157,6 +159,17 @@ export default function Home() {
       <OverlaySheet starter={starter} />
     </View>
   );
+}
+
+/** The user can change permissions whenever the app is in the background. */
+function useCheckedDelay() {
+  useEffect(() => {
+    checkDelay();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') checkDelay();
+    });
+    return () => subscription.remove();
+  }, []);
 }
 
 /** The choices and the cancel control trade places with a fade and a small shift. */

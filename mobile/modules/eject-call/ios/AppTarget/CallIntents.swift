@@ -35,9 +35,17 @@ struct RingAlarmIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "callNow"
   static let isDiscoverable = false
 
+  @Parameter(title: "callNow") var callId: String
+
+  init() {}
+
+  init(callId: String) {
+    self.callId = callId
+  }
+
   @MainActor
   func perform() async throws -> some IntentResult {
-    guard await CallEngine.shared.ring() else { throw CallFailed() }
+    guard await CallEngine.shared.ringFromAlarm(callId) else { throw CallFailed() }
     return .result()
   }
 }
@@ -47,9 +55,17 @@ struct StopAlarmIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "cancel"
   static let isDiscoverable = false
 
+  @Parameter(title: "cancel") var callId: String
+
+  init() {}
+
+  init(callId: String) {
+    self.callId = callId
+  }
+
   @MainActor
   func perform() async throws -> some IntentResult {
-    CallEngine.shared.cancel()
+    CallEngine.shared.stopFromAlarm(callId)
     return .result()
   }
 }
@@ -58,6 +74,6 @@ struct StopAlarmIntent: LiveActivityIntent {
 @available(iOS 17.0, *)
 @objc(EjectAlarmIntents)
 final class EjectAlarmIntents: NSObject, AlarmIntents {
-  static var ring: any LiveActivityIntent { RingAlarmIntent() }
-  static var stop: any LiveActivityIntent { StopAlarmIntent() }
+  static func ring(_ id: String) -> any LiveActivityIntent { RingAlarmIntent(callId: id) }
+  static func stop(_ id: String) -> any LiveActivityIntent { StopAlarmIntent(callId: id) }
 }

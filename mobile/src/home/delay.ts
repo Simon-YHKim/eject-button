@@ -1,5 +1,5 @@
 import { EjectCall } from '../../modules/eject-call';
-import { updateSettings } from '../state/settings';
+import { getSettings, updateSettings } from '../state/settings';
 
 export const QUICK_DELAYS = [0, 10, 60];
 
@@ -17,6 +17,16 @@ export function maxDelay(): number {
     alarm === 'undetermined' ||
     EjectCall.getPermission('notifications') === 'granted';
   return canWake ? LONGEST_DELAY : EjectCall.getCapabilities().maxCallDelaySeconds;
+}
+
+/** Shortens the saved delay if the user has turned off what would wake them after a longer one. */
+export function checkDelay(): void {
+  const { maxCallDelaySeconds } = EjectCall.getCapabilities();
+  if (getSettings().delaySeconds <= maxCallDelaySeconds) return;
+  const canWake = (['alarm', 'notifications'] as const).some(
+    (permission) => EjectCall.getPermission(permission) === 'granted',
+  );
+  if (!canWake) updateSettings({ delaySeconds: maxCallDelaySeconds });
 }
 
 export function chooseDelay(delaySeconds: number): void {

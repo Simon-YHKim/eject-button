@@ -3,7 +3,8 @@
 ## How it works
 
 - `CallEngine` owns the one call: countdown, ringing, in call, end. `finish` is the only way it ends. It shows the real system call screen through CallKit, without a server.
-- **Up to 25 seconds**: a background task keeps the app awake, so the phone can be locked. **Longer**: iOS suspends the app. An alarm (AlarmKit, iOS 26.1 or later) rings at that time, and its button starts the call. A notification is the second net; opening it starts the call.
+- **Up to 25 seconds**: a background task keeps the app awake, so the phone can be locked. **Longer**: iOS suspends the app. An alarm (AlarmKit, iOS 26.1 or later) rings at that time, and its button starts the call. A notification is the second net; opening it starts the call. If neither is allowed, the delay is cut to 25 seconds.
+- **iOS refuses the call**, for example because of a Focus: the app says so on its screen. Outside the app, only the alarm or the notification can tell the user.
 - **Without opening the app**: the App Intent "Call me" for Siri, the Action button and Back Tap. iOS cannot listen for a shake or the volume buttons in the background, so `backgroundTriggers` is empty and `arm` answers `unsupported`.
 - `AppTarget/` is not part of the pod. iOS finds App Intents only in the app itself, so `plugins/with-eject-ios.js` copies the Swift file, the texts and the disguise icons into the app.
 - iOS decides about vibration. With the ringtone off, the call plays `silence.wav`.
@@ -12,7 +13,7 @@
 ## App Review risks
 
 - **2.5.4, background modes.** `voip` and `audio` are meant for real calls and sound. This app has neither a server nor sound during the call. This is the most likely reason for a rejection.
-- **1.1.6, false information and trick calls.** Describe the app as a safety tool: a way out of an uncomfortable situation. Never use "fake" or "prank" in the app, its store page or its keywords.
+- **1.1.6, false information and trick calls.** Describe the app as what it is: a simulated call to the user's own phone, as a way out of an uncomfortable situation. Do not hide from the reviewer that the call is not real, and do not advertise tricks on other people.
 - **5.2.5, looking like Apple.** The preview is our own drawing. The disguise icons must not look like Apple's Calculator, Notes, Weather or Clock.
 - iOS shows the app's name on the call screen, so the name can give the call away.
 - Apps with CallKit are not allowed in the App Store of China.

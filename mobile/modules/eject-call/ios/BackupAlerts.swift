@@ -8,8 +8,8 @@ import UserNotifications
 /// named `EjectAlarmIntents` that hands them to this pod.
 @available(iOS 17.0, *)
 public protocol AlarmIntents {
-  static var ring: any LiveActivityIntent { get }
-  static var stop: any LiveActivityIntent { get }
+  static func ring(_ id: String) -> any LiveActivityIntent
+  static func stop(_ id: String) -> any LiveActivityIntent
 }
 
 /// Alerts of the system for a countdown that iOS may suspend before it ends. They come a little
@@ -61,8 +61,8 @@ enum BackupAlerts {
     let configuration = AlarmManager.AlarmConfiguration<NoMetadata>.alarm(
       schedule: .fixed(call.firesAt.addingTimeInterval(2)),
       attributes: attributes,
-      stopIntent: intents.stop,
-      secondaryIntent: intents.ring,
+      stopIntent: intents.stop(call.id.uuidString),
+      secondaryIntent: intents.ring(call.id.uuidString),
       sound: call.profile.ringtone ? .default : .named("silence.wav"))
     let alarm = try? await AlarmManager.shared.schedule(id: call.id, configuration: configuration)
     return alarm != nil

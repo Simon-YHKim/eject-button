@@ -21,7 +21,7 @@ struct CallProfile: Codable {
   let callerName: String
   let callerLabels: [String]
   let contactNumber: String?
-  let delaySeconds: Double
+  var delaySeconds: Double
   let ringtone: Bool
   let strings: [String: String]
 }

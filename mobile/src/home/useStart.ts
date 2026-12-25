@@ -38,6 +38,8 @@ export function useStart(onFail: () => void): Starter {
   const [covered, setCovered] = useState(false);
   const [needsOverlay, setNeedsOverlay] = useState(false);
   const waiting = useRef<Attempt | null>(null);
+  /** The result of the start tells about a failure, so the history does not have to. */
+  const isStarting = useRef(false);
 
   const askForOverlay = (attempt: Attempt) => {
     waiting.current = attempt;
@@ -48,7 +50,9 @@ export function useStart(onFail: () => void): Starter {
     if (overlayMissing()) return askForOverlay(attempt);
     setCovered(attempt.cover);
     if (attempt.haptic) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    isStarting.current = true;
     const result = await attempt.start().catch((): StartResult => 'unsupported');
+    isStarting.current = false;
     if (result === 'ok') return;
     setCovered(false);
     if (result === 'needsOverlay') askForOverlay(attempt);
@@ -63,6 +67,14 @@ export function useStart(onFail: () => void): Starter {
     setNeedsOverlay(false);
     void run(attempt);
   };
+
+  // A call that had to wait can still be refused when it is due, for example by a Focus of iOS.
+  useEffect(() => {
+    const subscription = EjectCall.addListener('onHistoryChange', () => {
+      if (!isStarting.current && EjectCall.getHistory()[0]?.reason === 'failed') onFail();
+    });
+    return () => subscription.remove();
+  });
 
   // The user may also find the switch without our button.
   useEffect(() => {
