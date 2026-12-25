@@ -86,6 +86,7 @@ public final class EjectCallModule: Module {
     }
 
     // There is no iOS app in Firebase yet.
+    Function("setAnalyticsEnabled") { (_: Bool) in }
     Function("logEvent") { (_: String, _: [String: Any]) in }
 
     View(CallPreviewView.self) {
