@@ -1,0 +1,71 @@
+import Foundation
+
+public enum Trigger: String, Codable, Sendable {
+  case button, shortcut
+}
+
+public enum StartResult: String, Sendable {
+  case ok, busy, unsupported
+}
+
+enum Phase: String, Codable {
+  case countdown, ringing, inCall
+}
+
+enum EndReason: String {
+  case declined, hungUp, missed, realCall, cancelled, failed
+}
+
+/// The part of the JavaScript `CallProfile` that iOS can use.
+struct CallProfile: Codable {
+  let callerName: String
+  let callerLabels: [String]
+  let delaySeconds: Double
+  let ringtone: Bool
+  let strings: [String: String]
+}
+
+struct Call: Codable {
+  let id: UUID
+  let trigger: Trigger
+  let profile: CallProfile
+  let label: String
+  var phase = Phase.countdown
+  let firesAt: Date
+  var answeredAt: Date?
+
+  init(trigger: Trigger, profile: CallProfile) {
+    id = UUID()
+    self.trigger = trigger
+    self.profile = profile
+    label = profile.callerLabels.randomElement() ?? ""
+    firesAt = Date().addingTimeInterval(profile.delaySeconds)
+  }
+
+  /// `CallState` in JavaScript.
+  var state: [String: Any] {
+    [
+      "phase": phase.rawValue,
+      "trigger": trigger.rawValue,
+      "firesAt": phase == .countdown ? milliseconds(firesAt) : NSNull(),
+      "answeredAt": answeredAt.map(milliseconds) ?? NSNull(),
+    ]
+  }
+
+  /// `HistoryEntry` in JavaScript.
+  func historyEntry(_ reason: EndReason) -> [String: Any] {
+    [
+      "id": id.uuidString,
+      "callerName": profile.callerName,
+      "trigger": trigger.rawValue,
+      "reason": reason.rawValue,
+      "at": milliseconds(answeredAt ?? Date()),
+      "legacyDate": NSNull(),
+      "durationSeconds": answeredAt.map { Int(Date().timeIntervalSince($0)) } ?? 0,
+    ]
+  }
+}
+
+private func milliseconds(_ date: Date) -> Any {
+  (date.timeIntervalSince1970 * 1000).rounded()
+}

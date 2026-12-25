@@ -1,0 +1,220 @@
+import AVFAudio
+import CallKit
+import UIKit
+
+/// The one call that can exist, from the countdown to the history entry. It works without
+/// JavaScript, because the shortcut and the alarm can start the app in the background.
+@MainActor
+public final class CallEngine: NSObject {
+  public static let shared = CallEngine()
+
+  /// iOS gives about 30 seconds of background time, and ringing needs a few of them.
+  nonisolated static let maxCountdownSeconds = 25.0
+  private static let ringSeconds = 45.0
+  /// A call that is later than this is no longer expected.
+  private static let maxDelaySeconds = 600.0
+
+  /// Set by the JavaScript module.
+  var emit: ((String, [String: Any]) -> Void)?
+
+  private let provider = CXProvider(configuration: CXProviderConfiguration())
+  private let observer = CXCallObserver()
+  private var call: Call?
+  private var timer: Task<Void, Never>?
+  private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+
+  private override init() {
+    super.init()
+    provider.setDelegate(self, queue: nil)
+    observer.setDelegate(self, queue: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(ringWhenDue), name: UIScene.didActivateNotification, object: nil)
+    call = CallStore.waitingCall
+    publish()
+    ringWhenDue()
+  }
+
+  public func start(_ trigger: Trigger) async -> StartResult {
+    guard call == nil, !observer.calls.contains(where: { !$0.hasEnded }) else { return .busy }
+    guard let profile = CallStore.profile else { return .unsupported }
+
+    let started = Call(trigger: trigger, profile: profile)
+    call = started
+    if profile.delaySeconds <= 0 { return await ring() ? .ok : .unsupported }
+
+    CallStore.waitingCall = started
+    publish()
+    ringWhenDue()
+    await BackupAlerts.schedule(for: started)
+    // It may have ended while the alerts were being scheduled.
+    if call?.id != started.id || call?.phase != .countdown { BackupAlerts.remove(started.id) }
+    return .ok
+  }
+
+  /// Shows the system call screen for the call that is waiting.
+  @discardableResult
+  public func ring() async -> Bool {
+    guard var ringing = call, ringing.phase == .countdown else { return false }
+    ringing.phase = .ringing
+    call = ringing
+    CallStore.waitingCall = nil
+    BackupAlerts.remove(ringing.id)
+    stayAwake()
+    publish()
+    setTimer(Self.ringSeconds) { self.finish(.missed) }
+
+    let id = ringing.id
+    let name = ringing.profile.callerName
+    let update = CXCallUpdate()
+    update.localizedCallerName = name
+    update.remoteHandle = CXHandle(type: .generic, value: ringing.label.isEmpty ? name : ringing.label)
+    update.hasVideo = false
+    update.supportsHolding = false
+    update.supportsGrouping = false
+    update.supportsUngrouping = false
+    update.supportsDTMF = true
+    provider.configuration = Self.configuration(ringtone: ringing.profile.ringtone)
+
+    let shown = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+      provider.reportNewIncomingCall(with: id, update: update) { error in
+        done.resume(returning: error == nil)
+      }
+    }
+    // For example, a Focus that does not let calls through.
+    if !shown, call?.id == id { finish(.failed, tellSystem: false) }
+    return shown
+  }
+
+  public func cancel() {
+    finish(call?.phase == .inCall ? .hungUp : .cancelled)
+  }
+
+  /// The only way a call ends, whatever the reason. `tellSystem` is false when iOS already knows.
+  private func finish(_ reason: EndReason, tellSystem: Bool = true) {
+    guard let ended = call else { return }
+    call = nil
+    timer?.cancel()
+    CallStore.waitingCall = nil
+    BackupAlerts.remove(ended.id)
+    if tellSystem, ended.phase != .countdown {
+      provider.reportCall(
+        with: ended.id, endedAt: nil, reason: reason == .missed ? .unanswered : .remoteEnded)
+    }
+    if ended.phase != .countdown, reason != .failed { CallStore.countCall() }
+    CallStore.addHistory(ended.historyEntry(reason))
+    emit?("onHistoryChange", [:])
+    publish()
+    letSleep()
+  }
+
+  private func answer() {
+    timer?.cancel()
+    call?.phase = .inCall
+    call?.answeredAt = Date()
+    publish()
+  }
+
+  /// Also runs when the app is opened, which is how a tap on the backup notification starts the
+  /// call.
+  @objc private func ringWhenDue() {
+    guard let call, call.phase == .countdown else { return }
+    let wait = call.firesAt.timeIntervalSinceNow
+    if wait > 0 {
+      stayAwake()
+      setTimer(wait) { self.ringWhenDue() }
+    } else if wait > -Self.maxDelaySeconds {
+      Task { await ring() }
+    } else {
+      finish(.missed)
+    }
+  }
+
+  private func publish() {
+    let state = call?.state ?? CallStore.idle
+    CallStore.state = state
+    emit?("onStateChange", state)
+  }
+
+  private func setTimer(_ seconds: Double, _ action: @escaping @MainActor () -> Void) {
+    timer?.cancel()
+    timer = Task {
+      try? await Task.sleep(for: .seconds(seconds))
+      if !Task.isCancelled { action() }
+    }
+  }
+
+  private func stayAwake() {
+    guard backgroundTask == .invalid else { return }
+    backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "call") { self.letSleep() }
+  }
+
+  private func letSleep() {
+    UIApplication.shared.endBackgroundTask(backgroundTask)
+    backgroundTask = .invalid
+  }
+
+  private static func configuration(ringtone: Bool) -> CXProviderConfiguration {
+    let configuration = CXProviderConfiguration()
+    configuration.supportedHandleTypes = [.generic]
+    configuration.maximumCallGroups = 1
+    configuration.maximumCallsPerCallGroup = 1
+    configuration.includesCallsInRecents = false
+    configuration.ringtoneSound = ringtone ? nil : "silence.wav"
+    configuration.iconTemplateImageData = icon
+    return configuration
+  }
+
+  /// A plain dot. iOS shows it on the call screen as the button that opens the app.
+  private static let icon = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40)).pngData { _ in
+    UIBezierPath(ovalIn: CGRect(x: 10, y: 10, width: 20, height: 20)).fill()
+  }
+}
+
+// CallKit calls these on the main queue, see `setDelegate` above.
+extension CallEngine: CXProviderDelegate, CXCallObserverDelegate {
+  nonisolated public func providerDidReset(_ provider: CXProvider) {
+    MainActor.assumeIsolated {
+      if let call, call.phase != .countdown { finish(.failed, tellSystem: false) }
+    }
+  }
+
+  nonisolated public func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+    let id = action.callUUID
+    MainActor.assumeIsolated {
+      if call?.id == id { answer() }
+    }
+    action.fulfill()
+  }
+
+  nonisolated public func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+    let id = action.callUUID
+    MainActor.assumeIsolated {
+      if let call, call.id == id {
+        finish(call.phase == .inCall ? .hungUp : .declined, tellSystem: false)
+      }
+    }
+    action.fulfill()
+  }
+
+  nonisolated public func provider(_ provider: CXProvider, perform action: CXSetMutedCallAction) {
+    action.fulfill()
+  }
+
+  /// The keypad works, but nobody hears the tones.
+  nonisolated public func provider(_ provider: CXProvider, perform action: CXPlayDTMFCallAction) {
+    action.fulfill()
+  }
+
+  nonisolated public func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+    // Playback only: nobody is listening, so the microphone is never used.
+    try? audioSession.setCategory(.playback)
+  }
+
+  nonisolated public func callObserver(_ callObserver: CXCallObserver, callChanged other: CXCall) {
+    guard !other.hasEnded else { return }
+    let id = other.uuid
+    MainActor.assumeIsolated {
+      if let call, call.id != id { finish(.realCall) }
+    }
+  }
+}
