@@ -272,8 +272,10 @@ private fun CallArea.Keypad(state: InCallState, modifier: Modifier) {
             Color.Transparent,
             // In a low window the typed digits need the space.
             keyHeight = fit(65.dp).coerceAtLeast(48.dp),
-            digitSize = 34.sp,
+            digitSize = 35.sp,
             letterSize = 12.dp,
+            letterColor = Color.White,
+            letterGap = (-4).dp,
         )
     }
 }

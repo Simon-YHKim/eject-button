@@ -201,6 +201,8 @@ fun CallKeypad(
     keyHeight: Dp = 56.dp,
     digitSize: TextUnit = 26.sp,
     letterSize: Dp = 10.dp,
+    letterColor: Color = color.copy(alpha = 0.7f),
+    letterGap: Dp = 0.dp,
 ) {
     // Independent of the font scale: the letters are decoration and must not push the digits out.
     val lettersSize = with(LocalDensity.current) { letterSize.toSp() }
@@ -220,7 +222,7 @@ fun CallKeypad(
                             .background(keyColor)
                             .heightIn(min = keyHeight),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(letterGap, Alignment.CenterVertically),
                     ) {
                         CallText(
                             digit,
@@ -229,7 +231,7 @@ fun CallKeypad(
                             Modifier.weight(1f, fill = false).clearAndSetSemantics {},
                             minSize = 10.sp,
                         )
-                        CallText(letters, color.copy(alpha = 0.7f), lettersSize, Modifier.clearAndSetSemantics {})
+                        CallText(letters, letterColor, lettersSize, Modifier.clearAndSetSemantics {})
                     }
                 }
             }
