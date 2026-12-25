@@ -26,6 +26,8 @@ jest.mock('../../services/ads', () => ({
 }));
 jest.mock('../../services/growth', () => ({ maybeAskForReview: jest.fn(async () => undefined) }));
 jest.mock('../../services/start', () => ({ useAppServices: jest.fn() }));
+// `renderRouter` replaces Reanimated by a mock without shared values outside of components.
+jest.mock('../../ui/splash', () => ({ splashProgress: { get: () => 0 }, leaveSplash: jest.fn() }));
 
 const native = jest.mocked(EjectCall);
 const stateListeners = new Set<EjectCallEvents['onStateChange']>();

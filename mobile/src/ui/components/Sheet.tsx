@@ -10,7 +10,13 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { FadeIn, ReduceMotion, SlideInDown } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '../../i18n';
@@ -34,7 +40,16 @@ export function Sheet({ visible, onClose, title, children, actions }: Props) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const content = useRef<ComponentRef<typeof View>>(null);
   // A phone in landscape: with the keyboard open, only a small strip is left.
-  const isShort = useWindowDimensions().height < 480;
+  const { height } = useWindowDimensions();
+  const isShort = height < 480;
+
+  // Not `SlideInDown`: on Android the modal grows while it opens, and that one would keep to the old
+  // place until the end and then jump.
+  const below = useSharedValue(1);
+  useEffect(() => {
+    below.set(visible ? withTiming(0, { duration: duration.cover, easing: ease }) : 1);
+  }, [visible, below]);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: height * below.get() }] }));
 
   useEffect(() => {
     if (!visible || !isShort) return;
@@ -67,14 +82,12 @@ export function Sheet({ visible, onClose, title, children, actions }: Props) {
           accessibilityLabel={t('close')}
         />
         <Animated.View
-          entering={SlideInDown.duration(duration.cover)
-            .easing(ease)
-            .reduceMotion(ReduceMotion.System)}
           accessibilityViewIsModal
           onAccessibilityEscape={onClose}
           style={[
             styles.sheet,
             { backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, space.l) },
+            slide,
           ]}
         >
           <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={styles.scroll}>

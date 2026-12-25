@@ -1,5 +1,6 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ComponentRef, type RefObject } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
@@ -19,6 +20,7 @@ import { useCallState } from '../state/call';
 import { useSettings } from '../state/settings';
 import { AppText, Press } from '../ui/components';
 import { duration, ease } from '../ui/motion';
+import { SPLASH_BUTTON, splashProgress } from '../ui/splash';
 import { useColors } from '../ui/theme';
 import { Pictogram } from './Pictogram';
 import { formatClock, useSecondsUntil } from './time';
@@ -34,7 +36,7 @@ type Props = {
   size: number;
   onPress: () => void;
   covered: boolean;
-  /** For the intro: the runner comes through the door once. */
+  /** For the intro: the runner runs through the door once. */
   entrance?: boolean;
 };
 
@@ -57,11 +59,22 @@ export function EjectButton({ size, onPress, covered, entrance }: Props) {
       { scale: withTiming(counting ? 0.68 : 1, SETTLE) },
     ],
   }));
+  const place = useRef<ComponentRef<typeof View>>(null);
+  const fromSplash = useSplashPlace(place, size);
   const setPressed = (to: 0 | 1) =>
     pressed.set(withTiming(to, { duration: to ? duration.press : duration.release, easing: ease }));
 
   return (
-    <View style={[styles.center, { width: size + 2 * RING_SPACE, height: size + 2 * RING_SPACE }]}>
+    <Animated.View
+      ref={place}
+      style={[
+        styles.center,
+        styles.onTop,
+        { width: size + 2 * RING_SPACE, height: size + 2 * RING_SPACE },
+        fromSplash,
+      ]}
+    >
+      <Curtain />
       {counting && <Ring size={size + 2 * RING_SPACE} firesAt={firesAt} />}
       <Press
         onPress={onPress}
@@ -87,8 +100,35 @@ export function EjectButton({ size, onPress, covered, entrance }: Props) {
         {counting && <SecondsLeft size={size} firesAt={firesAt} />}
       </Press>
       {covered && <Cover size={size} />}
-    </View>
+    </Animated.View>
   );
+}
+
+/** The app opens with the button where the splash screen shows it, in the middle of the window. */
+function useSplashPlace(ref: RefObject<ComponentRef<typeof View> | null>, size: number) {
+  const window = useWindowDimensions();
+  const x = useSharedValue(0);
+  const y = useSharedValue(0);
+
+  useLayoutEffect(() => {
+    ref.current?.measureInWindow((left, top, width, height) => {
+      x.set(window.width / 2 - (left + width / 2));
+      y.set(window.height / 2 - (top + height / 2));
+    });
+    // Only the first place counts, the button never goes back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return useAnimatedStyle(() => {
+    const progress = splashProgress.get();
+    return {
+      transform: [
+        { translateX: x.get() * progress },
+        { translateY: y.get() * progress },
+        { scale: 1 + (SPLASH_BUTTON / size - 1) * progress },
+      ],
+    };
+  });
 }
 
 /** Empties until the phone rings. With reduced motion it steps once per second. */
@@ -166,6 +206,24 @@ function SecondsLeft({ size, firesAt }: { size: number; firesAt: number }) {
   );
 }
 
+/** Lies between the button and the rest of the screen, so the app starts as the splash screen. */
+function Curtain() {
+  const colors = useColors();
+  const { width, height } = useWindowDimensions();
+  const side = 2 * (width + height);
+  const fade = useAnimatedStyle(() => ({ opacity: splashProgress.get() }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.curtain,
+        { width: side, height: side, margin: -side / 2, backgroundColor: colors.bg },
+        fade,
+      ]}
+    />
+  );
+}
+
 /** Makes the phone look idle right before it rings. */
 function Cover({ size }: { size: number }) {
   const colors = useColors();
@@ -185,6 +243,7 @@ function Cover({ size }: { size: number }) {
   return (
     <Animated.View exiting={FadeOut.duration(duration.release)} style={styles.cover}>
       <StatusBar style="light" />
+      <NavigationBar style="light" />
       <Animated.View
         style={[
           { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.cover },
@@ -197,8 +256,11 @@ function Cover({ size }: { size: number }) {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
+  // The curtain and the cover also hide a text next to the button.
+  onTop: { zIndex: 1 },
   ring: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
   seconds: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   number: { position: 'absolute' },
+  curtain: { position: 'absolute', top: '50%', left: '50%' },
   cover: { position: 'absolute', top: RING_SPACE, left: RING_SPACE },
 });

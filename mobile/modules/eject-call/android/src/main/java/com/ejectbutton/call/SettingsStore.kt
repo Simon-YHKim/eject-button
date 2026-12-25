@@ -10,7 +10,8 @@ private const val FIELD_SEPARATOR = '\u001F'
 
 private val OLD_CONTACT_LABEL = Regex("(?<=^폰 )[+0-9].*")
 
-private val THEMES = listOf("LIGHT", "DARK", "SYSTEM")
+/** The first one counts until the user chooses: the splash screen follows the phone too. */
+private val THEMES = listOf("SYSTEM", "LIGHT", "DARK")
 
 private const val CUSTOM_COMMAND = "CUSTOM"
 private val PATTERN_LENGTHS = 2..5

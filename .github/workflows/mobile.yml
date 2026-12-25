@@ -110,6 +110,14 @@ jobs:
             xcrun simctl bootstatus "$device" -b
             xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/EjectButton.app
             "$RUNNER_TEMP/maestro/bin/maestro" test --test-output-dir="$RUNNER_TEMP/screens/$device" .maestro/ios.yaml
+            # How the app starts, which no screenshot shows.
+            xcrun simctl terminate "$device" com.simonykim.ejectbutton || true
+            xcrun simctl io "$device" recordVideo --codec=h264 --force "$RUNNER_TEMP/screens/$device/start.mp4" &
+            sleep 5
+            xcrun simctl launch "$device" com.simonykim.ejectbutton
+            sleep 15
+            kill -INT $!
+            sleep 5
             # On a failure this line is not reached, so the next step finds the device still running.
             xcrun simctl shutdown "$device"
           done

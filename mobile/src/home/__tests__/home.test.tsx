@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { AccessibilityInfo, AppState, Platform, StyleSheet, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
@@ -46,6 +46,8 @@ const isCover = (node: TestInstance) =>
 
 const START_FAILED = en.startFailed;
 const button = () => screen.getByRole('button', { name: 'Call me now' });
+/** The call waits until the dark cover has grown. */
+const callStarts = () => waitFor(() => expect(native.startCall).toHaveBeenCalledTimes(1));
 const chip = (name: string) => screen.getByRole('radio', { name });
 
 beforeEach(() => {
@@ -306,9 +308,19 @@ describe('adding a caller', () => {
 });
 
 describe('the red button', () => {
-  test('starts the call', async () => {
+  test('starts one call after the cover has grown, also when tapped twice', async () => {
     await render(<Home />);
     await user.press(button());
+    await user.press(button());
+    expect(native.startCall).not.toHaveBeenCalled();
+    await callStarts();
+  });
+
+  test('starts the call at once when the user leaves the app', async () => {
+    await render(<Home />);
+    await user.press(button());
+    expect(native.startCall).not.toHaveBeenCalled();
+    await act(() => jest.mocked(AppState.addEventListener).mock.lastCall?.[1]('background'));
     expect(native.startCall).toHaveBeenCalledTimes(1);
   });
 
@@ -336,6 +348,7 @@ describe('the red button', () => {
     const before = screen.container.queryAll(isCover).length;
     await user.press(button());
     expect(screen.container.queryAll(isCover)).toHaveLength(before + 1);
+    await callStarts();
     await change({ phase: 'ringing', trigger: 'button' });
     await change({ phase: 'armed', trigger: 'shake' });
     expect(screen.container.queryAll(isCover)).toHaveLength(before);
@@ -345,14 +358,18 @@ describe('the red button', () => {
     native.startCall.mockResolvedValueOnce('busy');
     await render(<Home />);
     await user.press(button());
-    expect(screen.getByText('The call could not start. Please try again.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('The call could not start. Please try again.'),
+    ).toBeOnTheScreen();
   });
 
   test('says why nothing happened when the start fails', async () => {
     native.startCall.mockResolvedValueOnce('unsupported');
     await render(<Home />);
     await user.press(button());
-    expect(screen.getByText('The call could not start. Please try again.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('The call could not start. Please try again.'),
+    ).toBeOnTheScreen();
   });
 
   test('shows the seconds that are left', async () => {
@@ -394,7 +411,7 @@ describe('a missing overlay permission', () => {
 
     native.getPermission.mockReturnValue('granted');
     await comeBack();
-    expect(native.startCall).toHaveBeenCalledTimes(1);
+    await callStarts();
     expect(screen.queryByText(GUIDE)).not.toBeOnTheScreen();
   });
 
@@ -411,7 +428,7 @@ describe('a missing overlay permission', () => {
     native.getPermission.mockImplementation((name) => (name === 'overlay' ? 'granted' : 'denied'));
     await render(<Home />);
     await user.press(button());
-    expect(native.startCall).toHaveBeenCalledTimes(1);
+    await callStarts();
   });
 });
 
@@ -481,7 +498,7 @@ describe('the intro', () => {
   test('ends after the demo call', async () => {
     await render(<Intro />);
     await user.press(button());
-    expect(native.startCall).toHaveBeenCalledTimes(1);
+    await callStarts();
     await change({ phase: 'ringing', trigger: 'button' });
     expect(getSettings().introSeen).toBe(false);
     await change(IDLE);

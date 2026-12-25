@@ -6,6 +6,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { EjectCall, type BackgroundTrigger, type StartResult } from '../../modules/eject-call';
 import { getSettings } from '../state/settings';
 import { systemScreenReady } from '../state/systemScreen';
+import { duration } from '../ui/motion';
 
 type Attempt = {
   start: () => Promise<StartResult>;
@@ -32,6 +33,18 @@ const overlayMissing = () =>
 /** No call is on its way or running. */
 const isResting = () => ['idle', 'armed'].includes(EjectCall.getState().phase);
 
+/** Timers stand still in the background, so a user who leaves meanwhile gets the call at once. */
+const coverHasGrown = () =>
+  new Promise<void>((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      subscription.remove();
+      resolve();
+    };
+    const timer = setTimeout(finish, duration.cover);
+    const subscription = AppState.addEventListener('change', finish);
+  });
+
 /** Starts calls and background triggers, and asks for the one permission they cannot do without. */
 export function useStart(onFail: () => void): Starter {
   const reducedMotion = useReducedMotion();
@@ -51,6 +64,8 @@ export function useStart(onFail: () => void): Starter {
     setCovered(attempt.cover);
     if (attempt.haptic) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     isStarting.current = true;
+    // The call screen opens in an instant and would hide the cover.
+    if (attempt.cover) await coverHasGrown();
     const result = await attempt.start().catch((): StartResult => 'unsupported');
     isStarting.current = false;
     if (result === 'ok') return;
@@ -101,7 +116,7 @@ export function useStart(onFail: () => void): Starter {
 
   return {
     startCall: () => {
-      if (!isResting()) return;
+      if (!isResting() || isStarting.current) return;
       void run({
         start: () => EjectCall.startCall(),
         cover: getSettings().delaySeconds === 0 && !reducedMotion,
