@@ -1,4 +1,5 @@
-# Runs in CI on a simulator, because the call module has no other iOS test.
+# Runs in CI on a simulator, because the call module has no other iOS test. On a slow day the simulator
+# needs half a minute to open the app, so the flow waits long and opens it only when it has to.
 appId: com.simonykim.ejectbutton
 name: The app opens and counts down
 ---
@@ -8,7 +9,7 @@ name: The app opens and counts down
       all: unset
 - extendedWaitUntil:
     visible: Look around first
-    timeout: 60000
+    timeout: 120000
 - takeScreenshot: 1-intro
 - tapOn: Look around first
 - assertVisible: Mom calls you right now
@@ -16,15 +17,14 @@ name: The app opens and counts down
 - tapOn: Settings
 - waitForAnimationToEnd
 - takeScreenshot: 3-settings
-- launchApp
+- tapOn: Back
 
 # CallKit has no service on a simulator, so no call can ring. The app has to say so and stay usable.
 - tapOn: Call me now
 - extendedWaitUntil:
     visible: The call could not start. Please try again.
-    timeout: 90000
+    timeout: 180000
 - takeScreenshot: 4-not-started
-- launchApp
 - tapOn: 10 sec
 - tapOn: Call me now
 - takeScreenshot: 5-countdown
@@ -33,6 +33,9 @@ name: The app opens and counts down
 - launchApp:
     arguments:
       AppleLanguages: (ko)
+- extendedWaitUntil:
+    visible: 지금 전화 받기
+    timeout: 120000
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: 6-korean
