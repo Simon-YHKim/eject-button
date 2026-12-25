@@ -50,6 +50,11 @@ jobs:
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.31.6" "build-tools;37.0.0" > /dev/null
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
+      # Robolectric downloads these 540 MB while the tests run, and a failed download fails the tests.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('mobile/modules/eject-call/android/build.gradle') }}
       - name: Test the call module and build the app
         working-directory: mobile/android
         run: ./gradlew :eject-call:testDebugUnitTest :app:assembleDebug -PreactNativeArchitectures=arm64-v8a,x86_64
