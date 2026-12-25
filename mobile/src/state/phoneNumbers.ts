@@ -12,18 +12,20 @@
  * - ES: only 71 to 74 of the 7x range are open for mobiles.
  *   https://digital.gob.es/telecomunicaciones-infraestructuras-digitales/servicios/numeracion/plan
  *
- * CN, IN and MX have no such range that we know of, so those numbers only look right.
+ * CN, IN and MX have no such range that we know of. Theirs fit none of the number patterns that Google
+ * collects, so they should reach nobody either.
+ * https://github.com/google/libphonenumber/blob/master/resources/PhoneNumberMetadata.xml
  */
 const FORMATS: Record<string, string[]> = {
   KR: ['010-1###-####'],
   US: ['(212) 555-01##', '(312) 555-01##', '(415) 555-01##', '(713) 555-01##'],
-  CN: ['138 #### ####', '139 #### ####', '186 #### ####'],
+  CN: ['154 #### ####'],
   TW: ['099#-###-###'],
   HK: ['5353 ####', '6262 ####', '9292 ####', '9898 ####'],
   JP: ['080-0###-####', '090-0###-####'],
   ES: ['75# ## ## ##', '76# ## ## ##'],
-  MX: ['55 #### ####'],
-  IN: ['98### #####', '99### #####'],
+  MX: ['57 #### ####'],
+  IN: ['61200 #####', '62100 #####'],
   GB: ['07700 900###'],
 };
 

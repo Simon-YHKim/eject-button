@@ -98,7 +98,8 @@ function Ring({ size, firesAt }: { size: number; firesAt: number }) {
   const stepped = useReducedMotion();
   const steps = useSecondsUntil(firesAt);
   const left = useSharedValue(1);
-  const radius = (size - RING_WIDTH) / 2;
+  // One less, because Android cuts a drawing off at the last whole pixel.
+  const radius = (size - RING_WIDTH) / 2 - 1;
   const length = 2 * Math.PI * radius;
 
   useEffect(() => {
