@@ -13,6 +13,9 @@ export const splashProgress = makeMutable(1);
 SplashScreen.setOptions({ duration: 0 });
 void SplashScreen.preventAutoHideAsync();
 
+/** Android can open a new window, splash screen included, while our code still runs from before. */
+export const returnToSplash = () => splashProgress.set(1);
+
 /** The phone needs a moment to take the splash screen away, then the button moves to its place. */
 export function leaveSplash() {
   SplashScreen.hide();

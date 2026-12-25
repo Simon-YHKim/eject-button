@@ -11,7 +11,7 @@ import { useAppServices } from '../services/start';
 import { useCallState } from '../state/call';
 import { useCallProfile } from '../state/profile';
 import { getSettings, useSettings } from '../state/settings';
-import { leaveSplash } from '../ui/splash';
+import { leaveSplash, returnToSplash } from '../ui/splash';
 import { useColors, useIsDark } from '../ui/theme';
 
 /** Set to false to never show a full-screen ad after a call. */
@@ -30,6 +30,8 @@ export default function RootLayout() {
   useAfterCall();
   useInCallScreen();
   useReviewRequest();
+
+  useEffect(() => returnToSplash, []);
 
   // The keyboard, system dialogs and the space behind the app follow the chosen theme too.
   useEffect(() => Appearance.setColorScheme(theme === 'system' ? 'auto' : theme), [theme]);

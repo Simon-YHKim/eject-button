@@ -309,19 +309,24 @@ describe('adding a caller', () => {
 
 describe('the red button', () => {
   test('starts one call after the cover has grown, also when tapped twice', async () => {
+    jest.useFakeTimers();
     await render(<Home />);
     await user.press(button());
     await user.press(button());
     expect(native.startCall).not.toHaveBeenCalled();
-    await callStarts();
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(native.startCall).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
   });
 
   test('starts the call at once when the user leaves the app', async () => {
+    jest.useFakeTimers();
     await render(<Home />);
     await user.press(button());
     expect(native.startCall).not.toHaveBeenCalled();
     await act(() => jest.mocked(AppState.addEventListener).mock.lastCall?.[1]('background'));
     expect(native.startCall).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
   });
 
   test('never becomes cancel: a separate control replaces the choices', async () => {
