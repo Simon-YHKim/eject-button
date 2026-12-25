@@ -3,10 +3,13 @@ package com.ejectbutton.call
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.Window
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import com.ejectbutton.call.ui.CallPreviewView
 import com.ejectbutton.call.ui.CallStyles
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.interfaces.ExtraWindowEventListener
 import expo.modules.kotlin.activityresult.AppContextActivityResultContract
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.exception.CodedException
@@ -48,6 +51,10 @@ class EjectCallModule : Module() {
             appContext.mainQueue.launch {
                 controller.history.changes.collect { sendEvent(HISTORY_CHANGE, emptyMap<String, Any>()) }
             }
+            (context as ReactContext).addExtraWindowEventListener(object : ExtraWindowEventListener {
+                override fun onExtraWindowCreate(window: Window) = controller.volumeKeys.listenTo(window)
+                override fun onExtraWindowDestroy(window: Window) = Unit
+            })
         }
         RegisterActivityContracts { photoPicker = registerForActivityResult(PhotoPicker) }
         OnActivityEntersForeground {

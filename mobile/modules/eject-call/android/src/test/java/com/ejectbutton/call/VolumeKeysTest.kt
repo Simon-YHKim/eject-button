@@ -71,9 +71,8 @@ class VolumeKeysTest {
         assertEquals(Phase.ARMED, controller.state.value.phase)
     }
 
-    /** React Native passes on only the release of a key while a sheet is open. */
     @Test
-    fun `recording works in a sheet`() {
+    fun `recording works in a sheet before Android 9, where only the release arrives`() {
         val recorded = mutableListOf<VolumeStep>()
         keys.recorder = { recorded += it }
         assertTrue(up(KEYCODE_VOLUME_UP, 1_000))

@@ -1,6 +1,8 @@
 package com.ejectbutton.call
 
+import android.os.Build
 import android.view.KeyEvent
+import android.view.Window
 
 /** Volume keys pressed while the app is open. */
 class VolumeKeys(private val controller: CallController) {
@@ -23,7 +25,7 @@ class VolumeKeys(private val controller: CallController) {
 
     fun onKeyUp(event: KeyEvent): Boolean {
         val step = stepOf(event.keyCode) ?: return false
-        // While a sheet is open, React Native passes on only the release of a key.
+        // Before Android 9 this is all that arrives from a sheet, see [listenTo].
         recorder?.let { record ->
             record(step)
             return true
@@ -34,6 +36,14 @@ class VolumeKeys(private val controller: CallController) {
         val pattern = controller.profile?.volumePattern.orEmpty()
         if (detector.onStep(step, event.eventTime, pattern)) controller.onTriggered()
         return true
+    }
+
+    /** React Native passes on only the release of a key while a sheet is open. This also gets the press. */
+    fun listenTo(sheet: Window) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        sheet.decorView.addOnUnhandledKeyEventListener { _, event ->
+            if (event.action == KeyEvent.ACTION_DOWN) onKeyDown(event) else onKeyUp(event)
+        }
     }
 
     private fun isArmed() = controller.state.value.let { it.phase == Phase.ARMED && it.trigger == Trigger.VOLUME }
