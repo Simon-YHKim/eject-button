@@ -3,6 +3,7 @@ const {
   withAndroidManifest,
   withAppBuildGradle,
   withGradleProperties,
+  withMainActivity,
   withProjectBuildGradle,
 } = require('expo/config-plugins');
 
@@ -16,6 +17,12 @@ const KEEP_CONSTRUCTORS = {
   key: 'android.r8.strictFullModeForKeepRules',
   value: 'false',
 };
+// Opened from anything but its icon, such as our notification, the app loses its screen with the back
+// button. An ad in it then crashes the whole app (WebView 145 on Android 17), with a waiting call.
+const TEMPLATE_BACK = /override fun invokeDefaultOnBackPressed\(\) {[\s\S]*?\n {2}}/;
+const BACK = `override fun invokeDefaultOnBackPressed() {
+      if (!moveTaskToBack(false)) super.invokeDefaultOnBackPressed()
+  }`;
 const APP_GRADLE = "apply from: '../../plugins/android-app.gradle'";
 
 module.exports = function withEjectAndroid(config) {
@@ -26,6 +33,14 @@ module.exports = function withEjectAndroid(config) {
     for (const filter of activity['intent-filter'] ?? []) {
       filter.category = filter.category?.filter(({ $ }) => $['android:name'] !== LAUNCHER);
     }
+    return mod;
+  });
+
+  config = withMainActivity(config, (mod) => {
+    if (!TEMPLATE_BACK.test(mod.modResults.contents)) {
+      throw new Error('MainActivity of Expo has no invokeDefaultOnBackPressed any more');
+    }
+    mod.modResults.contents = mod.modResults.contents.replace(TEMPLATE_BACK, BACK);
     return mod;
   });
 

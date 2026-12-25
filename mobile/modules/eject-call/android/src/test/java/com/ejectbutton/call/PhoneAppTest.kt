@@ -3,6 +3,7 @@ package com.ejectbutton.call
 import android.Manifest
 import android.app.Activity
 import android.app.Application
+import android.content.ComponentName
 import android.media.AudioManager
 import android.os.Looper
 import android.telecom.Connection
@@ -253,6 +254,26 @@ class PhoneAppTest {
         switchAccount(true)
         permissions.onReturn()
         assertEquals("granted", answer.getCompleted())
+    }
+
+    @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
+    @Test
+    fun `Android 17 has the list of accounts in another app`() {
+        val list = ComponentName(
+            "com.google.android.telecomui",
+            "com.android.server.telecomui.settings.EnableAccountPreferenceActivity",
+        )
+        shadowOf(app).checkActivities(true)
+        shadowOf(app.packageManager).addActivityIfNotPresent(list)
+        telecom.clearAccountsForPackage(app.packageName)
+        shadowOf(app).grantPermissions(Manifest.permission.READ_PHONE_STATE)
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+
+        val answer = GlobalScope.async(Dispatchers.Unconfined) {
+            permissions.request("callingAccount", activity, noDialogs)
+        }
+        assertEquals(list, shadowOf(activity).nextStartedActivity.component)
+        answer.cancel()
     }
 
     private val noDialogs =

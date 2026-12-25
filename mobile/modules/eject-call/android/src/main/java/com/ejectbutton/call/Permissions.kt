@@ -83,9 +83,7 @@ class Permissions(private val context: Context, private val controller: CallCont
             ask(activity, dialogs, Manifest.permission.READ_PHONE_STATE)
             if (phoneApp.isSwitchedOn || !isGranted(Manifest.permission.READ_PHONE_STATE)) return
         }
-        val telecom = "com.android.server.telecom"
-        val switches = Intent().setClassName(telecom, "$telecom.settings.EnableAccountPreferenceActivity")
-        openFirst(activity, switches, Intent(TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS))
+        openFirst(activity, *ACCOUNT_SWITCHES, Intent(TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS))
     }
 
     private suspend fun openSettings(activity: Activity, action: String) {
@@ -111,3 +109,9 @@ class Permissions(private val context: Context, private val controller: CallCont
         isInFront.first { it }
     }
 }
+
+/** The list with the switches, one step deeper than the public page. It moved with Android 17. */
+private val ACCOUNT_SWITCHES = arrayOf(
+    "com.android.server.telecom" to "com.android.server.telecom",
+    "com.google.android.telecomui" to "com.android.server.telecomui",
+).map { (app, code) -> Intent().setClassName(app, "$code.settings.EnableAccountPreferenceActivity") }.toTypedArray()
