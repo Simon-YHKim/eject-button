@@ -60,7 +60,8 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 "$APK"
           unzip -q "$APK" -d "$RUNNER_TEMP/apk"
-          ! readelf -lW "$RUNNER_TEMP"/apk/lib/*/*.so | grep ' LOAD ' | grep -vE ' 0x(4|8|10)000$'
+          # Only 64-bit libraries have to follow the rule.
+          ! readelf -lW "$RUNNER_TEMP"/apk/lib/{arm64-v8a,x86_64}/*.so | grep ' LOAD ' | grep -vE ' 0x(4|8|10)000$'
       - uses: actions/upload-artifact@v7
         with:
           name: android-debug-apk

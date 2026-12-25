@@ -34,6 +34,8 @@ Set `version` in `app.json` to the same version name. The settings screen shows 
 - [ ] 16 KB pages: from 2027-02-01 Google Play [refuses updates](https://developer.android.com/guide/practices/page-sizes) without them. `bundletool dump config --bundle=app-release.aab` contains `PAGE_ALIGNMENT_16K`, and the alignment step of `mobile.yml` passes for `app-release.apk`.
 - [ ] `aapt2 dump permissions app-release.apk` lists no permission without a known reason. Compare it with release 92. `modules/eject-call/android/src/main/AndroidManifest.xml` explains the new ones.
 - [ ] Copy `store/ko-KR` to `../fastlane/metadata/android/ko-KR`. The texts describe the new app, so they must not go live before it. The listings in other languages still describe the old one.
+- [ ] `../docs/privacy-policy.html` describes the new app in both languages: Firebase Crashlytics is new, a banner replaces the native ads, and a contact gives its name and number. Clarity, the camera flash and contact photos end with version 1.7.5, which people keep using for a while, so say so instead of deleting them.
+- [ ] Firebase receives data from this build: one event in DebugView, and one test crash in Crashlytics. Nobody has checked that the committed `google-services.json` belongs to a real project.
 - [ ] The Play Console answers for data safety, full-screen intent and foreground services match the new app. Clarity is gone.
 
 ## 3. Test the upgrade from 1092
@@ -48,7 +50,7 @@ Set `version` in `app.json` to the same version name. The settings screen shows 
 4. Repeat with the internal testing track, because Google Play signs the app with another key. Test a purchase there.
 5. Publish as a staged rollout. A published code cannot be used again, so going back means building the old app with a higher code.
 
-Afterwards `../app` can go. Move `google-services.json` out of it first and change `googleServicesFile` in `app.json`.
+Afterwards `../app` can go. Move `google-services.json` out of it first and change `googleServicesFile` in `app.json`. Delete `.github/workflows/build-debug.yml` with it.
 
 ## 4. Later: target API 37
 
