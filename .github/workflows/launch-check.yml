@@ -17,48 +17,52 @@ jobs:
       - run: npm ci
       - run: npx expo prebuild --platform ios --no-install
       - uses: actions/upload-artifact@v7
-        with: { name: launch-storyboard, path: mobile/ios/EjectButton/SplashScreen.storyboard }
+        with: { name: launch-assets, path: mobile/ios/EjectButton/Images.xcassets }
   launch:
     needs: project
     runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/download-artifact@v7
-        with: { name: launch-storyboard }
+        with: { name: launch-assets, path: Images.xcassets }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           xcrun simctl boot "iPhone 17"
           gh run download 51852984464 -R "$GITHUB_REPOSITORY" -n ios-simulator-app
           ditto -x -k EjectButton.app.zip .
-          cat SplashScreen.storyboard
+          find Images.xcassets -path '*Splash*'
       - name: Make variants
         run: |
           python3 - <<'P'
-          import plistlib, re, shutil, subprocess
-          source = open('SplashScreen.storyboard').read()
-          def variant(name, storyboard=None, change=None):
+          import glob, json, plistlib, shutil, struct, subprocess, zlib
+          def tag(path):
+              data = open(path, 'rb').read()
+              body = b'sRGB\0'
+              open(path, 'wb').write(data[:33] + struct.pack('>I', 1) + body + struct.pack('>I', zlib.crc32(body)) + data[33:])
+          def red(path):
+              content = json.load(open(path))
+              for color in content['colors']:
+                  color['color'] = {'color-space': 'srgb', 'components': {'red': '0.7294', 'green': '0.1020', 'blue': '0.1255', 'alpha': '1.000'}}
+              json.dump(content, open(path, 'w'))
+          def variant(name, change=None, pattern=''):
               app = f'{name}.app'
               shutil.copytree('EjectButton.app', app, symlinks=True)
               path = f'{app}/Info.plist'
               info = plistlib.load(open(path, 'rb'))
               info['CFBundleIdentifier'] = f'com.example.{name}'
-              info['CFBundleDisplayName'] = info['CFBundleName'] = name
               info.pop('CFBundleURLTypes', None)
-              if change: change(info)
               plistlib.dump(info, open(path, 'wb'))
-              if storyboard:
-                  open(f'{name}.storyboard', 'w').write(storyboard)
-                  shutil.rmtree(f'{app}/SplashScreen.storyboardc')
-                  subprocess.run(['xcrun', 'ibtool', '--compile', f'{app}/SplashScreen.storyboardc', '--target-device', 'iphone', '--target-device', 'ipad', '--minimum-deployment-target', '16.4', f'{name}.storyboard'], check=True)
-          def plain(info):
-              info.pop('UILaunchStoryboardName')
-              info['UILaunchScreen'] = {'UIColorName': 'SplashScreenBackground', 'UIImageName': 'SplashScreenLogo'}
-          variant('unsigned')
-          variant('signed')
+              assets = f'{name}/Images.xcassets'
+              shutil.copytree('Images.xcassets', assets)
+              found = glob.glob(f'{assets}/{pattern}') if change else []
+              print(name, found)
+              for file in found: change(file)
+              subprocess.run(['xcrun', 'actool', assets, '--compile', app, '--platform', 'iphonesimulator', '--minimum-deployment-target', '16.4', '--target-device', 'iphone', '--target-device', 'ipad', '--app-icon', 'AppIcon', '--output-partial-info-plist', f'{name}/partial.plist'], check=True)
+              subprocess.run(['codesign', '--force', '--deep', '--sign', '-', app], check=True)
+          variant('rebuilt')
+          variant('tagged', tag, 'SplashScreen*.imageset/*.png')
+          variant('redback', red, 'SplashScreen*.colorset/Contents.json')
           P
-          codesign --force --deep --sign - signed.app
-          codesign --verify --verbose signed.app
-          codesign --verify --verbose unsigned.app || true
       - name: Install and open
         run: |
           mkdir out
@@ -76,9 +80,8 @@ jobs:
             kill -INT $R; sleep 4
             xcrun simctl terminate booted "$2" || true
           }
-          try signed.app com.example.signed signed
-          try unsigned.app com.example.unsigned unsigned
-          try signed.app com.example.signed signed-again
+          for name in rebuilt tagged redback; do try $name.app com.example.$name $name; done
+          for name in rebuilt tagged redback; do try $name.app com.example.$name $name-again; done
           cp ~/Library/Logs/DiagnosticReports/*.ips out/ 2>/dev/null || true
           grep -ciE denylist out/launch.log || true
       - uses: actions/upload-artifact@v7
