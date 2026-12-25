@@ -19,7 +19,10 @@ export function sentence(
   t: Translate,
 ): string {
   if (phase === 'armed') {
-    return t(trigger === 'volume' ? 'sentenceVolume' : 'sentenceShake', { name });
+    const key = trigger === 'volume' ? 'sentenceVolume' : 'sentenceShake';
+    return seconds === 0
+      ? t(key, { name })
+      : t(`${key}Delay`, { name, time: formatDelay(seconds, t) });
   }
   if (phase === 'ringing' || phase === 'inCall') return t('sentenceRinging', { name });
   if (seconds === 0) return t('sentenceNow', { name });

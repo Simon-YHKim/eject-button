@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, View } from 'react-native';
 
 import { EjectCall } from '../../modules/eject-call';
 import { useT } from '../i18n';
@@ -45,9 +45,11 @@ export function SystemScreenSheet({ onClose, onReady }: Props) {
       {EjectCall.getPermission('phoneState') === 'denied' && (
         <AppText>{t('systemPhonePermission')}</AppText>
       )}
-      <Group>
-        <SwitchRow label={account} value onChange={() => {}} />
-      </Group>
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants" aria-hidden>
+        <Group>
+          <SwitchRow label={account} value onChange={() => {}} />
+        </Group>
+      </View>
       <AppText variant="note" color="muted">
         {t('systemNote')}
       </AppText>

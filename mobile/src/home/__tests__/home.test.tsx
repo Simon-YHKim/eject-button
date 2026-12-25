@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AppState } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, StyleSheet, type ViewStyle } from 'react-native';
+import type { TestInstance } from 'test-renderer';
 
 import {
   EjectCall,
   type CallState,
   type EjectCallEvents,
+  type PermissionStatus,
   type VolumeStep,
 } from '../../../modules/eject-call';
 import Home from '../../app/index';
@@ -36,6 +38,10 @@ function change(state: Partial<CallState>) {
   native.getState.mockReturnValue({ ...IDLE, ...state });
   return emit('onStateChange', { ...IDLE, ...state });
 }
+
+/** The dark circle that grows over the screen. */
+const isCover = (node: TestInstance) =>
+  (StyleSheet.flatten(node.props.style) as ViewStyle | undefined)?.backgroundColor === '#0B0C0E';
 
 const button = () => screen.getByRole('button', { name: 'Call me now' });
 const chip = (name: string) => screen.getByRole('radio', { name });
@@ -93,6 +99,16 @@ describe('choices', () => {
     expect(chip('45 sec')).toBeChecked();
   });
 
+  test('a long delay offers to let the app run in the background', async () => {
+    native.getPermission.mockImplementation((name) => (name === 'battery' ? 'denied' : 'granted'));
+    await render(<Home />);
+    await user.press(chip('Custom'));
+    expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Seconds'), '600');
+    await user.press(screen.getByRole('button', { name: 'Allow' }));
+    expect(native.requestPermission).toHaveBeenCalledWith('battery');
+  });
+
   test('without alarms nothing longer than a real-looking call allows is offered', async () => {
     native.getPermission.mockReturnValue('unavailable');
     const capabilities = { ...EjectCall.getCapabilities(), maxCallDelaySeconds: 25 };
@@ -121,6 +137,57 @@ describe('choices', () => {
   });
 });
 
+describe('a refused alarm', () => {
+  const answers = (alarm: PermissionStatus, notifications: PermissionStatus) =>
+    native.getPermission.mockImplementation((permission) => {
+      if (permission === 'alarm') return alarm;
+      return permission === 'notifications' ? notifications : 'granted';
+    });
+  const capabilities = EjectCall.getCapabilities();
+  beforeEach(() =>
+    native.getCapabilities.mockReturnValue({ ...capabilities, maxCallDelaySeconds: 25 }),
+  );
+  afterEach(() => native.getCapabilities.mockReturnValue(capabilities));
+
+  test('shortens the delay, because nothing could wake the app', async () => {
+    answers('undetermined', 'undetermined');
+    native.requestPermission.mockImplementationOnce(async () => {
+      answers('denied', 'undetermined');
+      return 'denied';
+    });
+    await render(<Home />);
+    await user.press(chip('1 min'));
+    expect(native.requestPermission).toHaveBeenCalledWith('alarm');
+    expect(getSettings().delaySeconds).toBe(25);
+    expect(screen.queryByRole('radio', { name: '1 min' })).not.toBeOnTheScreen();
+  });
+
+  test('does not matter when notifications can tell the user', async () => {
+    answers('denied', 'granted');
+    await render(<Home />);
+    await user.press(chip('1 min'));
+    expect(getSettings().delaySeconds).toBe(60);
+  });
+});
+
+describe('a message', () => {
+  test('is read out on iOS and stays longer with a screen reader', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    jest.useFakeTimers();
+    await render(<Home />);
+    await fireEvent(chip('Dad'), 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+    expect(announce).toHaveBeenCalledWith('Dad removed', { queue: true });
+    await act(() => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(30_000));
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeOnTheScreen();
+    jest.useRealTimers();
+    platform.restore();
+  });
+});
+
 describe('adding a caller', () => {
   const openSheet = () => user.press(screen.getByRole('button', { name: 'Add' }));
   const save = async () => user.press(screen.getAllByRole('button', { name: 'Add' }).at(-1)!);
@@ -146,6 +213,14 @@ describe('adding a caller', () => {
     expect(getSettings().customCallers).toMatchObject([
       { name: 'Boss', label: '(415) 555-0123', fromContacts: true },
     ]);
+  });
+
+  test('says why the contacts do not open', async () => {
+    jest.mocked(pickContact).mockResolvedValueOnce('denied');
+    await render(<Home />);
+    await openSheet();
+    await user.press(screen.getByRole('button', { name: 'Choose from contacts' }));
+    expect(screen.getByText(/The app may not open your contacts/)).toBeOnTheScreen();
   });
 
   test('beyond the free limit offers premium and sharing', async () => {
@@ -190,6 +265,24 @@ describe('the red button', () => {
     expect(native.cancel).toHaveBeenCalledTimes(1);
     await change(IDLE);
     expect(chip('10 sec')).toBeChecked();
+  });
+
+  test('leaves no dark screen behind while a trigger is armed', async () => {
+    native.getState.mockReturnValue({ ...IDLE, phase: 'armed', trigger: 'shake' });
+    await render(<Home />);
+    const before = screen.container.queryAll(isCover).length;
+    await user.press(button());
+    expect(screen.container.queryAll(isCover)).toHaveLength(before + 1);
+    await change({ phase: 'ringing', trigger: 'button' });
+    await change({ phase: 'armed', trigger: 'shake' });
+    expect(screen.container.queryAll(isCover)).toHaveLength(before);
+  });
+
+  test('says that it did not start during a real call', async () => {
+    native.startCall.mockResolvedValueOnce('busy');
+    await render(<Home />);
+    await user.press(button());
+    expect(screen.getByText('The call could not start. Please try again.')).toBeOnTheScreen();
   });
 
   test('says why nothing happened when the start fails', async () => {
@@ -273,6 +366,13 @@ describe('without opening the app', () => {
     expect(screen.getByLabelText('Shake the phone and Mom calls')).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Turn off' }));
     expect(native.cancel).toHaveBeenCalled();
+  });
+
+  test('the sentence says that the delay applies to a shake too', async () => {
+    updateSettings({ delaySeconds: 60 });
+    native.getState.mockReturnValue({ ...IDLE, phase: 'armed', trigger: 'shake' });
+    await render(<Home />);
+    expect(screen.getByLabelText('Shake the phone and Mom calls 1 min later')).toBeOnTheScreen();
   });
 
   test('volume buttons need a pattern of at least two presses first', async () => {

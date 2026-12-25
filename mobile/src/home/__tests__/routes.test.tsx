@@ -111,6 +111,15 @@ test('an ad may follow an answered call, but not a missed one or the demo call',
   expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
 });
 
+test('turning a trigger off is not followed by an ad', async () => {
+  await open();
+  await change('ringing');
+  await change('inCall');
+  await change('armed');
+  await change('idle');
+  expect(showInterstitialAfterCall).not.toHaveBeenCalled();
+});
+
 test('coming back to the app may ask for a review', async () => {
   await open();
   expect(maybeAskForReview).not.toHaveBeenCalled();

@@ -12,9 +12,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EjectCall } from '../../modules/eject-call';
-import { getSettings, useSettings } from '../state/settings';
+import { getSettings, seesAds, useSettings } from '../state/settings';
 import { initAnalytics } from './analytics';
-import { changeConsent, consent, gatherConsent, seesAds } from './consent';
+import { changeConsent, consent, gatherConsent } from './consent';
 import { observable } from './observable';
 
 const MINUTE = 60_000;

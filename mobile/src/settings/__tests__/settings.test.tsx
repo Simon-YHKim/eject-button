@@ -56,6 +56,32 @@ test('marks the current choice', async () => {
   expect(screen.getByRole('radio', { name: 'Dark' })).not.toBeChecked();
 });
 
+test('a sheet can be closed without a choice', async () => {
+  await render(<SettingsScreen />);
+  await user.press(screen.getByRole('button', { name: /^Theme/ }));
+  await user.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+  expect(screen.queryByRole('radio')).not.toBeOnTheScreen();
+  expect(getSettings().theme).toBe('light');
+});
+
+test('has no vibration switch on iOS, where the system decides', async () => {
+  const capabilities = EjectCall.getCapabilities();
+  jest
+    .mocked(EjectCall.getCapabilities)
+    .mockReturnValueOnce({ ...capabilities, autoStyle: 'system' });
+  await render(<SettingsScreen />);
+  expect(screen.getByRole('switch', { name: 'Ringtone' })).toBeOnTheScreen();
+  expect(screen.queryByRole('switch', { name: 'Vibration' })).not.toBeOnTheScreen();
+});
+
+test('brings Mom and Dad back', async () => {
+  updateSettings({ hiddenPresetIds: ['mom'] });
+  await render(<SettingsScreen />);
+  await user.press(screen.getByRole('button', { name: 'Bring back Mom and Dad' }));
+  expect(getSettings().hiddenPresetIds).toEqual([]);
+  expect(screen.queryByRole('button', { name: 'Bring back Mom and Dad' })).not.toBeOnTheScreen();
+});
+
 test('switches the ringtone', async () => {
   await render(<SettingsScreen />);
   await user.press(screen.getByRole('switch', { name: 'Ringtone' }));

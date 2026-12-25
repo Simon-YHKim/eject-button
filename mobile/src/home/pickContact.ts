@@ -10,8 +10,8 @@ import { Platform } from 'react-native';
  * contact without a permission. On Android expo-contacts only gets its id and
  * reads the rest from the address book, which needs the permission.
  */
-export async function pickContact(): Promise<{ name: string; number: string } | null> {
-  if (Platform.OS === 'android' && !(await requestPermissionsAsync()).granted) return null;
+export async function pickContact(): Promise<{ name: string; number: string } | 'denied' | null> {
+  if (Platform.OS === 'android' && !(await requestPermissionsAsync()).granted) return 'denied';
   const contact: ExistingContact | null | undefined = await presentContactPickerAsync();
   if (!contact) return null;
   // iOS leaves the name out when the contact has none, although the type says otherwise.

@@ -22,6 +22,7 @@ function CallerForm({ onClose }: { onClose: () => void }) {
   const [number, setNumber] = useState('');
   const [pickedNumber, setPickedNumber] = useState('');
   const [nameMissing, setNameMissing] = useState(false);
+  const [denied, setDenied] = useState(false);
 
   const changeName = (text: string) => {
     setName(text);
@@ -30,7 +31,8 @@ function CallerForm({ onClose }: { onClose: () => void }) {
 
   const choose = async () => {
     const contact = await pickContact().catch(() => null);
-    if (!contact) return;
+    setDenied(contact === 'denied');
+    if (!contact || contact === 'denied') return;
     changeName(contact.name);
     const picked = formatNumber(contact.number, getLocales()[0]?.regionCode);
     setNumber(picked);
@@ -56,6 +58,11 @@ function CallerForm({ onClose }: { onClose: () => void }) {
       }
     >
       <Button kind="soft" label={t('pickContact')} onPress={choose} />
+      {denied && (
+        <AppText variant="note" color="muted" accessibilityLiveRegion="polite">
+          {t('contactsDenied')}
+        </AppText>
+      )}
       <Field
         label={t('callerName')}
         error={nameMissing ? t('nameRequired') : undefined}

@@ -36,7 +36,7 @@ test('iOS needs no permission', async () => {
 test('Android asks first and opens no picker without the permission', async () => {
   const platform = jest.replaceProperty(Platform, 'OS', 'android');
   answer(false);
-  expect(await pickContact()).toBeNull();
+  expect(await pickContact()).toBe('denied');
   expect(picker).not.toHaveBeenCalled();
 
   answer(true);

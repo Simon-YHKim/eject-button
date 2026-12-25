@@ -3,10 +3,10 @@ import { Linking, StyleSheet, View } from 'react-native';
 
 import { EjectCall, type BackgroundTrigger, type VolumeStep } from '../../modules/eject-call';
 import { useT } from '../i18n';
-import { usePermissions } from '../settings/usePermissions';
 import { updateSettings, useSettings } from '../state/settings';
 import { AppText, Button, Row, Sheet } from '../ui/components';
 import { radius, space, useColors } from '../ui/theme';
+import { BatteryHint } from './BatteryHint';
 
 const MIN_STEPS = 2;
 const MAX_STEPS = 5;
@@ -20,10 +20,6 @@ type Props = {
 export function HandsFreeSheet({ onClose, onArm }: Props) {
   const t = useT();
   const [{ backgroundTriggers }] = useState(() => EjectCall.getCapabilities());
-  const { permissions, request } = usePermissions();
-  const batteryDenied = permissions.some(
-    ({ permission, status }) => permission === 'battery' && status === 'denied',
-  );
   const arm = (trigger: BackgroundTrigger) => {
     onClose();
     onArm(trigger);
@@ -51,11 +47,7 @@ export function HandsFreeSheet({ onClose, onArm }: Props) {
           />
         </Way>
       )}
-      {backgroundTriggers.length > 0 && batteryDenied && (
-        <Way body={t('batteryHint')}>
-          <Button kind="soft" label={t('batteryAction')} onPress={() => request('battery')} />
-        </Way>
-      )}
+      {backgroundTriggers.length > 0 && <BatteryHint />}
     </Sheet>
   );
 }
@@ -128,12 +120,12 @@ function Recorder({ describe, onClose }: RecorderProps) {
   );
 }
 
-function Way({ title, body, children }: { title?: string; body: string; children: ReactNode }) {
+function Way({ title, body, children }: { title: string; body: string; children: ReactNode }) {
   const colors = useColors();
   return (
     <View style={[styles.way, { backgroundColor: colors.card }]}>
       <View style={styles.texts}>
-        {title && <AppText accessibilityRole="header">{title}</AppText>}
+        <AppText accessibilityRole="header">{title}</AppText>
         <AppText variant="note" color="muted">
           {body}
         </AppText>

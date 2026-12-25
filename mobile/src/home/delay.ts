@@ -5,11 +5,18 @@ export const QUICK_DELAYS = [0, 10, 60];
 
 const LONGEST_DELAY = 9999;
 
-/** Where the system can wake the app with an alarm, the delay may be longer than a real-looking call allows. */
+/** Android keeps the phone awake for delays up to this long. iOS allows less than that. */
+export const longestWithoutAlarm = () =>
+  Math.min(120, EjectCall.getCapabilities().maxCallDelaySeconds);
+
+/** The app can only wait longer than the system lets it if an alarm or a notification can wake the user. */
 export function maxDelay(): number {
-  return EjectCall.getPermission('alarm') === 'unavailable'
-    ? EjectCall.getCapabilities().maxCallDelaySeconds
-    : LONGEST_DELAY;
+  const alarm = EjectCall.getPermission('alarm');
+  const canWake =
+    alarm === 'granted' ||
+    alarm === 'undetermined' ||
+    EjectCall.getPermission('notifications') === 'granted';
+  return canWake ? LONGEST_DELAY : EjectCall.getCapabilities().maxCallDelaySeconds;
 }
 
 export function chooseDelay(delaySeconds: number): void {
@@ -17,6 +24,7 @@ export function chooseDelay(delaySeconds: number): void {
   const needsAlarm = delaySeconds > EjectCall.getCapabilities().maxCallDelaySeconds;
   // Someone who refused is not sent to the Settings app again. The help page still offers it.
   if (needsAlarm && EjectCall.getPermission('alarm') === 'undetermined') {
-    void EjectCall.requestPermission('alarm').catch(() => {});
+    const shorten = () => updateSettings({ delaySeconds: Math.min(delaySeconds, maxDelay()) });
+    void EjectCall.requestPermission('alarm').then(shorten, shorten);
   }
 }

@@ -46,6 +46,12 @@ export default function SettingsScreen() {
           value={t(STYLE_NAMES[isSystem ? 'system' : settings.callStyle])}
           onPress={() => router.push('/call-style')}
         />
+        {settings.hiddenPresetIds.length > 0 && (
+          <Row
+            label={t('restorePresets', { mom: t('mom'), dad: t('dad') })}
+            onPress={() => updateSettings({ hiddenPresetIds: [] })}
+          />
+        )}
       </Group>
 
       <Group title={t('sound')}>
@@ -54,11 +60,14 @@ export default function SettingsScreen() {
           value={settings.ringtone}
           onChange={(ringtone) => updateSettings({ ringtone })}
         />
-        <SwitchRow
-          label={t('vibration')}
-          value={settings.vibration}
-          onChange={(vibration) => updateSettings({ vibration })}
-        />
+        {/* iOS follows its own setting. */}
+        {!isSystem && (
+          <SwitchRow
+            label={t('vibration')}
+            value={settings.vibration}
+            onChange={(vibration) => updateSettings({ vibration })}
+          />
+        )}
       </Group>
 
       <Group title={t('lookAndLanguage')}>

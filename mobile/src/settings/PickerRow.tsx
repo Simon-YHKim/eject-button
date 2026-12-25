@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
-import { AppText, Group, Row, Sheet } from '../ui/components';
+import { useT } from '../i18n';
+import { AppText, Button, Group, Row, Sheet } from '../ui/components';
 import { Choice } from './Choice';
 
 type Props<T> = {
@@ -19,7 +20,9 @@ export function PickerRow<T extends string | null>({
   value,
   onChange,
 }: Props<T>) {
+  const t = useT();
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   return (
     <>
       <Row
@@ -27,7 +30,12 @@ export function PickerRow<T extends string | null>({
         value={options.find((option) => option.value === value)?.label}
         onPress={() => setOpen(true)}
       />
-      <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
+      <Sheet
+        visible={open}
+        onClose={close}
+        title={label}
+        actions={<Button kind="text" label={t('close')} onPress={close} />}
+      >
         {note && <AppText color="muted">{note}</AppText>}
         <Group>
           {options.map((option) => (
@@ -38,7 +46,7 @@ export function PickerRow<T extends string | null>({
               selected={option.value === value}
               onPress={() => {
                 onChange(option.value);
-                setOpen(false);
+                close();
               }}
             />
           ))}

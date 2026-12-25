@@ -25,6 +25,21 @@ export function computeLayout(width: number, height: number, fontScale: number):
   };
 }
 
+type HomeParts = {
+  /** What the button, the choices and the banner share. */
+  height: number;
+  button: number;
+  choices: number;
+  /** The tallest that may come. It counts from the start, so nothing moves when one loads. */
+  banner: number;
+  twoPane: boolean;
+};
+
+export function buttonPaneHeight({ height, button, choices, banner, twoPane }: HomeParts): number {
+  const free = height - banner;
+  return twoPane ? free : button + Math.max(0, free - button - choices) / 2;
+}
+
 export function useLayout(): Layout {
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();

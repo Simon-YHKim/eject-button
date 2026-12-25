@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 
+import { announceOnIos } from '../ui/announce';
 import { AppText, Press } from '../ui/components';
 import { duration } from '../ui/motion';
 import { radius, space, useColors } from '../ui/theme';
@@ -17,8 +18,16 @@ export function Notice({ content, onClose }: { content: NoticeContent; onClose: 
   const { text, action } = content;
 
   useEffect(() => {
-    const timer = setTimeout(onClose, 6000);
-    return () => clearTimeout(timer);
+    announceOnIos(content.text);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let isGone = false;
+    void AccessibilityInfo.isScreenReaderEnabled().then((hasReader) => {
+      if (!isGone) timer = setTimeout(onClose, hasReader ? 30_000 : 6000);
+    });
+    return () => {
+      isGone = true;
+      clearTimeout(timer);
+    };
     // `onClose` is new in every render and must not restart the clock.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [content]);

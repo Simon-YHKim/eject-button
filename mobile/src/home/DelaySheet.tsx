@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useT } from '../i18n';
 import { getSettings, updateSettings } from '../state/settings';
 import { Button, Sheet } from '../ui/components';
-import { chooseDelay, maxDelay } from './delay';
+import { BatteryHint } from './BatteryHint';
+import { chooseDelay, longestWithoutAlarm, maxDelay } from './delay';
 import { Field } from './Field';
 
 export function DelaySheet({ onClose }: { onClose: () => void }) {
@@ -44,6 +45,7 @@ export function DelaySheet({ onClose }: { onClose: () => void }) {
         returnKeyType="done"
         onSubmitEditing={save}
       />
+      {seconds > longestWithoutAlarm() && <BatteryHint />}
     </Sheet>
   );
 }

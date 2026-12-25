@@ -1,5 +1,15 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, { FadeIn, ReduceMotion, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,6 +31,21 @@ export function Sheet({ visible, onClose, title, children, actions }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const t = useT();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const content = useRef<ComponentRef<typeof View>>(null);
+  // A phone in landscape: with the keyboard open, only a small strip is left.
+  const isShort = useWindowDimensions().height < 480;
+
+  useEffect(() => {
+    if (!visible || !isShort) return;
+    const subscription = Keyboard.addListener('keyboardDidShow', () => {
+      const field = TextInput.State.currentlyFocusedInput();
+      if (!field || !content.current) return;
+      field.measureLayout(content.current, (_x, y) => scroll.current?.scrollTo({ y }));
+    });
+    return () => subscription.remove();
+  }, [visible, isShort]);
+
   return (
     <Modal
       visible={visible}
@@ -46,22 +71,23 @@ export function Sheet({ visible, onClose, title, children, actions }: Props) {
             .easing(ease)
             .reduceMotion(ReduceMotion.System)}
           accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
           style={[
             styles.sheet,
             { backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, space.l) },
           ]}
         >
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.content}
-            style={styles.scroll}
-          >
-            <AppText variant="sentence" accessibilityRole="header">
-              {title}
-            </AppText>
-            {children}
+          <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={styles.scroll}>
+            <View ref={content} style={styles.content}>
+              <AppText variant="sentence" accessibilityRole="header">
+                {title}
+              </AppText>
+              {children}
+            </View>
           </ScrollView>
-          {actions && <View style={styles.actions}>{actions}</View>}
+          {actions && (
+            <View style={[styles.actions, isShort && styles.actionsInRow]}>{actions}</View>
+          )}
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
@@ -82,4 +108,6 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 0 },
   content: { padding: space.xl, gap: space.l },
   actions: { paddingHorizontal: space.xl, paddingTop: space.s, gap: space.s },
+  // The main action comes first and stays on the right.
+  actionsInRow: { flexDirection: 'row-reverse', flexWrap: 'wrap' },
 });

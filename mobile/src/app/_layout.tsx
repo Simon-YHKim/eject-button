@@ -61,6 +61,8 @@ function useAfterCall() {
   const answered = useRef(false);
   useEffect(() => {
     if (phase === 'inCall') answered.current = getSettings().introSeen;
+    // A tap on "Turn off" makes the phase idle later, and that is no moment for an ad.
+    if (phase === 'armed') answered.current = false;
     if (phase !== 'idle' || !answered.current) return;
     answered.current = false;
     if (SHOW_AD_AFTER_CALL && AppState.currentState === 'active') void showInterstitialAfterCall();

@@ -6,6 +6,7 @@ import { useT, type TextKey } from '../i18n';
 import { track } from '../services/analytics';
 import { usePremium, type BuyResult, type RestoreResult } from '../services/billing';
 import { openPrivacyPolicy, openTermsOfUse } from '../services/growth';
+import { announceOnIos } from '../ui/announce';
 import { AppText, Button, Group, Row, Screen } from '../ui/components';
 import { space, useColors } from '../ui/theme';
 
@@ -31,7 +32,9 @@ export default function PremiumScreen() {
     setMessage(undefined);
     const result = await action();
     setBusy(false);
-    setMessage(MESSAGES[result]);
+    const next = MESSAGES[result];
+    setMessage(next);
+    if (next) announceOnIos(t(next));
   };
 
   const check = <Check color={colors.text} size={24} strokeWidth={1.75} />;

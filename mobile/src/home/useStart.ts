@@ -29,6 +29,9 @@ const overlayMissing = () =>
   EjectCall.getPermission('overlay') === 'denied' &&
   !(getSettings().callStyle === 'system' && systemScreenReady());
 
+/** No call is on its way or running. */
+const isResting = () => ['idle', 'armed'].includes(EjectCall.getState().phase);
+
 /** Starts calls and background triggers, and asks for the one permission they cannot do without. */
 export function useStart(onFail: () => void): Starter {
   const reducedMotion = useReducedMotion();
@@ -49,7 +52,8 @@ export function useStart(onFail: () => void): Starter {
     if (result === 'ok') return;
     setCovered(false);
     if (result === 'needsOverlay') askForOverlay(attempt);
-    else if (result !== 'busy') onFail();
+    // `busy` also stands for a real call. After a second tap our own call is already running.
+    else if (result !== 'busy' || isResting()) onFail();
   };
 
   const continueWithOverlay = () => {
@@ -71,12 +75,12 @@ export function useStart(onFail: () => void): Starter {
 
   useEffect(() => {
     if (!covered) return;
-    const uncoverWhenIdle = () => {
-      if (EjectCall.getState().phase === 'idle') setCovered(false);
+    const uncoverAfterCall = () => {
+      if (isResting()) setCovered(false);
     };
-    const subscription = EjectCall.addListener('onStateChange', uncoverWhenIdle);
+    const subscription = EjectCall.addListener('onStateChange', uncoverAfterCall);
     // In case the call never shows up: do not leave the user with a dark screen.
-    const timer = setTimeout(uncoverWhenIdle, 3000);
+    const timer = setTimeout(uncoverAfterCall, 3000);
     return () => {
       subscription.remove();
       clearTimeout(timer);
@@ -85,8 +89,7 @@ export function useStart(onFail: () => void): Starter {
 
   return {
     startCall: () => {
-      const { phase } = EjectCall.getState();
-      if (phase !== 'idle' && phase !== 'armed') return;
+      if (!isResting()) return;
       void run({
         start: () => EjectCall.startCall(),
         cover: getSettings().delaySeconds === 0 && !reducedMotion,

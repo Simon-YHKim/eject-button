@@ -25,3 +25,7 @@ function subscribe(listener: () => void): () => void {
 export function useSettings(): Settings {
   return useSyncExternalStore(subscribe, getSettings);
 }
+
+export function seesAds({ isPremium, adsRemoved }: Settings): boolean {
+  return !isPremium && !adsRemoved;
+}

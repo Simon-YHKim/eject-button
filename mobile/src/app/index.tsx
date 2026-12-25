@@ -16,7 +16,7 @@ import { EjectCall } from '../../modules/eject-call';
 import { AddCallerSheet } from '../home/AddCallerSheet';
 import { Choices } from '../home/Choices';
 import { DelaySheet } from '../home/DelaySheet';
-import { EjectButton } from '../home/EjectButton';
+import { EjectButton, RING_SPACE } from '../home/EjectButton';
 import { HandsFreeSheet } from '../home/HandsFreeSheet';
 import { Notice, type NoticeContent } from '../home/Notice';
 import { OverlaySheet } from '../home/OverlaySheet';
@@ -26,8 +26,9 @@ import { useT } from '../i18n';
 import { Banner } from '../services/ads';
 import { useCallState } from '../state/call';
 import { removeCaller, type Caller } from '../state/callers';
+import { seesAds, useSettings } from '../state/settings';
 import { AppText, Button, Group, Press, Row } from '../ui/components';
-import { useLayout } from '../ui/layout';
+import { buttonPaneHeight, useLayout } from '../ui/layout';
 import { duration, ease } from '../ui/motion';
 import { space, useColors } from '../ui/theme';
 
@@ -35,19 +36,31 @@ type OpenSheet = 'caller' | 'delay' | 'handsFree';
 
 /** Room for the sentence and all choices at normal text size, so they fit without scrolling. */
 const PANEL_HEIGHT = 320;
+const HEADER_HEIGHT = 56;
+/** Google makes an anchored banner at most this high, and never more than a fifth of the screen. */
+const MAX_BANNER_HEIGHT = 150;
 
 export default function Home() {
   const t = useT();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const { twoPane, buttonSize, maxContentWidth } = useLayout();
   const { phase } = useCallState();
+  const withAds = seesAds(useSettings());
   const [hasTriggers] = useState(() => EjectCall.getCapabilities().backgroundTriggers.length > 0);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
   const [notice, setNotice] = useState<NoticeContent | null>(null);
   const starter = useStart(() => setNotice({ text: t('startFailed') }));
   const swap = useSwapAnimation();
+
+  const paneHeight = buttonPaneHeight({
+    height: height - insets.top - insets.bottom - HEADER_HEIGHT,
+    button: buttonSize + 2 * RING_SPACE + space.s,
+    choices: PANEL_HEIGHT * fontScale,
+    banner: withAds ? Math.min(MAX_BANNER_HEIGHT, height * 0.2) : 0,
+    twoPane,
+  });
 
   const closeSheet = () => setSheet(null);
   const closeNotice = () => setNotice(null);
@@ -87,11 +100,17 @@ export default function Home() {
       </View>
 
       <View style={[styles.body, twoPane && styles.row]}>
-        <View style={[styles.buttonPane, twoPane ? styles.paneCentered : styles.paneAbovePanel]}>
+        <View
+          style={[
+            styles.buttonPane,
+            twoPane ? styles.paneCentered : styles.paneAbovePanel,
+            { height: paneHeight },
+          ]}
+        >
           <EjectButton size={buttonSize} onPress={starter.startCall} covered={starter.covered} />
         </View>
         <ScrollView
-          style={twoPane ? styles.fill : [styles.panel, { flexBasis: PANEL_HEIGHT * fontScale }]}
+          style={styles.fill}
           contentContainerStyle={[
             styles.panelContent,
             { maxWidth: maxContentWidth },
@@ -159,7 +178,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 56,
+    minHeight: HEADER_HEIGHT,
     paddingLeft: space.l,
     paddingRight: space.xs,
   },
@@ -167,10 +186,9 @@ const styles = StyleSheet.create({
   // The cover of an immediate call grows out of the button over everything else.
   body: { flex: 1, zIndex: 1 },
   row: { flexDirection: 'row' },
-  buttonPane: { flexGrow: 1, alignItems: 'center', zIndex: 1 },
-  paneCentered: { flexBasis: 0, justifyContent: 'center' },
+  buttonPane: { alignItems: 'center', zIndex: 1 },
+  paneCentered: { flex: 1, justifyContent: 'center' },
   paneAbovePanel: { justifyContent: 'flex-end', paddingBottom: space.s },
-  panel: { flexGrow: 1, flexShrink: 1 },
   panelContent: {
     width: '100%',
     alignSelf: 'center',

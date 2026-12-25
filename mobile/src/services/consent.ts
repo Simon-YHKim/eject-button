@@ -3,7 +3,8 @@ import {
   AdsConsentPrivacyOptionsRequirementStatus,
 } from 'react-native-google-mobile-ads';
 
-import { EjectCall, type Settings } from '../../modules/eject-call';
+import { EjectCall } from '../../modules/eject-call';
+import { seesAds } from '../state/settings';
 import { observable } from './observable';
 
 type Consent = {
@@ -16,10 +17,6 @@ type Consent = {
 
 /** `null` until this start of the app has an answer. */
 export const consent = observable<Consent | null>(null);
-
-export function seesAds({ isPremium, adsRemoved }: Settings): boolean {
-  return !isPremium && !adsRemoved;
-}
 
 /**
  * Someone who opens the app for the first time may need a call right now, so nothing is asked
