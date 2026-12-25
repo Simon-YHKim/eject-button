@@ -1,12 +1,15 @@
 package com.ejectbutton.call.ui
 
 import android.animation.ValueAnimator
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.SystemClock
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.graphics.Insets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -79,6 +82,9 @@ class CallScreenTest {
             if (screen.hasButton(EnglishStrings.keypad)) {
                 screen.tap(EnglishStrings.keypad)
                 check("keypad", EnglishStrings.endCall)
+                screen.tap("8")
+                val typed = screen.textBounds("8")
+                if (typed == null || typed.height < 20) problems += "$style ${width}x$height x$fontScale typed $typed"
             }
         }
         assertEquals("", problems.joinToString("\n"))
@@ -134,6 +140,30 @@ class CallScreenTest {
             assertTrue("$style", "10#" in screen.texts())
             screen.tap("Keypad")
             assertTrue("$style", "Mom" in screen.texts())
+        }
+    }
+
+    @Test
+    fun `the menu lets no tap through`() {
+        for (style in Styles) {
+            showInCall(style)
+            screen.tap("More")
+            screen.tap(screen.textBounds("Add call")!!.center)
+            screen.tap(screen.textBounds("Video call")!!.center)
+            assertTrue("$style", "Add call" in screen.texts())
+            assertEquals("$style", listOf("More"), screen.selected())
+        }
+    }
+
+    @Test
+    fun `the menu does not cover the typed digits`() {
+        // On the tiles the menu covers the keypad button, so it has to be closed first.
+        for (style in Styles.filter { it !is OneUiStyle || it.version == OneUi.CARD }) {
+            showInCall(style)
+            screen.tap("More")
+            screen.tap("Keypad")
+            assertTrue("$style", screen.hasButton("8"))
+            assertFalse("$style", "Add call" in screen.texts())
         }
     }
 
@@ -204,6 +234,36 @@ class CallScreenTest {
         for (style in OneUiStyles) {
             screen.show(412, 915) { style.InCall(ui.copy(answeredAtElapsed = 0), actions) }
             assertTrue("$style ${contrast()}", contrast() < 60)
+        }
+    }
+
+    @Test
+    fun `white text stays readable on a white photo`() {
+        val white = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+        val ui = CallUi("Mom", "Mobile", EnglishStrings, photo = white.asImageBitmap())
+        for (style in Styles) for (answeredAt in listOf(null, 0L)) {
+            screen.show(412, 915) {
+                if (answeredAt == null) style.Incoming(ui, actions)
+                else style.InCall(ui.copy(answeredAtElapsed = answeredAt), actions)
+            }
+            // 4.5:1 for text that is 85 % white.
+            val background = Color.red(screen.picture().getPixel(2, 2))
+            assertTrue("$style $answeredAt $background", background <= 97)
+        }
+    }
+
+    @Test
+    fun `the preview has the night mode of the phone, not of the app`() {
+        for (isNight in listOf(true, false)) {
+            screen.show(412, 892, qualifiers = if (isNight) "night-mdpi" else "notnight-mdpi") {
+                val app = Configuration(LocalConfiguration.current).apply {
+                    uiMode = if (isNight) Configuration.UI_MODE_NIGHT_NO else Configuration.UI_MODE_NIGHT_YES
+                }
+                CompositionLocalProvider(LocalConfiguration provides app) {
+                    CallPreview(PixelStyles[0], CallUi("Mom", "Mobile", EnglishStrings))
+                }
+            }
+            assertEquals(isNight, Color.red(screen.picture().getPixel(2, 2)) < 128)
         }
     }
 

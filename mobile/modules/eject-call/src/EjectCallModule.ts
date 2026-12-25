@@ -38,7 +38,8 @@ declare class EjectCallModule extends NativeModule<EjectCallEvents> {
 
   /**
    * Android: opens the photo picker of the system and copies the picture, for `Settings.callPhoto`.
-   * `null` if the user chose none. Fails if this phone cannot read the picture.
+   * `null` if the user chose none. Fails if this phone cannot read the picture. If Android closes
+   * the app behind the picker, the choice is lost.
    */
   pickCallPhoto(): Promise<string | null>;
 

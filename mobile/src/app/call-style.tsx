@@ -66,7 +66,7 @@ export default function CallStyleScreen() {
         accessible
         accessibilityRole="image"
         accessibilityLabel={t(STYLE_NAMES[shownStyle])}
-        style={[styles.phone, { height, backgroundColor: colors.cover }]}
+        style={[styles.phone, { height, backgroundColor: colors.line }]}
       >
         <CallPreview
           style={shownStyle}

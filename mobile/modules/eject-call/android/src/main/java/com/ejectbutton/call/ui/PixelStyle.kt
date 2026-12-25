@@ -160,7 +160,7 @@ class PixelStyle(private val tap: Boolean) : CallStyle {
                     )
                 } else {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 20.dp)) {
-                        PanelButton(CallIcons.Keypad, s.keypad, false, colors) { state.keypadOpen = true }
+                        PanelButton(CallIcons.Keypad, s.keypad, false, colors) { state.toggleKeypad() }
                         PanelButton(CallIcons.MicOff, s.mute, state.muted, colors) { state.muted = !state.muted }
                         PanelButton(CallIcons.Speaker, s.speaker, state.speaker, colors) {
                             state.speaker = !state.speaker
@@ -189,7 +189,7 @@ class PixelStyle(private val tap: Boolean) : CallStyle {
                             Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(end = 8.dp)
-                                .callButton(s.keypad, CircleShape, selected = true) { state.keypadOpen = false }
+                                .callButton(s.keypad, CircleShape, selected = true) { state.toggleKeypad() }
                                 .size(56.dp),
                             contentAlignment = Alignment.Center,
                         ) {

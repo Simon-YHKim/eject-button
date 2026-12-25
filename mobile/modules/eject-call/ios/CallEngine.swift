@@ -71,20 +71,21 @@ public final class CallEngine: NSObject {
     CallStore.waitingCall = nil
     stayAwake()
     publish()
-    setTimer(Self.ringSeconds) { self.finish(.missed) }
+    // Nobody missed a call that iOS never showed.
+    setTimer(Self.ringSeconds) { self.finish(self.report == nil ? .missed : .failed) }
 
     let id = ringing.id
     let name = ringing.profile.callerName
     let update = CXCallUpdate()
     update.localizedCallerName = name
-    if let number = ringing.profile.contactNumber {
-      // With the digits, iOS finds the photo or poster of the contact.
-      update.remoteHandle = CXHandle(
-        type: .phoneNumber, value: number.filter { "+0123456789".contains($0) })
-    } else {
-      update.remoteHandle = CXHandle(
-        type: .generic, value: ringing.label.isEmpty ? name : ringing.label)
-    }
+    let digits = Self.digits(ringing.profile.contactNumber ?? "")
+    update.remoteHandle =
+      if !digits.isEmpty {
+        // With the digits, iOS finds the photo or poster of the contact.
+        CXHandle(type: .phoneNumber, value: digits)
+      } else {
+        CXHandle(type: .generic, value: ringing.label.isEmpty ? name : ringing.label)
+      }
     update.hasVideo = false
     update.supportsHolding = false
     update.supportsGrouping = false
@@ -108,6 +109,13 @@ public final class CallEngine: NSObject {
       finish(.failed, tellSystem: false)
     }
     return shown
+  }
+
+  /// The number up to a pause or an extension. Some contacts have full-width digits.
+  private static func digits(_ number: String) -> String {
+    number.prefix { !",;xX#".contains($0) }
+      .compactMap { $0 == "+" ? "+" : $0.wholeNumberValue.map { "\($0)" } }
+      .joined()
   }
 
   private func endReport(_ shown: Bool) {
@@ -157,8 +165,8 @@ public final class CallEngine: NSObject {
     emit?("onHistoryChange", [:])
     publish()
     letSleep()
-    // iOS never answers if its call service is not reachable.
-    endReport(false)
+    // iOS may reset its call service without an answer. A user who cancelled needs no error message.
+    endReport(reason == .cancelled)
   }
 
   private var isInRealCall: Bool { observer.calls.contains { !$0.hasEnded } }

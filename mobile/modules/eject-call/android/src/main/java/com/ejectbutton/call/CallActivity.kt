@@ -29,9 +29,10 @@ class CallActivity : Activity() {
         }
         // If it ever outlives the call window, it must not block the phone.
         window.addFlags(LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_TOUCHABLE)
-        colorBarIcons()
         scope.launch {
-            CallController.get(this@CallActivity).state.collect { if (it.phase < Phase.RINGING) finishAndRemoveTask() }
+            CallController.get(this@CallActivity).state.collect {
+                if (it.phase < Phase.RINGING) finishAndRemoveTask() else colorBarIcons()
+            }
         }
     }
 
@@ -42,13 +43,16 @@ class CallActivity : Activity() {
 
     /** The system takes the colour of the icons from this window, not from the one above it. */
     private fun colorBarIcons() {
-        val profile = CallController.get(this).state.value.call?.profile ?: return
+        val controller = CallController.get(this)
+        val state = controller.state.value
+        val profile = state.call?.profile ?: return
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val isDark = profile.photo != null ||
-            CallStyles.resolve(profile.style, this).isDark(night == Configuration.UI_MODE_NIGHT_YES)
+        val isDark = CallStyles.resolve(profile.style, this).isDark(night == Configuration.UI_MODE_NIGHT_YES)
+        val hasPhoto = controller.settings.callPhoto != null
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !isDark
-            isAppearanceLightNavigationBars = !isDark
+            isAppearanceLightStatusBars = !isDark && !hasPhoto
+            // During the call a panel in the colour of the style covers the lower part of the photo.
+            isAppearanceLightNavigationBars = !isDark && (!hasPhoto || state.phase == Phase.IN_CALL)
         }
     }
 

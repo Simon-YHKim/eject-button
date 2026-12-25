@@ -22,7 +22,6 @@ export function buildProfile(settings: Settings, language: Language): CallProfil
     callerLabels: caller.labels,
     contactNumber: caller.contactNumber,
     style: settings.callStyle,
-    photo: settings.callPhoto,
     delaySeconds: settings.delaySeconds,
     ringtone: settings.ringtone,
     vibration: settings.vibration,

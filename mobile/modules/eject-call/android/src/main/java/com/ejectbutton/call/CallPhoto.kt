@@ -20,9 +20,9 @@ private const val MAX_SIZE = 2400
  * because the app may read the original only once.
  */
 class CallPhoto(private val context: Context) {
-    private val folder = File(context.filesDir, "call_photo")
+    private val folder = File(context.noBackupFilesDir, "call_photo")
 
-    /** Returns the path of the copy, or null if [photo] is not a picture that this phone can read. */
+    /** Returns the path of the copy, or null if this phone cannot read [photo] or has no space for it. */
     fun save(photo: Uri): String? {
         val bitmap = try {
             context.contentResolver.openInputStream(photo)?.use { decode(it.readBytes()) }
@@ -31,8 +31,10 @@ class CallPhoto(private val context: Context) {
         } ?: return null
         folder.mkdirs()
         val copy = File.createTempFile("photo", ".jpg", folder)
-        copy.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        return copy.path
+        // On a full disk this returns false instead of failing.
+        if (copy.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }) return copy.path
+        copy.delete()
+        return null
     }
 
     /** Deletes the copies the user no longer uses. */

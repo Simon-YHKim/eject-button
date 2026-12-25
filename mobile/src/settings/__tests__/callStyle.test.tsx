@@ -61,6 +61,20 @@ test('says when a photo cannot be opened', async () => {
   expect(screen.queryByText(/could not be opened/)).not.toBeOnTheScreen();
 });
 
+test('a double tap opens one picker', async () => {
+  const pick = jest.mocked(EjectCall.pickCallPhoto);
+  pick.mockClear();
+  let choose = (_photo: string | null) => {};
+  pick.mockReturnValueOnce(new Promise((resolve) => (choose = resolve)));
+  await render(<CallStyleScreen />);
+  const button = screen.getByRole('button', { name: 'Choose a photo' });
+  await user.press(button);
+  await user.press(button);
+  expect(pick).toHaveBeenCalledTimes(1);
+  await act(async () => choose('/files/call_photo/2.jpg'));
+  expect(preview().photo).toBe('/files/call_photo/2.jpg');
+});
+
 test('the phone app brings its own background', async () => {
   updateSettings({ callStyle: 'system' });
   await render(<CallStyleScreen />);

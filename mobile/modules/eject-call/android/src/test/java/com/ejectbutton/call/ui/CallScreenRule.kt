@@ -130,6 +130,16 @@ class CallScreenRule : ExternalResource() {
     fun texts(): List<String> =
         nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
+    /** Of a text outside the buttons. Null if it is not on the screen. */
+    fun textBounds(text: String): Rect? = nodes().firstOrNull { node ->
+        SemanticsProperties.ContentDescription !in node.config &&
+            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
+    }?.run { Rect(positionInRoot, size.toSize()) }
+
+    /** The buttons that are on. */
+    fun selected(): List<String> = nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) == true }
+        .flatMap { it.config[SemanticsProperties.ContentDescription] }
+
     fun hasButton(label: String) = buttons(label).isNotEmpty()
 
     /** Not clipped, so a control that is partly outside the window is noticed. */

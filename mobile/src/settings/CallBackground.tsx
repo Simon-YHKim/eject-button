@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { EjectCall } from '../../modules/eject-call';
 import { useT } from '../i18n';
@@ -10,18 +10,24 @@ export function CallBackground({ onChange }: { onChange: () => void }) {
   const t = useT();
   const { callPhoto } = useSettings();
   const [failed, setFailed] = useState(false);
+  // Only one picker can hand over its photo.
+  const picking = useRef(false);
 
   const set = (photo: string | null) => {
     updateSettings({ callPhoto: photo });
     onChange();
   };
   const pick = async () => {
+    if (picking.current) return;
+    picking.current = true;
     setFailed(false);
     try {
       const photo = await EjectCall.pickCallPhoto();
       if (photo) set(photo);
     } catch {
       setFailed(true);
+    } finally {
+      picking.current = false;
     }
   };
 

@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,10 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -70,7 +74,13 @@ class InCallState {
     var recordingSince by mutableStateOf<Long?>(null)
     var menuOpen by mutableStateOf(false)
     var keypadOpen by mutableStateOf(false)
+        private set
     var digits by mutableStateOf("")
+
+    fun toggleKeypad() {
+        keypadOpen = !keypadOpen
+        menuOpen = false
+    }
 
     fun toggleRecording() {
         recordingSince = if (recordingSince == null) SystemClock.elapsedRealtime() else null
@@ -244,7 +254,14 @@ fun CallMenu(state: InCallState, strings: CallStrings, background: Color, color:
             .wrapContentSize(if (atTop) Alignment.TopEnd else Alignment.BottomEnd, unbounded = true)
             .offset(x = (-20).dp, y = if (atTop) 0.dp else (-8).dp),
     ) {
-        Column(Modifier.width(240.dp).clip(RoundedCornerShape(26.dp)).background(background).padding(vertical = 8.dp)) {
+        Column(
+            Modifier
+                .width(240.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(background)
+                .pointerInput(Unit) { detectTapGestures {} } // The buttons below must not get the taps.
+                .padding(vertical = 8.dp),
+        ) {
             if (!atTop) {
                 MenuRow(
                     CallIcons.Pause,
@@ -256,8 +273,12 @@ fun CallMenu(state: InCallState, strings: CallStrings, background: Color, color:
                     },
                 )
             }
-            MenuRow(CallIcons.AddCall, strings.addCall, color, Modifier.alpha(0.4f))
-            MenuRow(CallIcons.Video, strings.videoCall, color, Modifier.alpha(0.4f))
+            val dimmed = Modifier.alpha(0.4f).semantics(mergeDescendants = true) {
+                role = Role.Button
+                disabled()
+            }
+            MenuRow(CallIcons.AddCall, strings.addCall, color, dimmed)
+            MenuRow(CallIcons.Video, strings.videoCall, color, dimmed)
         }
     }
 }

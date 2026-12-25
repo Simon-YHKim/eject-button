@@ -72,8 +72,6 @@ export type CallProfile = {
   /** Number of a caller from the phone's contacts, so that the phone app can find the name. */
   contactNumber: string | null;
   style: CallStyle;
-  /** `Settings.callPhoto` */
-  photo: string | null;
   delaySeconds: number;
   ringtone: boolean;
   vibration: boolean;
@@ -154,7 +152,8 @@ export type Settings = {
   callStyle: CallStyle;
   /**
    * Path of the picture behind a call that we draw, from `pickCallPhoto`. `null` = the background
-   * of the style. No app may read the one that is set in the phone app.
+   * of the style. No app may read the one that is set in the phone app. A call that is waiting
+   * takes the picture that is set when it rings.
    */
   callPhoto: string | null;
   selectedCallerId: string | null;

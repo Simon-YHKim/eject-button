@@ -1,11 +1,14 @@
 package com.ejectbutton.call
 
 import android.content.Context
+import java.io.File
 import java.util.Locale
 
 /** Separate the records and the fields of a record in the file of the old app. */
 const val RECORD_SEPARATOR = '\u001E'
 private const val FIELD_SEPARATOR = '\u001F'
+
+private val OLD_CONTACT_LABEL = Regex("(?<=^폰 )[+0-9].*")
 
 private val THEMES = listOf("LIGHT", "DARK", "SYSTEM")
 
@@ -27,13 +30,16 @@ class SettingsStore(context: Context) {
     private val prefs = context.legacyPrefs()
     private val photos = CallPhoto(context)
 
+    /** Path of the picture behind a call that we draw. It stays behind when the user moves to a new phone. */
+    val callPhoto get() = text("call_photo")?.takeIf { File(it).exists() }
+
     fun read(): Map<String, Any?> = mapOf(
         "theme" to (THEMES.firstOrNull { it == text("theme_mode") } ?: THEMES.first()).lowercase(Locale.ROOT),
         "language" to text("app_language"),
         "ringtone" to prefs.getBoolean("setting_ringtone", true),
         "vibration" to prefs.getBoolean("setting_vibration", true),
         "callStyle" to (text("call_style") ?: "auto"),
-        "callPhoto" to text("call_photo"),
+        "callPhoto" to callPhoto,
         "selectedCallerId" to text("selected_scenario_id"),
         "delaySeconds" to if (prefs.contains("delay_sec")) prefs.getInt("delay_sec", 0) else legacyDelay(),
         "customDelaySeconds" to customDelay(),
@@ -111,13 +117,19 @@ class SettingsStore(context: Context) {
 
     /**
      * Fields: id, emoji, name, caller name, caller label, two unused texts, urgency, random number,
-     * from contacts. The last one is new, and the old app ignores it.
+     * from contacts. The last one is new. The old app wrote "폰 " before the number of a contact instead.
      */
     private fun customCallers() = text("custom_scenarios").orEmpty().split(RECORD_SEPARATOR)
         .map { it.split(FIELD_SEPARATOR) }
         .filter { it.size >= 8 }
         .map {
-            mapOf("id" to it[0], "name" to it[3], "label" to it[4], "fromContacts" to (it.getOrNull(9) == "true"))
+            val oldNumber = if (it.size < 10) OLD_CONTACT_LABEL.find(it[4])?.value else null
+            mapOf(
+                "id" to it[0],
+                "name" to it[3],
+                "label" to (oldNumber ?: it[4]),
+                "fromContacts" to (oldNumber != null || it.getOrNull(9) == "true"),
+            )
         }
 
     private fun encodeCallers(callers: List<*>) = callers.joinToString("$RECORD_SEPARATOR") { caller ->

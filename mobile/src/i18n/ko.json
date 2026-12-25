@@ -86,7 +86,7 @@
   "systemNote": "벨소리와 진동은 폰 설정을 따라요. 폰 통화 기록에도 남아요. 이 전화가 울리는 동안 진짜 전화가 오면 부재중이 돼요.",
   "systemContactHint": "연락처에서 고른 사람이면 저장해둔 사진도 함께 떠요.",
   "callBackground": "통화 배경",
-  "callBackgroundNote": "폰에 설정해둔 통화 배경은 앱이 읽을 수 없어요. 여기서 같은 사진을 고르거나, 위에서 ‘{style}’을 써보세요.",
+  "callBackgroundNote": "폰에 설정해둔 통화 배경은 가져올 수 없어요. 여기서 같은 사진을 고르거나, 위에서 '{style}'을 써보세요.",
   "pickPhoto": "사진 고르기",
   "removePhoto": "기본 배경으로 되돌리기",
   "photoFailed": "이 사진은 열 수 없어요. 다른 사진을 골라주세요.",

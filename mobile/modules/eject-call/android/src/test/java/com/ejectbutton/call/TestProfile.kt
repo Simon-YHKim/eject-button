@@ -19,7 +19,6 @@ fun profileJson(
     style: String = "auto",
     contactNumber: String? = null,
     accountName: String = "Mobile",
-    photo: String? = null,
 ) = JSONObject(
     mapOf(
         "callerId" to "mom",
@@ -27,7 +26,6 @@ fun profileJson(
         "callerLabels" to labels,
         "contactNumber" to contactNumber,
         "style" to style,
-        "photo" to photo,
         "delaySeconds" to delaySeconds.toDouble(),
         "ringtone" to ringtone,
         "vibration" to vibration,

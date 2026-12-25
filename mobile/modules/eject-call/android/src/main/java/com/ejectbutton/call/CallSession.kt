@@ -92,7 +92,7 @@ class CallSession(
 
     private fun draw() {
         val style = CallStyles.resolve(call.profile.style, context)
-        ui = ui.copy(photo = CallPhoto.load(call.profile.photo)?.asImageBitmap())
+        ui = ui.copy(photo = CallPhoto.load(controller.settings.callPhoto)?.asImageBitmap())
         val actions = CallActions(
             accept = controller::answer,
             decline = { controller.end(EndReason.DECLINED) },

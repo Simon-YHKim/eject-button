@@ -3,8 +3,10 @@ package com.ejectbutton.call
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -87,8 +89,8 @@ class SettingsStoreTest {
                     mapOf(
                         "id" to "custom_1719821001234",
                         "name" to "김 대리",
-                        "label" to "폰 010-4821-7730",
-                        "fromContacts" to false,
+                        "label" to "010-4821-7730",
+                        "fromContacts" to true,
                     ),
                     mapOf(
                         "id" to "custom_1719821009999",
@@ -160,6 +162,15 @@ class SettingsStoreTest {
             putString("setting_side_button_custom", "UP")
         }
         assertEquals(emptyList<String>(), pattern())
+    }
+
+    @Test
+    fun `a photo whose file is gone is no photo`() {
+        val file = File.createTempFile("photo", ".jpg")
+        save { putString("call_photo", file.path) }
+        assertEquals(file.path, settings.read()["callPhoto"])
+        file.delete()
+        assertNull(settings.read()["callPhoto"])
     }
 
     @Test

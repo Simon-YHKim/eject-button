@@ -18,6 +18,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -54,6 +55,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -197,9 +199,9 @@ class OneUiStyle(val version: OneUi) : CallStyle {
                 Status(
                     rememberCallTime(ui.answeredAtElapsed ?: 0),
                     icon = if (state.onHold) CallIcons.Pause else CallIcons.Call,
-                    onMore = if (hasCard) ({ state.menuOpen = !state.menuOpen }) else null,
-                    strings = s,
-                )
+                ) {
+                    if (hasCard) MoreButton(s, state)
+                }
                 if (hasCard) CallMenu(state, s, MenuColor, Color.White, atTop = true)
                 if (state.keypadOpen && state.digits.isNotEmpty()) {
                     CallerName(state.digits, Color.White, 34.sp, FontWeight.Normal)
@@ -213,9 +215,10 @@ class OneUiStyle(val version: OneUi) : CallStyle {
                 val rowGap = (height * 0.036f).coerceIn(10.dp, 36.dp)
                 val toggleSpeaker = { state.speaker = !state.speaker }
                 val toggleMute = { state.muted = !state.muted }
-                val closeKeypad = { state.keypadOpen = false }
                 if (state.keypadOpen) {
-                    val actionsBelow = version == OneUi.TILES_HIGH
+                    // In a low window the typed digits need the space.
+                    val isHigh = height > 660.dp
+                    val actionsBelow = version == OneUi.TILES_HIGH && isHigh
                     Column(
                         Modifier
                             .padding(horizontal = side)
@@ -223,11 +226,17 @@ class OneUiStyle(val version: OneUi) : CallStyle {
                             .background(CardColor, RoundedCornerShape(28.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        CallKeypad(state, Color.White, Color.Transparent, Modifier.weight(1f, fill = false), keyHeight = 68.dp)
+                        CallKeypad(
+                            state,
+                            Color.White,
+                            Color.Transparent,
+                            Modifier.weight(1f, fill = false),
+                            keyHeight = if (isHigh) 68.dp else 56.dp,
+                        )
                         if (!actionsBelow) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                                 KeypadAction(CallIcons.Speaker, s.speaker, state.speaker, toggleSpeaker)
-                                KeypadAction(CallIcons.Hide, s.keypad, true, closeKeypad)
+                                KeypadAction(CallIcons.Hide, s.keypad, true, state::toggleKeypad)
                                 KeypadAction(CallIcons.MicOff, s.mute, state.muted, toggleMute)
                             }
                         }
@@ -235,7 +244,7 @@ class OneUiStyle(val version: OneUi) : CallStyle {
                     if (actionsBelow) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = side).padding(bottom = rowGap)) {
                             Tile(CallIcons.Speaker, s.speaker, state.speaker, caption = null, onClick = toggleSpeaker)
-                            Tile(CallIcons.Hide, s.keypad, true, caption = null, onClick = closeKeypad)
+                            Tile(CallIcons.Hide, s.keypad, true, caption = null, onClick = state::toggleKeypad)
                             Tile(CallIcons.MicOff, s.mute, state.muted, caption = null, onClick = toggleMute)
                         }
                     }
@@ -243,7 +252,7 @@ class OneUiStyle(val version: OneUi) : CallStyle {
                     val toggleAssist = { state.assist = !state.assist }
                     if (!hasCard) {
                         AssistCircle(s, state.assist, Modifier.optional(5).padding(horizontal = side), toggleAssist)
-                    } else if (height > 640.dp) {
+                    } else if (height > 640.dp * LocalDensity.current.fontScale) {
                         // Has no height of its own, because the card starts right below it.
                         val above = Modifier.height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true)
                         AssistPill(s, above.padding(bottom = 16.dp), state.assist, toggleAssist)
@@ -273,7 +282,7 @@ class OneUiStyle(val version: OneUi) : CallStyle {
                         if (hasCard) {
                             Tile(CallIcons.MicOff, s.mute, state.muted, filled = false, onClick = toggleMute)
                         }
-                        Tile(CallIcons.Keypad, s.keypad, false, filled = !hasCard) { state.keypadOpen = true }
+                        Tile(CallIcons.Keypad, s.keypad, false, filled = !hasCard) { state.toggleKeypad() }
                         if (!hasCard) {
                             Tile(CallIcons.More, s.more, state.menuOpen) { state.menuOpen = !state.menuOpen }
                         }
@@ -307,12 +316,7 @@ private val MenuColor = Color(0xFF34303F)
 private const val SideMargin = 0.075f
 
 @Composable
-private fun CallArea.Status(
-    text: String,
-    icon: ImageVector? = null,
-    strings: CallStrings? = null,
-    onMore: (() -> Unit)? = null,
-) {
+private fun CallArea.Status(text: String, icon: ImageVector? = null, button: @Composable BoxScope.() -> Unit = {}) {
     Box(
         Modifier
             .optional(1)
@@ -325,18 +329,20 @@ private fun CallArea.Status(
             if (icon != null) Icon(icon, contentDescription = null, Modifier.size(18.dp), tint = Color.White)
             CallText(text, Color.White.copy(alpha = 0.85f), 16.sp)
         }
-        if (strings != null && onMore != null) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = width * 0.13f - 24.dp)
-                    .callButton(strings.more, CircleShape, onClick = onMore)
-                    .size(48.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(CallIcons.More, contentDescription = null, Modifier.size(24.dp).rotate(90f), tint = Color.White)
-            }
-        }
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = width * 0.13f - 24.dp), content = button)
+    }
+}
+
+/** Three dots at the end of the status line. */
+@Composable
+private fun MoreButton(strings: CallStrings, state: InCallState) {
+    Box(
+        Modifier
+            .callButton(strings.more, CircleShape, state.menuOpen) { state.menuOpen = !state.menuOpen }
+            .size(48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(CallIcons.More, contentDescription = null, Modifier.size(24.dp).rotate(90f), tint = Color.White)
     }
 }
 
@@ -350,7 +356,7 @@ private fun CallArea.Name(ui: CallUi, version: OneUi, modifier: Modifier = Modif
 private fun Number(ui: CallUi) {
     CallText(
         ui.callerLabel,
-        Color.White.copy(alpha = 0.75f),
+        Color.White.copy(alpha = 0.85f),
         15.sp,
         Modifier.optional(2).padding(top = 8.dp, start = 24.dp, end = 24.dp),
     )
