@@ -26,7 +26,7 @@ class SettingsStoreTest {
     fun `a new install has the defaults`() {
         assertEquals(
             mapOf(
-                "theme" to "light",
+                "theme" to "system",
                 "language" to null,
                 "ringtone" to true,
                 "vibration" to true,
@@ -181,7 +181,7 @@ class SettingsStoreTest {
             putString("deleted_preset_ids", "")
         }
         val read = settings.read()
-        assertEquals("light", read["theme"])
+        assertEquals("system", read["theme"])
         assertEquals(emptyList<Any>(), read["customCallers"])
         assertEquals(emptyList<String>(), read["hiddenPresetIds"])
     }

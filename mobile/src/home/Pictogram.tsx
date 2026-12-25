@@ -16,7 +16,7 @@ import { useColors } from '../ui/theme';
 
 const { width, height, hingeX, doorFrame, doorLeaf, head, body, signalInner, signalOuter } =
   PICTOGRAM;
-/** Far enough to the right that no part of the runner is left in the door. */
+/** Far enough to the side that no part of the runner is left in the door. */
 const OUTSIDE = 64;
 
 type Props = {
@@ -25,7 +25,7 @@ type Props = {
   pressed: SharedValue<number>;
   /** The runner stays inside the door until the phone rings. */
   waiting: boolean;
-  /** The runner comes through the door once. */
+  /** Once the splash screen is gone, the runner leaves through the door and comes in again. */
   entrance?: boolean;
 };
 
@@ -36,25 +36,25 @@ type Props = {
 export function Pictogram({ height: size, pressed, waiting, entrance = false }: Props) {
   const colors = useColors();
   const unit = size / height;
-  const outside = useSharedValue(entrance ? 1 : 0);
+  const run = useSharedValue(0);
 
   useEffect(() => {
     if (!entrance) return;
-    outside.set(
+    run.set(
       withDelay(
-        duration.cover,
-        withTiming(0, { duration: duration.intro, easing: ease }),
+        duration.release + duration.cover,
+        withTiming(1, { duration: duration.intro, easing: ease }),
         ReduceMotion.System,
       ),
     );
-  }, [entrance, outside]);
+  }, [entrance, run]);
 
   const leaf = useAnimatedStyle(() => ({
-    transform: [{ scaleX: 1 + 0.14 * pressed.get() - 0.5 * outside.get() }],
+    transform: [{ scaleX: 1 + 0.14 * pressed.get() }],
   }));
   const runner = useAnimatedStyle(() => ({
     transform: [
-      { translateX: unit * OUTSIDE * outside.get() },
+      { translateX: 2 * unit * OUTSIDE * (run.get() < 0.5 ? -run.get() : 1 - run.get()) },
       {
         translateX: withTiming(waiting ? unit * 9 : 0, { duration: duration.cover, easing: ease }),
       },

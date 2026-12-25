@@ -1,6 +1,5 @@
 import { NavigationBar } from 'expo-navigation-bar';
 import { Stack, useRouter } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useRef } from 'react';
@@ -12,14 +11,13 @@ import { useAppServices } from '../services/start';
 import { useCallState } from '../state/call';
 import { useCallProfile } from '../state/profile';
 import { getSettings, useSettings } from '../state/settings';
+import { leaveSplash, returnToSplash } from '../ui/splash';
 import { useColors, useIsDark } from '../ui/theme';
 
 /** Set to false to never show a full-screen ad after a call. */
 const SHOW_AD_AFTER_CALL = true;
 /** On Android the call covers the app, which comes back a moment after the call ended. */
 const TIME_TO_COME_BACK = 3000;
-
-void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const colors = useColors();
@@ -33,15 +31,14 @@ export default function RootLayout() {
   useInCallScreen();
   useReviewRequest();
 
+  useEffect(() => returnToSplash, []);
+
   // The keyboard, system dialogs and the space behind the app follow the chosen theme too.
   useEffect(() => Appearance.setColorScheme(theme === 'system' ? 'auto' : theme), [theme]);
   useEffect(() => void SystemUI.setBackgroundColorAsync(colors.bg), [colors.bg]);
 
   return (
-    <View
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      onLayout={() => void SplashScreen.hideAsync()}
-    >
+    <View style={{ flex: 1, backgroundColor: colors.bg }} onLayout={leaveSplash}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <NavigationBar style={isDark ? 'light' : 'dark'} />
       <Stack
