@@ -1,0 +1,327 @@
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { AppState } from 'react-native';
+
+import {
+  EjectCall,
+  type CallState,
+  type EjectCallEvents,
+  type VolumeStep,
+} from '../../../modules/eject-call';
+import Home from '../../app/index';
+import Intro from '../../app/intro';
+import { shareApp } from '../../services/growth';
+import { getSettings, updateSettings } from '../../state/settings';
+import { pickContact } from '../pickContact';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('../../services/ads', () => ({ Banner: () => null }));
+jest.mock('../../services/growth', () => ({ shareApp: jest.fn(async () => false) }));
+jest.mock('../pickContact', () => ({ pickContact: jest.fn(async () => null) }));
+
+const IDLE: CallState = { phase: 'idle', trigger: null, firesAt: null, answeredAt: null };
+const native = jest.mocked(EjectCall);
+const user = userEvent.setup();
+
+let listeners: { [Name in keyof EjectCallEvents]?: Set<(event: never) => void> };
+const emit = (name: keyof EjectCallEvents, event: unknown) =>
+  act(() => listeners[name]?.forEach((listener) => listener(event as never)));
+
+/** What native code does: changes its state, then tells everyone. */
+function change(state: Partial<CallState>) {
+  native.getState.mockReturnValue({ ...IDLE, ...state });
+  return emit('onStateChange', { ...IDLE, ...state });
+}
+
+const button = () => screen.getByRole('button', { name: 'Call me now' });
+const chip = (name: string) => screen.getByRole('radio', { name });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  listeners = {};
+  native.addListener.mockImplementation((name, listener) => {
+    const all = (listeners[name] ??= new Set());
+    all.add(listener as (event: never) => void);
+    return { remove: () => all.delete(listener as (event: never) => void) };
+  });
+  native.getState.mockReturnValue(IDLE);
+  native.startCall.mockResolvedValue('ok');
+  native.getPermission.mockReturnValue('granted');
+  updateSettings({
+    introSeen: true,
+    language: 'en',
+    delaySeconds: 0,
+    customDelaySeconds: 30,
+    selectedCallerId: null,
+    customCallers: [],
+    hiddenPresetIds: [],
+    volumePattern: [],
+    hasShared: false,
+    isPremium: false,
+  });
+});
+
+describe('choices', () => {
+  test('change the settings and the sentence', async () => {
+    await render(<Home />);
+    expect(screen.getByLabelText('Mom calls you right now')).toBeOnTheScreen();
+    expect(chip('Mom')).toBeChecked();
+
+    await user.press(chip('Dad'));
+    await user.press(chip('10 sec'));
+    expect(getSettings()).toMatchObject({ selectedCallerId: 'dad', delaySeconds: 10 });
+    expect(chip('Dad')).toBeChecked();
+    expect(chip('Mom')).not.toBeChecked();
+    expect(screen.getByLabelText('Dad calls you in 10 sec')).toBeOnTheScreen();
+  });
+
+  test('a custom delay must be within the limits and is shown on its chip', async () => {
+    await render(<Home />);
+    await user.press(chip('Custom'));
+    const field = screen.getByLabelText('Seconds');
+    expect(field).toHaveDisplayValue('30');
+
+    await fireEvent.changeText(field, '0');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await fireEvent.changeText(field, '4x5');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    expect(getSettings()).toMatchObject({ delaySeconds: 45, customDelaySeconds: 45 });
+    expect(chip('45 sec')).toBeChecked();
+  });
+
+  test('without alarms nothing longer than a real-looking call allows is offered', async () => {
+    native.getPermission.mockReturnValue('unavailable');
+    const capabilities = { ...EjectCall.getCapabilities(), maxCallDelaySeconds: 25 };
+    native.getCapabilities.mockReturnValue(capabilities);
+    await render(<Home />);
+    expect(screen.queryByRole('radio', { name: '1 min' })).not.toBeOnTheScreen();
+    await user.press(chip('Custom'));
+    expect(screen.getByText('1 to 25 seconds')).toBeOnTheScreen();
+    native.getCapabilities.mockReturnValue({ ...capabilities, maxCallDelaySeconds: 9999 });
+  });
+
+  test('a caller is removed by long press or by a screen reader action, with undo', async () => {
+    await render(<Home />);
+    await user.longPress(chip('Dad'));
+    expect(screen.queryByRole('radio', { name: 'Dad' })).not.toBeOnTheScreen();
+    expect(screen.getByText('Dad removed')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(chip('Dad')).toBeOnTheScreen();
+
+    await fireEvent(chip('Mom'), 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+    expect(screen.queryByRole('radio', { name: 'Mom' })).not.toBeOnTheScreen();
+    // The last one stays.
+    expect(chip('Dad')).toBeChecked();
+    await user.longPress(chip('Dad'));
+    expect(chip('Dad')).toBeOnTheScreen();
+  });
+});
+
+describe('adding a caller', () => {
+  const openSheet = () => user.press(screen.getByRole('button', { name: 'Add' }));
+  const save = async () => user.press(screen.getAllByRole('button', { name: 'Add' }).at(-1)!);
+
+  test('needs a name', async () => {
+    await render(<Home />);
+    await openSheet();
+    await save();
+    expect(screen.getByText('Enter a name')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('Name'), ' Sam ');
+    await save();
+    expect(getSettings().customCallers).toMatchObject([{ name: 'Sam', label: '' }]);
+    expect(chip('Sam')).toBeChecked();
+  });
+
+  test('can start from a contact', async () => {
+    jest.mocked(pickContact).mockResolvedValueOnce({ name: 'Boss', number: '4155550123' });
+    await render(<Home />);
+    await openSheet();
+    await user.press(screen.getByRole('button', { name: 'Choose from contacts' }));
+    await save();
+    expect(getSettings().customCallers).toMatchObject([
+      { name: 'Boss', label: '(415) 555-0123', fromContacts: true },
+    ]);
+  });
+
+  test('beyond the free limit offers premium and sharing', async () => {
+    updateSettings({ customCallers: [{ id: 'sam', name: 'Sam', label: '', fromContacts: false }] });
+    await render(<Home />);
+    await openSheet();
+    expect(screen.queryByLabelText('Name')).not.toBeOnTheScreen();
+
+    jest.mocked(shareApp).mockImplementationOnce(async () => {
+      updateSettings({ hasShared: true });
+      return true;
+    });
+    await user.press(screen.getByRole('button', { name: 'Share the app to unlock' }));
+    expect(screen.getByLabelText('Name')).toBeOnTheScreen();
+
+    await act(() => updateSettings({ hasShared: false }));
+    await user.press(screen.getByRole('button', { name: 'Premium' }));
+    expect(router.push).toHaveBeenCalledWith('/premium');
+  });
+});
+
+describe('the red button', () => {
+  test('starts the call', async () => {
+    await render(<Home />);
+    await user.press(button());
+    expect(native.startCall).toHaveBeenCalledTimes(1);
+  });
+
+  test('never becomes cancel: a separate control replaces the choices', async () => {
+    updateSettings({ delaySeconds: 10 });
+    await render(<Home />);
+    await change({ phase: 'countdown', trigger: 'button', firesAt: Date.now() + 10_000 });
+    expect(screen.queryByRole('radio')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Without opening the app')).not.toBeOnTheScreen();
+
+    expect(button()).toBeDisabled();
+    await user.press(button());
+    expect(native.startCall).not.toHaveBeenCalled();
+    expect(native.cancel).not.toHaveBeenCalled();
+
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(native.cancel).toHaveBeenCalledTimes(1);
+    await change(IDLE);
+    expect(chip('10 sec')).toBeChecked();
+  });
+
+  test('says why nothing happened when the start fails', async () => {
+    native.startCall.mockResolvedValueOnce('unsupported');
+    await render(<Home />);
+    await user.press(button());
+    expect(screen.getByText('The call could not start. Please try again.')).toBeOnTheScreen();
+  });
+
+  test('shows the seconds that are left', async () => {
+    jest.useFakeTimers();
+    updateSettings({ delaySeconds: 10 });
+    await render(<Home />);
+    await change({ phase: 'countdown', trigger: 'button', firesAt: Date.now() + 10_000 });
+    expect(screen.getByText('10', { includeHiddenElements: true })).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTime(3000));
+    expect(screen.getByText('7', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(
+      screen.getByText('Mom calls you in 7 sec', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    // A screen reader is not interrupted every second.
+    expect(screen.getByLabelText('Mom calls you in 10 sec')).toBeOnTheScreen();
+    jest.useRealTimers();
+  });
+});
+
+describe('a missing overlay permission', () => {
+  const GUIDE = 'One switch, then you are set';
+
+  test('opens the guide and the call starts when the user comes back with it', async () => {
+    native.getPermission.mockReturnValue('denied');
+    // The user is in the system settings and this only ends later.
+    native.requestPermission.mockReturnValueOnce(new Promise(() => {}));
+    await render(<Home />);
+    await user.press(button());
+    expect(screen.getByText(GUIDE)).toBeOnTheScreen();
+    expect(native.startCall).not.toHaveBeenCalled();
+
+    await user.press(screen.getByRole('button', { name: 'Open settings' }));
+    expect(native.requestPermission).toHaveBeenCalledWith('overlay');
+    const comeBack = () =>
+      act(() => jest.mocked(AppState.addEventListener).mock.lastCall?.[1]('active'));
+
+    await comeBack();
+    expect(native.startCall).not.toHaveBeenCalled();
+
+    native.getPermission.mockReturnValue('granted');
+    await comeBack();
+    expect(native.startCall).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(GUIDE)).not.toBeOnTheScreen();
+  });
+
+  test('is not asked again after "not now"', async () => {
+    native.getPermission.mockReturnValue('denied');
+    await render(<Home />);
+    await user.press(button());
+    await user.press(screen.getByRole('button', { name: 'Not now' }));
+    expect(screen.queryByText(GUIDE)).not.toBeOnTheScreen();
+    expect(native.startCall).not.toHaveBeenCalled();
+  });
+
+  test('other permissions never block', async () => {
+    native.getPermission.mockImplementation((name) => (name === 'overlay' ? 'granted' : 'denied'));
+    await render(<Home />);
+    await user.press(button());
+    expect(native.startCall).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('without opening the app', () => {
+  const open = () => user.press(screen.getByRole('button', { name: /^Without opening the app/ }));
+  const turnOn = (index: number) =>
+    user.press(screen.getAllByRole('button', { name: 'Turn on' })[index]);
+
+  test('shake arms the phone and can be turned off', async () => {
+    await render(<Home />);
+    await open();
+    await turnOn(0);
+    expect(native.arm).toHaveBeenCalledWith('shake');
+    await change({ phase: 'armed', trigger: 'shake' });
+    expect(screen.getByLabelText('Shake the phone and Mom calls')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Turn off' }));
+    expect(native.cancel).toHaveBeenCalled();
+  });
+
+  test('volume buttons need a pattern of at least two presses first', async () => {
+    const press = (step: VolumeStep) => emit('onVolumeStep', { step });
+    await render(<Home />);
+    await open();
+    await turnOn(1);
+    expect(native.arm).not.toHaveBeenCalled();
+    expect(native.setVolumeRecording).toHaveBeenLastCalledWith(true);
+
+    await press('UP');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await press('DOWN');
+    expect(screen.getByText('Up · Down')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    expect(native.setVolumeRecording).toHaveBeenLastCalledWith(false);
+    expect(getSettings().volumePattern).toEqual(['UP', 'DOWN']);
+
+    await turnOn(1);
+    expect(native.arm).toHaveBeenCalledWith('volume');
+  });
+
+  test('iOS explains shortcuts instead', async () => {
+    const capabilities = EjectCall.getCapabilities();
+    native.getCapabilities.mockReturnValue({ ...capabilities, backgroundTriggers: [] });
+    await render(<Home />);
+    await open();
+    expect(screen.getByRole('button', { name: 'Open Shortcuts' })).toBeOnTheScreen();
+    expect(screen.queryByText('Shake')).not.toBeOnTheScreen();
+    native.getCapabilities.mockReturnValue(capabilities);
+  });
+});
+
+describe('the intro', () => {
+  beforeEach(() => updateSettings({ introSeen: false }));
+
+  test('can be skipped', async () => {
+    await render(<Intro />);
+    await user.press(screen.getByRole('button', { name: 'Look around first' }));
+    expect(getSettings().introSeen).toBe(true);
+  });
+
+  test('ends after the demo call', async () => {
+    await render(<Intro />);
+    await user.press(button());
+    expect(native.startCall).toHaveBeenCalledTimes(1);
+    await change({ phase: 'ringing', trigger: 'button' });
+    expect(getSettings().introSeen).toBe(false);
+    await change(IDLE);
+    expect(getSettings().introSeen).toBe(true);
+  });
+});

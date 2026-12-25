@@ -3,7 +3,6 @@
   "version": "2.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@microsoft/react-native-clarity": "^4.9.2",
     "expo": "~58.1.5",
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
@@ -61,6 +60,10 @@
     "preset": "jest-expo",
     "setupFiles": [
       "./jest.setup.ts"
-    ]
+    ],
+    "resolver": "react-native-reanimated/jest/resolver.js",
+    "moduleNameMapper": {
+      "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
+    }
   }
 }

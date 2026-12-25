@@ -42,6 +42,8 @@ declare class EjectCallModule extends NativeModule<EjectCallEvents> {
   getDisguise(): Disguise;
   setDisguise(disguise: Disguise): Promise<void>;
 
+  /** Off until the user has agreed. Also stops what native code collects by itself. */
+  setAnalyticsEnabled(enabled: boolean): void;
   /** Never pass names or phone numbers. */
   logEvent(name: string, params: Record<string, string | number | boolean>): void;
 }

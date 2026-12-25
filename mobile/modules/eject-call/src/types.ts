@@ -16,10 +16,13 @@ export type EndReason = 'declined' | 'hungUp' | 'missed' | 'realCall' | 'cancell
 
 export type VolumeStep = 'UP' | 'DOWN';
 
-/** Android call screens. `auto` picks the one that matches the phone's maker. */
-export type AndroidCallStyle = 'oneui' | 'pixel' | 'hyperos' | 'coloros';
-/** iOS always shows the real system call screen, so it has a single style. */
-export type CallStyle = 'auto' | AndroidCallStyle | 'system';
+/**
+ * `system` = the phone's own call screen: CallKit on iOS, the phone app on
+ * Android. It is the only style on iOS. On Android it needs the
+ * `callingAccount` permission; without it native code falls back to `auto`.
+ * `oneui` and `pixel` are drawn by us; `auto` picks one of them for this phone.
+ */
+export type CallStyle = 'auto' | 'system' | 'oneui' | 'pixel';
 
 export type CallState = {
   phase: Phase;
@@ -64,6 +67,8 @@ export type CallProfile = {
   callerName: string;
   /** Second line, e.g. a phone number. One entry is picked at random per call. */
   callerLabels: string[];
+  /** Number of a caller from the phone's contacts, so that the phone app can find the name. */
+  contactNumber: string | null;
   style: CallStyle;
   delaySeconds: number;
   ringtone: boolean;
@@ -85,10 +90,12 @@ export type StartResult =
   | 'unsupported';
 
 /**
- * Only `overlay` can block a call. The others make it more reliable and must
- * be offered, never required.
+ * Only `overlay` can block a call, and only one that we draw ourselves. The
+ * others make calls more reliable and must be offered, never required.
+ * `callingAccount` is the switch that lets the phone app show our calls.
  */
-export type Permission = 'overlay' | 'notifications' | 'battery' | 'phoneState' | 'alarm';
+export type Permission =
+  'overlay' | 'callingAccount' | 'notifications' | 'battery' | 'phoneState' | 'alarm';
 /** `unavailable` = this platform or OS version has no such permission. */
 export type PermissionStatus = 'granted' | 'denied' | 'unavailable';
 
@@ -109,6 +116,8 @@ export type CustomCaller = {
   name: string;
   /** Phone number or relation. Empty = the localized word for "Mobile". */
   label: string;
+  /** `label` is the number of someone in the phone's contacts. */
+  fromContacts: boolean;
 };
 
 export type HistoryEntry = {

@@ -1,9 +1,13 @@
 import { requireNativeView } from 'expo';
-import type { ViewProps } from 'react-native';
+import { StyleSheet, type ViewProps } from 'react-native';
 
-import type { CallPreviewProps } from './types';
+import type { CallPreviewProps, CallStyle } from './types';
 
-/** The same native call screen a real call shows, for the style picker. Not interactive. */
-const CallPreview = requireNativeView<CallPreviewProps & ViewProps>('EjectCall');
+type NativeProps = Omit<CallPreviewProps, 'style'> & { callStyle: CallStyle } & ViewProps;
 
-export default CallPreview;
+const NativePreview = requireNativeView<NativeProps>('EjectCall');
+
+/** The same native call screen a real call shows, for the style picker. Fills its parent. */
+export default function CallPreview({ style, ...rest }: CallPreviewProps) {
+  return <NativePreview {...rest} callStyle={style} style={StyleSheet.absoluteFill} />;
+}

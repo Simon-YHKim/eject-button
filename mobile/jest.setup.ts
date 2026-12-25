@@ -29,7 +29,7 @@ jest.mock('./modules/eject-call', () => {
       addListener: jest.fn(() => ({ remove: jest.fn() })),
       getState: jest.fn(() => idle),
       getCapabilities: jest.fn(() => ({
-        callStyles: ['auto', 'oneui', 'pixel', 'hyperos', 'coloros'],
+        callStyles: ['auto', 'system', 'oneui', 'pixel'],
         autoStyle: 'pixel',
         backgroundTriggers: ['shake', 'volume'],
         disguises: ['none', 'calculator', 'memo', 'weather', 'clock'],
@@ -50,6 +50,7 @@ jest.mock('./modules/eject-call', () => {
       clearHistory: jest.fn(),
       getDisguise: jest.fn(() => 'none'),
       setDisguise: jest.fn(async () => undefined),
+      setAnalyticsEnabled: jest.fn(),
       logEvent: jest.fn(),
     },
   };
