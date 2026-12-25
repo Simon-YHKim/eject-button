@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- No monochrome layer: themed icons turned this one almost white. -->
+    <background android:drawable="@drawable/eject_launcher_background" />
+    <foreground android:drawable="@mipmap/eject_launcher_foreground" />
+</adaptive-icon>

@@ -1,1 +1,133 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The call screen over other apps. The only permission that a call cannot do without. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- For the media session that receives the volume keys while the screen is off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
+    <!-- Opens the call on a locked phone that refuses the activity. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+    <!-- A delayed call rings on time while the phone sleeps. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Ends the fake call when a real one comes in, and tells whether our calling account is on. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+
+    <application>
+        <!-- Nothing is collected until the user agrees and JavaScript turns it on. -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+
+        <service
+            android:name="com.ejectbutton.call.CallService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse|mediaPlayback">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="fake_call_simulation, shake_gesture_pattern_detection, hardware_button_pattern_detection" />
+        </service>
+
+        <!-- Only the system can bind to it. It passes our call to the phone app. -->
+        <service
+            android:name="com.ejectbutton.call.PhoneAppService"
+            android:exported="true"
+            android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.ConnectionService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="com.ejectbutton.call.CallAlarm$Receiver"
+            android:exported="false" />
+
+        <!-- Its own task, so that the app itself does not come to the front with a call. -->
+        <activity
+            android:name="com.ejectbutton.call.CallActivity"
+            android:configChanges="colorMode|density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/EjectCall.Transparent" />
+
+        <!--
+          The launcher icons. The names are those of the old app: Android remembers for each name
+          whether it is on, so a disguise survives the update.
+        -->
+        <activity-alias
+            android:name="com.ejectbutton.MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/eject_launcher"
+            android:label="@string/eject_label_app"
+            android:roundIcon="@mipmap/eject_launcher"
+            android:targetActivity="${applicationId}.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="com.ejectbutton.launcher.Calculator"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eject_calculator"
+            android:label="@string/eject_label_calculator"
+            android:roundIcon="@mipmap/eject_calculator"
+            android:targetActivity="${applicationId}.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="com.ejectbutton.launcher.Memo"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eject_memo"
+            android:label="@string/eject_label_memo"
+            android:roundIcon="@mipmap/eject_memo"
+            android:targetActivity="${applicationId}.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="com.ejectbutton.launcher.Weather"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eject_weather"
+            android:label="@string/eject_label_weather"
+            android:roundIcon="@mipmap/eject_weather"
+            android:targetActivity="${applicationId}.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="com.ejectbutton.launcher.Clock"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eject_clock"
+            android:label="@string/eject_label_clock"
+            android:roundIcon="@mipmap/eject_clock"
+            android:targetActivity="${applicationId}.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

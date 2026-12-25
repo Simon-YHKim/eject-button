@@ -1,0 +1,263 @@
+package com.ejectbutton.call
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
+
+private const val RING_MILLIS = 45_000L
+/** After a call the hand is often still moving, or a key is pressed once more. */
+private const val COOLDOWN_MILLIS = 1_500L
+/** Up to this delay the phone stays awake, because alarms can be late by some seconds. */
+private const val SHORT_DELAY_MILLIS = 120_000L
+private const val LOCK_MARGIN_MILLIS = 10_000L
+
+/**
+ * The only owner of the call state. [CallService] turns the state into windows, sound and sensors,
+ * and JavaScript only shows it, so neither can change a call by being created or destroyed.
+ *
+ * Everything that changes the state runs on the main thread.
+ */
+class CallController(
+    private val context: Context,
+    private val log: (event: String, params: Map<String, Any>) -> Unit,
+) {
+    val history = CallHistory(context)
+    val settings = SettingsStore(context)
+    val volumeKeys = VolumeKeys(this)
+    val phoneApp = PhoneApp(context)
+
+    private val prefs = context.getSharedPreferences("eject_call", Context.MODE_PRIVATE)
+    private val alarm = CallAlarm(context)
+    private val handler = Handler(Looper.getMainLooper())
+    private val wakeLock = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "EjectCall:ring")
+        .apply { setReferenceCounted(false) }
+
+    /** Alarms set before this belong to a process that was killed. */
+    private val createdAt = SystemClock.elapsedRealtime()
+    private var triggersFrom = 0L
+    private var isShown = false
+
+    /** Stays set during a call and after a restart of the process, until the user turns it off. */
+    private var armed: Trigger?
+        get() = Trigger.of(prefs.getString("armed", null))
+        set(value) = prefs.edit { putString("armed", value?.id) }
+
+    private val _state = MutableStateFlow(resting())
+    val state = _state.asStateFlow()
+
+    val profile: CallProfile?
+        get() = prefs.getString("profile", null)?.let { callProfile(JSONObject(it)) }
+
+    fun setProfile(json: JSONObject) {
+        // A broken profile fails here, where JavaScript sees it, and not when the call is due.
+        val accountName = callProfile(json).accountName
+        val isRenamed = accountName != profile?.accountName
+        prefs.edit { putString("profile", json.toString()) }
+        if (isRenamed && phoneApp.isSwitchedOn) phoneApp.register(accountName)
+    }
+
+    fun start(trigger: Trigger): StartResult {
+        val profile = profile
+        return when {
+            _state.value.call != null || isRealCall() -> StartResult.BUSY
+            profile == null -> StartResult.UNSUPPORTED
+            !canShow(profile) -> StartResult.NEEDS_OVERLAY
+            else -> {
+                val call = Call(profile, profile.callerLabels.randomOrNull().orEmpty(), trigger)
+                logStart(call)
+                if (profile.delaySeconds > 0) countDown(call) else ring(call)
+                StartResult.OK
+            }
+        }
+    }
+
+    fun arm(trigger: Trigger): StartResult {
+        val profile = profile
+        return when {
+            _state.value.call != null -> StartResult.BUSY
+            profile == null || trigger !in triggers() -> StartResult.UNSUPPORTED
+            !canShow(profile) -> StartResult.NEEDS_OVERLAY
+            trigger == Trigger.VOLUME && profile.volumePattern.isEmpty() -> StartResult.NEEDS_PATTERN
+            else -> {
+                armed = trigger
+                publish(resting())
+                StartResult.OK
+            }
+        }
+    }
+
+    /** The triggers that can be armed on this phone. */
+    fun triggers(): List<Trigger> {
+        val sensors = context.getSystemService(SensorManager::class.java)
+        val canShake = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
+        return if (canShake) listOf(Trigger.SHAKE, Trigger.VOLUME) else listOf(Trigger.VOLUME)
+    }
+
+    /** The armed trigger noticed a shake or the volume pattern. */
+    fun onTriggered() {
+        val trigger = armed ?: return
+        if (_state.value.phase != Phase.ARMED || SystemClock.elapsedRealtime() < triggersFrom) return
+        if (start(trigger) == StartResult.NEEDS_OVERLAY) showOverlayMissing()
+    }
+
+    fun onAlarm(trigger: Trigger, setAt: Long) {
+        val state = _state.value
+        when {
+            state.phase == Phase.COUNTDOWN -> ring(state.call!!)
+            state.call == null && setAt < createdAt -> profile?.let {
+                ring(Call(it, it.callerLabels.randomOrNull().orEmpty(), trigger))
+            }
+        }
+    }
+
+    /** The call screen is on the display. */
+    fun onShown() {
+        val call = _state.value.call ?: return
+        isShown = true
+        val hasName = if (call.profile.callerName.isBlank()) "no" else "yes"
+        log("fake_call_started", eventParams(call) + ("caller_name_present" to hasName))
+    }
+
+    fun answer() {
+        val state = _state.value
+        if (state.phase != Phase.RINGING) return
+        handler.removeCallbacksAndMessages(null)
+        _state.value = state.copy(phase = Phase.IN_CALL, answeredAt = SystemClock.elapsedRealtime())
+    }
+
+    /** Every countdown and call ends here. An armed trigger waits for the next one. */
+    fun end(reason: EndReason) {
+        val state = _state.value
+        val call = state.call ?: return
+        handler.removeCallbacksAndMessages(null)
+        alarm.cancel()
+        wakeLock.release()
+
+        val millis = state.answeredAt?.let { SystemClock.elapsedRealtime() - it } ?: 0
+        val seconds = (millis / 1000).toInt()
+        history.add(call.profile.callerName, call.trigger, reason, System.currentTimeMillis() - millis, seconds)
+        if (isShown) settings.countCall()
+        if (isShown || reason == EndReason.FAILED) {
+            log("fake_call_ended", mapOf("mode" to mode(call), "duration_sec" to seconds, "reason" to reason.id))
+        }
+        isShown = false
+        triggersFrom = SystemClock.elapsedRealtime() + COOLDOWN_MILLIS
+        _state.value = resting()
+    }
+
+    /** Ends the countdown or call, or else turns the armed trigger off. */
+    fun cancel() {
+        if (_state.value.call != null) return end(EndReason.CANCELLED)
+        armed = null
+        _state.value = resting()
+    }
+
+    /** After a restart of the process or the phone a trigger is still armed, but nothing listens. */
+    fun resume() = publish(_state.value)
+
+    fun onOverlayFailed() {
+        showOverlayMissing()
+        end(EndReason.FAILED)
+    }
+
+    /** Without the service there is no call screen and no trigger, so the state must not claim them. */
+    fun onServiceFailed(error: RuntimeException) {
+        Log.e("EjectCall", "The call service could not start", error)
+        armed = null
+        end(EndReason.FAILED)
+        _state.value = resting()
+    }
+
+    private fun countDown(call: Call) {
+        val delay = call.profile.delaySeconds * 1000L
+        val firesAt = SystemClock.elapsedRealtime() + delay
+        val isExact = alarm.set(firesAt, call.trigger)
+        if (delay <= SHORT_DELAY_MILLIS || !isExact) wakeLock.acquire(delay + LOCK_MARGIN_MILLIS)
+        handler.postDelayed({ ring(call) }, delay)
+        publish(CallState(Phase.COUNTDOWN, call.trigger, firesAt = firesAt, call = call))
+    }
+
+    private fun ring(call: Call) {
+        handler.removeCallbacksAndMessages(null)
+        alarm.cancel()
+        wakeLock.acquire(RING_MILLIS + LOCK_MARGIN_MILLIS)
+        handler.postDelayed({ end(EndReason.MISSED) }, RING_MILLIS)
+        publish(CallState(Phase.RINGING, call.trigger, call = call))
+    }
+
+    /** The phone app does not need our permission to draw over other apps. */
+    private fun canShow(profile: CallProfile) =
+        Settings.canDrawOverlays(context) || profile.style == SYSTEM_STYLE && phoneApp.isSwitchedOn
+
+    private fun resting() = armed?.let { CallState(Phase.ARMED, it) } ?: CallState(Phase.IDLE)
+
+    private fun publish(state: CallState) {
+        _state.value = state
+        if (state.phase == Phase.IDLE) return
+        try {
+            ContextCompat.startForegroundService(context, Intent(context, CallService::class.java))
+        } catch (error: RuntimeException) {
+            onServiceFailed(error)
+        }
+    }
+
+    /** Calls of other apps are not checked: some keep the audio in call mode all the time. */
+    private fun isRealCall(): Boolean {
+        val mode = context.getSystemService(AudioManager::class.java).mode
+        return mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL
+    }
+
+    private fun showOverlayMissing() {
+        val text = profile?.strings?.overlayMissing ?: return
+        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+    }
+
+    private fun logStart(call: Call) {
+        val params = eventParams(call)
+        log("eject_fired", params + ("delay_sec" to call.profile.delaySeconds))
+        logOnce("first_eject_logged", "first_eject_fired", params)
+        logOnce("first_scenario_logged", "scenario_first_use", params - "mode")
+    }
+
+    /** The flags are those of the old app, so an update does not send the events again. */
+    private fun logOnce(flag: String, event: String, params: Map<String, Any>) {
+        val flags = context.legacyPrefs()
+        if (flags.getBoolean(flag, false)) return
+        flags.edit { putBoolean(flag, true) }
+        log(event, params)
+    }
+
+    private fun eventParams(call: Call) = mapOf("mode" to mode(call), "scenario_id" to call.profile.callerId)
+
+    private fun mode(call: Call) = when {
+        call.trigger != Trigger.BUTTON -> call.trigger.eventMode
+        call.profile.delaySeconds > 0 -> "button_delayed"
+        else -> "button_now"
+    }
+
+    companion object {
+        /** Lives as long as the process and holds only the application context. */
+        @SuppressLint("StaticFieldLeak")
+        internal var instance: CallController? = null
+
+        @Synchronized
+        fun get(context: Context): CallController = instance
+            ?: context.applicationContext.let { app -> CallController(app, Analytics(app)::log) }.also { instance = it }
+    }
+}

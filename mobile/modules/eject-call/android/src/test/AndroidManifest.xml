@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The launcher icons point to the activity of the app, which this module does not have. -->
+        <activity android:name="${applicationId}.MainActivity" android:exported="true" />
+    </application>
+</manifest>
