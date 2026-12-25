@@ -82,7 +82,7 @@ private val AssistBg    = Color(0xFF32283C).copy(alpha = 0.70f)
 @Composable
 fun InCallScreenV2(
     callerName: String,
-    callerLabel: String,                    // "폰 010-2484-1120" / "Mobile" / relation etc.
+    callerLabel: String,                    // "폰 010-1484-1120" / "Mobile" / relation etc.
     elapsedSeconds: Int,                    // call duration in seconds
     isRecording: Boolean = true,            // shows green mic badge + recording tile style
     statusSubtext: String? = null,          // e.g. "Transcribing…"; null hides it
