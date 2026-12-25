@@ -14,7 +14,36 @@
 
 ---
 
-## Latest — 26.12.25 22:27 / 갤럭시 실기기 시험, One UI 9 화면 새로 맞춤, 거절 메시지 차단
+## Latest — 26.12.26 00:20 / PR #27 머지, Apple 앱 ID 등록, 유료 앱 계약에서 멈춤
+
+새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
+Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.
+
+### 지금까지
+- [PR #27](https://github.com/Simon-YHKim/eject-button/pull/27) 머지(26.12.26 00:16). 마지막 커밋에서 CI 세 개(`check` · `android` · `ios`)가 모두 통과했다.
+- Apple 에 앱 ID `com.simonykim.ejectbutton` 을 등록했다. 켠 기능은 Time Sensitive Notifications 하나다.
+- App Store Connect 의 앱은 만들지 못했다. 유료 앱 계약의 새 버전에 동의해야 새 앱을 만들 수 있다고 나온다.
+
+### 다음 1개
+**Simon:** [App Store Connect 의 비즈니스](https://appstoreconnect.apple.com/business)에서 "유료 앱 계약" 줄의 "약관 보기 및 동의하기". 계정 소유자의 법적 동의라서 대신 누르지 않는다.
+그다음 Claude 가 앱 "비상탈출" 을 만든다(기본 언어 한국어, 중국 본토 제외).
+
+### 막힌 것
+- iOS: 위 계약. 구독을 팔려면 같은 화면의 은행 계좌와 세금 양식(대한민국 · 미국)도 필요하다.
+- 아이폰 실기기 시험: 아이폰이 있는지 아직 모른다. CallKit 수신 화면은 시뮬레이터에서 울리지 않는다.
+
+### Android 출시까지 남은 일 (`mobile/RELEASE.md` 1~3절)
+- `release-aab.yml` 을 새 앱용으로 고치고, 1092 에서 업그레이드해 시험한다.
+- 개인정보처리방침과 Play 데이터 보안 답변을 새 앱에 맞춘다.
+- 스토어 정책 위험을 정한다: "갤럭시/픽셀 스타일" 이름과 모양, `docs/play-policy-declarations.md` 98행의 "to impersonate as" 문구.
+
+### 참고
+- GitHub 의 macOS 서버가 모자라면 `ios` 검사가 15분 뒤 `cancelled` 로 끝난다. `gh run rerun <id> --failed` 로 다시 돌린다.
+- `app/` 이 바뀐 채 `main` 에 들어가면 `build-debug.yml` 이 예전 앱의 시험판을 공개한다. 원하지 않으면 머지 커밋에 `[skip ci]` 를 쓴다.
+
+---
+
+## 26.12.25 22:27 / 갤럭시 실기기 시험, One UI 9 화면 새로 맞춤, 거절 메시지 차단
 
 브랜치 `claude/expo-ios-migration`, [PR #27](https://github.com/Simon-YHKim/eject-button/pull/27). 새 앱은 `mobile/`, 기존 앱 `app/` 의 동작은 그대로다(주석과 테스트의 예시 번호만 바꿨다).
 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
