@@ -62,7 +62,7 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 
 - [x] Join the Apple Developer Program and accept its license agreement (2026-12-25).
 - [ ] Accept the agreement for paid apps in App Store Connect.
-- [x] Decide the name under the icon. iOS shows it on the call screen, so "Eject Button" or 비상탈출 would give the fake call away. It is 안심콜, in English SafeCall: `appNameIos` in `src/i18n`. Nobody has searched for trademarks.
+- [x] Decide the name under the icon. It is the same as on Android. iOS is expected to show it on the call screen, so look at it in the test on a real iPhone.
 - [ ] Register `com.simonykim.ejectbutton` with the Time Sensitive Notifications capability, and create the app in App Store Connect. Leave out mainland China, where Apple does not accept CallKit.
 - [ ] Create the subscription `eject_premium_monthly`.
 - [ ] AdMob: add an iOS app. Replace the test id `iosAppId` in `app.json`, set `EXPO_PUBLIC_ADMOB_BANNER_IOS` and `EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS`, create the consent and IDFA messages, and add [Google's `SKAdNetworkItems`](https://developers.google.com/admob/ios/privacy/strategies) as `skAdNetworkItems`.

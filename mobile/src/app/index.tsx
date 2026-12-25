@@ -1,14 +1,7 @@
 import { router } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import {
-  AppState,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { AppState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -96,7 +89,7 @@ export default function Home() {
     >
       <View style={styles.header}>
         <AppText variant="sentence" accessibilityRole="header" style={styles.fill}>
-          {t(Platform.OS === 'ios' ? 'appNameIos' : 'appName')}
+          {t('appName')}
         </AppText>
         <Press
           onPress={() => router.push('/settings')}

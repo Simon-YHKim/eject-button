@@ -16,14 +16,13 @@ module.exports = ({ config }) => ({
   ...config,
   locales: Object.fromEntries(
     Object.entries(LANGUAGES).map(([tag, file]) => {
-      const { appName, appNameIos, trackingReason } = require(`./src/i18n/${file}.json`);
+      const { appName, trackingReason } = require(`./src/i18n/${file}.json`);
       return [
         tag,
         {
           android: { app_name: appName },
           ios: {
-            // The call screen of iOS shows it, so it must not give the call away.
-            CFBundleDisplayName: appNameIos,
+            CFBundleDisplayName: appName,
             NSUserTrackingUsageDescription: trackingReason,
             NSAlarmKitUsageDescription: systemTexts[tag].alarmUsage,
           },
