@@ -38,6 +38,12 @@ export function chooseDelay(delaySeconds: number): void {
   // Someone who refused is not sent to the Settings app again. The help page still offers it.
   const permission = waker();
   if (permission && EjectCall.getPermission(permission) === 'undetermined') {
-    void EjectCall.requestPermission(permission).then(checkDelay, checkDelay);
+    // The app is active again as soon as the prompt closes. If the answer is not known by then, the
+    // check at that moment has already shortened the delay.
+    const settle = () => {
+      updateSettings({ delaySeconds });
+      checkDelay();
+    };
+    void EjectCall.requestPermission(permission).then(settle, settle);
   }
 }

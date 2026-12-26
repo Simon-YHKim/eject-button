@@ -16,7 +16,7 @@ It runs all tests, signs with the upload key, uploads the R8 mapping to Crashlyt
 
 - [ ] `aapt2 dump permissions app-release.apk` lists no permission without a known reason. Compare it with release 92. `modules/eject-call/android/src/main/AndroidManifest.xml` explains the new ones.
 - [ ] Copy `store/ko-KR` to `../fastlane/metadata/android/ko-KR`. The texts describe the new app, so they must not go live before it. The listings in other languages still describe the old one.
-- [ ] `../docs/privacy-policy.html` names Crashlytics and describes version 2.0: [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29). Cloudflare publishes the page as soon as it is merged. It says nothing about the iPhone app yet.
+- [ ] `../docs/privacy-policy.html` names Crashlytics and describes version 2.0: [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29). Cloudflare publishes the page as soon as it is merged. It also covers the iPhone app.
 - [ ] Firebase receives data from this build: one event in DebugView, and one test crash in Crashlytics. Nobody has checked that the committed `google-services.json` belongs to a real project.
 - [ ] The Play Console answers for data safety, full-screen intent and foreground services match the new app. Clarity is gone.
 
@@ -56,7 +56,9 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 - [ ] Test on a real iPhone with TestFlight. CallKit does not ring on a simulator, so nobody has seen the call screen yet. Try a caller from the contacts who has a photo or poster, one without, and a typed name.
 - [ ] Copy the texts of `store/app-store` into App Store Connect. Compare them with the real iPhone first, because nobody has seen the call there. Keywords may have 100 bytes, and a Korean letter takes 3.
 - [ ] Take the screenshots, also on a 13-inch iPad. Apple does not let an app give up the iPad after its first release.
-- [ ] Add the iPhone app to the privacy policy: Google's ads and tracking, purchases through Apple, the contact picker, alarms and notifications. Apple rejects an app whose policy does not cover it.
+- [ ] Publish the privacy policy with its section about the iPhone and the iPad, see [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29). Apple rejects an app whose policy does not cover it.
+- [ ] Fill in the support URL and the copyright, which are [both required](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information). The support page has to show how to reach the developer.
+- [ ] Declare whether the owner is a [trader under EU law](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements). Apple shows the address, phone number and email address of a trader on the product page in the EU.
 - [ ] Answer the App Privacy questions: Google's ads collect data, and tracking needs a yes.
 - [ ] Decide whether the app may appear on Macs with Apple silicon and on Apple Vision Pro. Both are on in App Store Connect, and nobody has tested a call there.
 - [ ] Book an App Review appointment before the first submission. Add a video from a real iPhone to `store/app-store/review_notes.txt`.
@@ -77,9 +79,10 @@ Once, in this order:
 
 For every upload:
 
-1. Start the workflow on `main`. After about 25 minutes GitHub asks for the approval. Give it within three days, because the archive is deleted then.
+1. Start the workflow on `main`. After about 25 minutes GitHub asks for the approval. Give it within three days, because the archive is deleted then. Reject a run that you do not want to upload: one that still waits for approval can hold up the next.
 2. Read the mail from Apple. A build that fails its checks may never appear in TestFlight, and only the mail says why. Reported as harmless: ITMS-90078 (push notifications), ITMS-90863 (Macs with Apple silicon) and missing symbols of React, Hermes and Expo.
 3. To upload again, start a new run. Repeating an old one keeps the build number, which Apple accepts only once, and the old code.
+4. After a release in the App Store, raise `version` in `app.json` before the next upload. Android uses the same number.
 
 As long as `app.json` has Google's test `iosAppId`, the build goes to internal testers only and can never be submitted to the App Store.
 

@@ -152,6 +152,8 @@ describe('a refused alarm', () => {
     native.getCapabilities.mockReturnValue({ ...capabilities, maxCallDelaySeconds: 25 }),
   );
   afterEach(() => native.getCapabilities.mockReturnValue(capabilities));
+  const becomeActive = () =>
+    jest.mocked(AppState.addEventListener).mock.calls.forEach(([, listen]) => listen('active'));
 
   test('shortens the delay, and the next try asks for notifications', async () => {
     answers('undetermined', 'undetermined');
@@ -186,15 +188,25 @@ describe('a refused alarm', () => {
     expect(getSettings().delaySeconds).toBe(60);
   });
 
+  test('is not assumed when the app is active again before the answer is known', async () => {
+    answers('undetermined', 'undetermined');
+    native.requestPermission.mockImplementationOnce(async () => {
+      becomeActive();
+      answers('granted', 'undetermined');
+      return 'granted';
+    });
+    await render(<Home />);
+    await user.press(chip('1 min'));
+    expect(getSettings().delaySeconds).toBe(60);
+  });
+
   test('shortens a saved delay too, once the notifications were turned off', async () => {
     updateSettings({ delaySeconds: 60 });
     answers('unavailable', 'granted');
     await render(<Home />);
     expect(getSettings().delaySeconds).toBe(60);
     answers('unavailable', 'denied');
-    await act(() =>
-      jest.mocked(AppState.addEventListener).mock.calls.forEach(([, listen]) => listen('active')),
-    );
+    await act(becomeActive);
     expect(getSettings().delaySeconds).toBe(25);
     expect(screen.getByLabelText('Mom calls you in 25 sec')).toBeOnTheScreen();
 
