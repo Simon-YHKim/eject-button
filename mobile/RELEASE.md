@@ -50,11 +50,16 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 - [x] Create the app "비상탈출" in App Store Connect (2026-12-26). It is available in 174 countries: all but mainland China, where Apple does not accept CallKit.
 - [ ] Set the price of the app to free.
 - [ ] Create the subscription `eject_premium_monthly`.
-- [ ] AdMob: add an iOS app. Replace the test id `iosAppId` in `app.json`, set `EXPO_PUBLIC_ADMOB_BANNER_IOS` and `EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS`, create the consent and IDFA messages, and add [Google's `SKAdNetworkItems`](https://developers.google.com/admob/ios/privacy/strategies) as `skAdNetworkItems`.
+- [ ] AdMob: add an iOS app. Replace the test id `iosAppId` in `app.json`, store the two ad ids as the variables `ADMOB_BANNER_IOS` and `ADMOB_INTERSTITIAL_IOS` of the repository, create the consent and IDFA messages, and add [Google's `SKAdNetworkItems`](https://developers.google.com/admob/ios/privacy/strategies) as `skAdNetworkItems`.
 - [x] Put the App Store address into `ios.appStoreUrl` in `app.json`.
 - [ ] Set up the upload, see [section 6](#6-upload-to-testflight).
 - [ ] Test on a real iPhone with TestFlight. CallKit does not ring on a simulator, so nobody has seen the call screen yet. Try a caller from the contacts who has a photo or poster, one without, and a typed name.
-- [ ] Book an App Review appointment before the first submission. The review notes say that the app calls only the user's own phone, that no number is dialled, and how to start a call in 10 seconds, with a video from a real iPhone.
+- [ ] Copy the texts of `store/app-store` into App Store Connect. Compare them with the real iPhone first, because nobody has seen the call there. Keywords may have 100 bytes, and a Korean letter takes 3.
+- [ ] Take the screenshots, also on a 13-inch iPad. Apple does not let an app give up the iPad after its first release.
+- [ ] Add the iPhone app to the privacy policy: Google's ads and tracking, purchases through Apple, the contact picker, alarms and notifications. Apple rejects an app whose policy does not cover it.
+- [ ] Answer the App Privacy questions: Google's ads collect data, and tracking needs a yes.
+- [ ] Decide whether the app may appear on Macs with Apple silicon and on Apple Vision Pro. Both are on in App Store Connect, and nobody has tested a call there.
+- [ ] Book an App Review appointment before the first submission. Add a video from a real iPhone to `store/app-store/review_notes.txt`.
 
 ## 6. Upload to TestFlight
 
@@ -68,13 +73,14 @@ Once, in this order:
 2. Request access to the App Store Connect API under [Users and Access, Integrations](https://appstoreconnect.apple.com/access/integrations/api). Apple approves it.
 3. Create a **team** key with the role **Admin**. Apple only lets this role sign with a certificate that it keeps. The key opens the whole account and downloads once, so keep the file in a password manager and nowhere else. If it leaks, revoke it on the same page.
 4. Store `ASC_KEY_P8` (the whole file), `ASC_KEY_ID`, `ASC_ISSUER_ID` and `APPLE_TEAM_ID` as secrets of the environment, not of the repository.
-5. Create a group for internal testers in TestFlight, with automatic distribution.
+5. Create a group for internal testers in TestFlight, with automatic distribution, and add yourself to it.
 
 For every upload:
 
-1. Start the workflow on `main` and approve it.
+1. Start the workflow on `main`. After about 25 minutes GitHub asks for the approval. Give it within three days, because the archive is deleted then.
 2. Read the mail from Apple. A build that fails its checks may never appear in TestFlight, and only the mail says why. Reported as harmless: ITMS-90078 (push notifications), ITMS-90863 (Macs with Apple silicon) and missing symbols of React, Hermes and Expo.
+3. To upload again, start a new run. Repeating an old one keeps the build number, which Apple accepts only once, and the old code.
 
 As long as `app.json` has Google's test `iosAppId`, the build goes to internal testers only and can never be submitted to the App Store.
 
-Nothing of the signing and the upload has run yet.
+The build works. Nothing of the signing and the upload has run yet.

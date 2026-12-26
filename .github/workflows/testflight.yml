@@ -3,9 +3,6 @@ name: TestFlight
 # Never rename this file. The build number is the number of runs of this file, and App Store Connect
 # refuses a number that it already has for a version.
 on:
-  # Temporary, to try the archive before this file is on main.
-  push:
-    branches: [claude/ios-testflight]
   workflow_dispatch:
   # Builds for a real iPhone, which mobile.yml does not, without signing or uploading anything.
   pull_request:
@@ -23,6 +20,10 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The app id that Google gives to everybody for test ads.
+  TEST_ADS: ^ca-app-pub-3940256099942544~
 
 jobs:
   archive:
@@ -52,6 +53,15 @@ jobs:
           EXPO_PUBLIC_ADMOB_BANNER_IOS: ${{ vars.ADMOB_BANNER_IOS }}
           EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ${{ vars.ADMOB_INTERSTITIAL_IOS }}
         run: |
+          # The app shows no ads without these ids, and nothing else would say so.
+          if ! plutil -extract GADApplicationIdentifier raw ios/EjectButton/Info.plist | grep -q "$TEST_ADS"; then
+            for id in "$EXPO_PUBLIC_ADMOB_BANNER_IOS" "$EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS"; do
+              if [[ ! "$id" =~ ^ca-app-pub-3230287048532628/[0-9]+$ ]]; then
+                echo "::error::ADMOB_BANNER_IOS or ADMOB_INTERSTITIAL_IOS is not an ad id of this app."
+                exit 1
+              fi
+            done
+          fi
           xcodebuild archive -workspace ios/EjectButton.xcworkspace -scheme EjectButton \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/EjectButton.xcarchive" -quiet \
@@ -68,52 +78,18 @@ jobs:
           test -f "$app/PrivacyInfo.xcprivacy"
           codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist"
           plutil -extract 'com\.apple\.developer\.usernotifications\.time-sensitive' raw "$RUNNER_TEMP/entitlements.plist"
-      # Temporary: everything else that a first upload could trip over.
-      - name: Look at the archive
-        if: always()
-        run: |
-          a="$RUNNER_TEMP/EjectButton.xcarchive"; app="$a/Products/Applications/EjectButton.app"
-          plutil -p "$a/Info.plist"; plutil -p "$app/Info.plist"; plutil -p "$RUNNER_TEMP/entitlements.plist"
-          ls -la "$app" "$app/Frameworks" "$a/dSYMs"; du -sh "$app"
-          find "$app" -name '*.xcprivacy'
-          for f in "$app/EjectButton" "$app"/Frameworks/*.framework; do
-            b=$f; [ -d "$f" ] && b="$f/$(basename "$f" .framework)"
-            echo "== $b"; codesign -dv "$b" 2>&1 | grep -E 'Signature|Identifier' || true
-            nm -u "$b" 2>/dev/null | grep -E 'PHPhoto|PHAsset|CNContact|AVCapture|CLLocationManager|EKEventStore|CBCentral|CBPeripheral|CMMotion|CMPedometer|CMAltimeter|LAContext|SFSpeech|ATTracking|AlarmManager|MPMediaLibrary|HMHome|HKHealth|NFC|INPreferences|NSLocalNetwork|_stat$|_fstat$|mach_absolute_time|systemUptime|NSUserDefaults|NSFileSystemFreeSize|statfs' || true
-          done
-          xcodebuild -version; xcodebuild -help | sed -n '/exportOptionsPlist/,$p'
-      # Temporary: the part of the upload job that works without a key. The export has to fail for lack of an account.
-      - name: Try the export options
-        if: always()
-        working-directory: ${{ runner.temp }}
-        run: |
-          plutil -extract GADApplicationIdentifier raw \
-            EjectButton.xcarchive/Products/Applications/EjectButton.app/Info.plist
-          plutil -create xml1 options.plist
-          plutil -insert method -string app-store-connect options.plist
-          plutil -insert destination -string export options.plist
-          plutil -insert signingStyle -string automatic options.plist
-          plutil -insert teamID -string ABCDE12345 options.plist
-          plutil -insert manageAppVersionAndBuildNumber -bool false options.plist
-          plutil -insert testFlightInternalTestingOnly -bool true options.plist
-          plutil -replace destination -string export options.plist
-          plutil -p options.plist
-          xcodebuild -exportArchive -archivePath EjectButton.xcarchive -exportPath export \
-            -exportOptionsPlist options.plist 2>&1 | tail -30 || true
-          ditto -c -k --keepParent EjectButton.xcarchive try.zip && mkdir try && ditto -x -k try.zip try
-          codesign --verify --deep --strict try/EjectButton.xcarchive/Products/Applications/EjectButton.app && echo unpacked archive ok
       - name: Pack the archive
-        if: github.event_name != 'pull_request'
-        run: |
-          # The archive keeps the file permissions that the artifact upload would drop.
-          ditto -c -k --keepParent "$RUNNER_TEMP/EjectButton.xcarchive" "$RUNNER_TEMP/archive.zip"
+        if: github.event_name == 'workflow_dispatch'
+        # The zip keeps the file permissions that the artifact upload would drop.
+        run: ditto -c -k --keepParent "$RUNNER_TEMP/EjectButton.xcarchive" "$RUNNER_TEMP/archive.zip"
       - uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: archive
           path: ${{ runner.temp }}/archive.zip
           if-no-files-found: error
-          retention-days: 1
+          # The upload has to be approved before the archive is deleted.
+          retention-days: 3
 
   upload:
     # Only a run that somebody starts on main gets the key of the Apple account.
@@ -128,7 +104,6 @@ jobs:
         with:
           name: archive
           path: ${{ runner.temp }}
-      # The log is public. xcodebuild and codesign would print the legal name of the owner, hence -quiet.
       - name: Sign, check and upload
         working-directory: ${{ runner.temp }}
         env:
@@ -149,12 +124,14 @@ jobs:
           internal_only=false
           if plutil -extract GADApplicationIdentifier raw \
             EjectButton.xcarchive/Products/Applications/EjectButton.app/Info.plist |
-            grep -q '^ca-app-pub-3940256099942544~'; then
+            grep -q "$TEST_ADS"; then
             internal_only=true
           fi
 
-          trap 'rm -f AuthKey.p8' EXIT
-          (umask 077 && tr -d '\r' <<< "$ASC_KEY_P8" > AuthKey.p8)
+          # In a new folder, where the archive cannot have left a link with this name.
+          keys=$(mktemp -d)
+          trap 'rm -rf "$keys"' EXIT
+          (umask 077 && tr -d '\r' <<< "$ASC_KEY_P8" > "$keys/AuthKey.p8")
 
           plutil -create xml1 options.plist
           plutil -insert method -string app-store-connect options.plist
@@ -164,12 +141,17 @@ jobs:
           plutil -insert manageAppVersionAndBuildNumber -bool false options.plist
           plutil -insert testFlightInternalTestingOnly -bool "$internal_only" options.plist
 
+          # Everybody can read this log, and xcodebuild names the owner of the account in some messages.
           distribute() {
             plutil -replace destination -string "$1" options.plist
-            xcodebuild -exportArchive -archivePath EjectButton.xcarchive -exportPath "$1" \
-              -exportOptionsPlist options.plist -allowProvisioningUpdates -quiet \
-              -authenticationKeyPath "$PWD/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" \
-              -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            if ! xcodebuild -exportArchive -archivePath EjectButton.xcarchive -exportPath "$1" \
+              -exportOptionsPlist options.plist -allowProvisioningUpdates \
+              -authenticationKeyPath "$keys/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" > "$1.log" 2>&1; then
+              grep -i 'error' "$1.log" |
+                sed -E 's/(Team|team) "[^"]*"/\1 "***"/g; s/((Distribution|Development|Developer): )[^"]*/\1***/g'
+              return 1
+            fi
           }
 
           distribute export

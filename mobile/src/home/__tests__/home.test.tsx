@@ -153,7 +153,7 @@ describe('a refused alarm', () => {
   );
   afterEach(() => native.getCapabilities.mockReturnValue(capabilities));
 
-  test('shortens the delay, because nothing could wake the app', async () => {
+  test('shortens the delay, and the next try asks for notifications', async () => {
     answers('undetermined', 'undetermined');
     native.requestPermission.mockImplementationOnce(async () => {
       answers('denied', 'undetermined');
@@ -161,9 +161,29 @@ describe('a refused alarm', () => {
     });
     await render(<Home />);
     await user.press(chip('1 min'));
-    expect(native.requestPermission).toHaveBeenCalledWith('alarm');
+    expect(native.requestPermission).toHaveBeenLastCalledWith('alarm');
+    expect(getSettings().delaySeconds).toBe(25);
+
+    native.requestPermission.mockImplementationOnce(async () => {
+      answers('denied', 'denied');
+      return 'denied';
+    });
+    await user.press(chip('1 min'));
+    expect(native.requestPermission).toHaveBeenLastCalledWith('notifications');
     expect(getSettings().delaySeconds).toBe(25);
     expect(screen.queryByRole('radio', { name: '1 min' })).not.toBeOnTheScreen();
+  });
+
+  test('is no obstacle before iOS 26.1, where a notification takes its place', async () => {
+    answers('unavailable', 'undetermined');
+    native.requestPermission.mockImplementationOnce(async () => {
+      answers('unavailable', 'granted');
+      return 'granted';
+    });
+    await render(<Home />);
+    await user.press(chip('1 min'));
+    expect(native.requestPermission).toHaveBeenLastCalledWith('notifications');
+    expect(getSettings().delaySeconds).toBe(60);
   });
 
   test('shortens a saved delay too, once the notifications were turned off', async () => {
