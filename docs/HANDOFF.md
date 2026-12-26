@@ -14,7 +14,27 @@
 
 ---
 
-## Latest — 26.12.26 13:33 / App Store 스크린샷, 13인치 아이패드 배치, 아이패드 검은 화면의 원인
+## Latest — 26.12.26 15:12 / 첫 TestFlight 업로드, 진짜 iPhone 테스트 시작
+
+새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
+Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 스토어에 공개하지 않았고, iOS 만 TestFlight 내부 테스트에 있다.
+
+### 이번에 한 것
+- [PR #37](https://github.com/Simon-YHKim/eject-button/pull/37) 머지.
+- GitHub 환경 `testflight` 를 만들었다. `main` 에서만 쓸 수 있고 실행마다 Simon 이 승인한다. App Store Connect API 키 값 네 개는 Simon 이 직접 넣었다.
+- **서명과 업로드가 처음으로 돌았고 성공했다**(실행 51902624753, 빌드 2.0.0 (5)). TestFlight 의 내부 그룹 "내부 테스트"(자동 배포)에 Simon 을 넣었고 상태는 "테스트 중" 이다. 빌드는 90일 뒤 만료된다.
+
+### 다음 1개
+**Simon:** iPhone 의 TestFlight 에서 "비상탈출" 을 설치하고 전화 화면을 확인한다: 지금 부르기, 받은 뒤의 통화 화면, 10초를 고르고 잠근 화면, 사진이 있는 연락처. 진짜 iPhone 의 전화 화면은 아직 아무도 보지 못했다.
+
+### Simon 이 정할 것 · 막힌 것
+- [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29)(개인정보 처리방침)와 [PR #36](https://github.com/Simon-YHKim/eject-button/pull/36)(도움말 페이지). 머지하면 바로 공개된다.
+- iOS 구독 가격, 은행 계좌와 세금 양식, EU 판매자 여부.
+- 나머지는 아래 26.12.26 00:44 블록과 같다.
+
+---
+
+## 26.12.26 13:33 / App Store 스크린샷, 13인치 아이패드 배치, 아이패드 검은 화면의 원인
 
 새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
 Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.

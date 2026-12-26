@@ -52,7 +52,7 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 - [ ] Create the subscription `eject_premium_monthly`.
 - [ ] AdMob: add an iOS app. Replace the test id `iosAppId` in `app.json`, store the two ad ids as the variables `ADMOB_BANNER_IOS` and `ADMOB_INTERSTITIAL_IOS` of the repository, create the consent and IDFA messages, and add [Google's `SKAdNetworkItems`](https://developers.google.com/admob/ios/privacy/strategies) as `skAdNetworkItems`.
 - [x] Put the App Store address into `ios.appStoreUrl` in `app.json`.
-- [ ] Set up the upload, see [section 6](#6-upload-to-testflight).
+- [x] Set up the upload, see [section 6](#6-upload-to-testflight). Build 2.0.0 (5) is in TestFlight for internal testers (2026-12-26).
 - [ ] Test on a real iPhone with TestFlight. CallKit does not ring on a simulator, so nobody has seen the call screen yet. Try a caller from the contacts who has a photo or poster, one without, and a typed name.
 - [ ] Copy the texts of `store/app-store` into App Store Connect. Compare them with the real iPhone first, because nobody has seen the call there. Keywords may have 100 bytes, and a Korean letter takes 3.
 - [ ] Add the screenshots of `store/app-store/ko/screenshots` (2026-12-26, from the simulator: iPhone 17, iPhone 17 Pro Max, iPad Pro 13-inch). They do not show the call, so add one from a real iPhone. Apple does not let an app give up the iPad after its first release.
@@ -69,7 +69,7 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 
 **Do not rename the file.** The build number is the number of its runs.
 
-Once, in this order:
+Once, in this order (all done on 2026-12-26):
 
 1. Create the environment `testflight` in the settings of the repository, only for the branch `main` and with the owner as reviewer. If the workflow runs first, GitHub creates it without this protection.
 2. Request access to the App Store Connect API under [Users and Access, Integrations](https://appstoreconnect.apple.com/access/integrations/api). Apple approves it.
@@ -86,4 +86,4 @@ For every upload:
 
 As long as `app.json` has Google's test `iosAppId`, the build goes to internal testers only and can never be submitted to the App Store.
 
-The build works. Nothing of the signing and the upload has run yet.
+The first upload was build 2.0.0 (5) on 2026-12-26. Signing and uploading took 3 minutes, and Apple had processed the build within 10.
