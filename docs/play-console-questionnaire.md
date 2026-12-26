@@ -102,7 +102,8 @@ IARC 설문 기반 예상 등급:
 - `READ_PHONE_STATE` — 실제 통화 시 가짜 화면 자동 숨김
 - `READ_CONTACTS` — 선택 권한 (실제 연락처를 가짜 발신자로 선택 시)
 - `POST_NOTIFICATIONS` — 백그라운드 서비스 상태 알림
-- `CAMERA` (flash only) — 수신 시 LED 깜박임 (사진/영상 촬영 안 함)
+- `USE_FULL_SCREEN_INTENT` — 잠금 화면에 통화 화면 열기 (바로 열지 못하는 폰에서만)
+- `SCHEDULE_EXACT_ALARM` — 사용자가 고른 시간에 정확히 울리기
 - `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` — Doze 모드에서 트리거 감지 유지
 
 ### 1-13. Sensitive permissions / API usage
@@ -114,7 +115,7 @@ IARC 설문 기반 예상 등급:
 | Manage External Storage | No | |
 | All files access | No | |
 | QUERY_ALL_PACKAGES | No | |
-| Exact alarm | No | timer는 `Handler` + foreground service 로 구현 |
+| Exact alarm | **Yes** | `SCHEDULE_EXACT_ALARM` — 사용자가 고른 대기 시간. 폰이 잠들어 있어도 제때 울린다 |
 | Health Connect | No | |
 
 ---

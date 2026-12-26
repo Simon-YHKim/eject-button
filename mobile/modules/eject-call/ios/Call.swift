@@ -24,13 +24,15 @@ struct CallProfile: Codable {
   var delaySeconds: Double
   let ringtone: Bool
   let strings: [String: String]
+  /// Missing in a call that an older version of the app left waiting.
+  let accountName: String?
 }
 
 struct Call: Codable {
   let id: UUID
   let trigger: Trigger
-  let profile: CallProfile
-  let label: String
+  private(set) var profile: CallProfile
+  private(set) var label: String
   var phase = Phase.countdown
   let firesAt: Date
   var answeredAt: Date?
@@ -41,6 +43,12 @@ struct Call: Codable {
     self.profile = profile
     label = profile.callerLabels.randomElement() ?? ""
     firesAt = Date().addingTimeInterval(profile.delaySeconds)
+  }
+
+  /// The settings stay open during a countdown, so the call follows what they say when it rings.
+  mutating func follow(_ profile: CallProfile) {
+    self.profile = profile
+    label = profile.callerLabels.randomElement() ?? ""
   }
 
   /// `CallState` in JavaScript.

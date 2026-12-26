@@ -29,6 +29,25 @@ test('groups the digits of a contact like a local number', () => {
   expect(formatNumber('98765 43210', 'IN')).toBe('98765 43210');
 });
 
+test.each([
+  ['KR', '0505-123-4567'],
+  ['TW', '02-2720-8889'],
+  ['GB', '020 7946 0018'],
+  ['MX', '998 123 4567'],
+  ['IN', '022 2345 6789'],
+  ['CN', '010 1234 5678'],
+])('a landline in %s keeps its own groups', (region, number) => {
+  expect(formatNumber(number, region)).toBe(number);
+});
+
+test('groups a mobile number in every region', () => {
+  expect(formatNumber('0912345678', 'TW')).toBe('0912-345-678');
+  expect(formatNumber('07400123456', 'GB')).toBe('07400 123456');
+  expect(formatNumber('5512345678', 'MX')).toBe('55 1234 5678');
+  expect(formatNumber('13912345678', 'CN')).toBe('139 1234 5678');
+  expect(formatNumber('08012345678', 'JP')).toBe('080-1234-5678');
+});
+
 test('leaves a number alone when it does not fit the local format', () => {
   expect(formatNumber(' 02-123-4567 ', 'KR')).toBe('02-123-4567');
   expect(formatNumber('+82 10 1484 1120', 'KR')).toBe('+82 10 1484 1120');

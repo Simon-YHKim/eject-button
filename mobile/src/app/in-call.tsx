@@ -98,7 +98,8 @@ const DIM = '#FFFFFF24';
 
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'space-between' },
-  caller: { alignItems: 'center', gap: space.xs },
+  /** With very large text the name gives way, not the button that ends the call. */
+  caller: { alignItems: 'center', gap: space.xs, flexShrink: 1, overflow: 'hidden' },
   time: { opacity: 0.75 },
   controls: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: space.m },
   toggles: { flexDirection: 'row', gap: space.m },

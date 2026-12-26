@@ -148,7 +148,10 @@ class CallController(
         val call = _state.value.call ?: return
         isShown = true
         val hasName = if (call.profile.callerName.isBlank()) "no" else "yes"
-        log("fake_call_started", eventParams(call) + ("caller_name_present" to hasName))
+        val params = eventParams(call)
+        log("fake_call_started", params + ("caller_name_present" to hasName))
+        logOnce("first_eject_logged", "first_eject_fired", params)
+        logOnce("first_scenario_logged", "scenario_first_use", params - "mode")
     }
 
     fun answer() {
@@ -220,7 +223,10 @@ class CallController(
     }
 
     /** After a restart of the process nothing has reported a real call that was already there. */
-    private fun ringWhenDue(call: Call) = if (isRealCall()) end(EndReason.REAL_CALL) else ring(call)
+    private fun ringWhenDue(call: Call) = if (isRealCall()) end(EndReason.REAL_CALL) else ring(upToDate(call))
+
+    /** The settings stay open during a countdown, so the call follows what they say when it rings. */
+    private fun upToDate(call: Call) = profile?.takeIf(::canShow)?.let { newCall(it, call.trigger) } ?: call
 
     private fun saveCountdown(firesAt: Long, trigger: Trigger) = prefs.edit {
         putLong("countdown_fires_at", firesAt)
@@ -291,12 +297,8 @@ class CallController(
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     }
 
-    private fun logStart(call: Call) {
-        val params = eventParams(call)
-        log("eject_fired", params + ("delay_sec" to call.profile.delaySeconds))
-        logOnce("first_eject_logged", "first_eject_fired", params)
-        logOnce("first_scenario_logged", "scenario_first_use", params - "mode")
-    }
+    private fun logStart(call: Call) =
+        log("eject_fired", eventParams(call) + ("delay_sec" to call.profile.delaySeconds))
 
     /** The flags are those of the old app, so an update does not send the events again. */
     private fun logOnce(flag: String, event: String, params: Map<String, Any>) {
