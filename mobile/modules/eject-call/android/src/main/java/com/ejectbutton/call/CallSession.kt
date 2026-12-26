@@ -102,7 +102,7 @@ class CallSession(
             end = { controller.end(EndReason.HUNG_UP) },
         )
         try {
-            window = CallWindow(context, ::silenceWithKey) {
+            window = CallWindow(context, ::onVolumeKey) {
                 if (ui.answeredAtElapsed == null) style.Incoming(ui, actions) else style.InCall(ui, actions)
             }
         } catch (error: RuntimeException) {
@@ -120,11 +120,14 @@ class CallSession(
         controller.onShown()
     }
 
-    /** The first volume key only silences the ringing, as on a real call. */
-    private fun silenceWithKey(): Boolean {
-        val isRinging = ui.answeredAtElapsed == null
-        if (isRinging) ringer.silence()
-        return isRinging
+    /**
+     * As on a real call, a volume key silences the ringing and later changes the volume of the call.
+     * Left to the system, it would show the volume of the media.
+     */
+    private fun onVolumeKey(step: VolumeStep) {
+        if (ui.answeredAtElapsed == null) return ringer.silence()
+        val direction = if (step == VolumeStep.UP) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+        audio.adjustStreamVolume(AudioManager.STREAM_VOICE_CALL, direction, AudioManager.FLAG_SHOW_UI)
     }
 
     private fun openActivity() {
