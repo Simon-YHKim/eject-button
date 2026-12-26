@@ -7,6 +7,7 @@ import { shareApp } from '../services/growth';
 import { addCaller, canAddCaller } from '../state/callers';
 import { formatNumber } from '../state/phoneNumbers';
 import { useSettings } from '../state/settings';
+import { announceOnIos } from '../ui/announce';
 import { AppText, Button, Sheet } from '../ui/components';
 import { Field } from './Field';
 import { pickContact } from './pickContact';
@@ -41,7 +42,11 @@ function CallerForm({ onClose }: { onClose: () => void }) {
   };
 
   const save = () => {
-    if (!name.trim()) return setNameMissing(true);
+    if (!name.trim()) {
+      setNameMissing(true);
+      announceOnIos(t('nameRequired'));
+      return;
+    }
     const isContact = number !== '' && number === picked.number && name === picked.name;
     addCaller(name.trim(), number.trim(), isContact);
     onClose();

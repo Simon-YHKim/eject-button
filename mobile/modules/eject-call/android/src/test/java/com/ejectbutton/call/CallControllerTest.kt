@@ -249,6 +249,29 @@ class CallControllerTest {
     }
 
     @Test
+    fun `the call follows settings that change during the countdown`() {
+        controller.setProfile(profileJson(delaySeconds = 10))
+        controller.start(BUTTON)
+        controller.setProfile(profileJson(name = "Dad", delaySeconds = 60, ringtone = false))
+        pass(10)
+        assertEquals(RINGING, phase)
+        assertEquals("Dad", state.call?.profile?.callerName)
+        assertEquals(false, state.call?.profile?.ringtone)
+    }
+
+    @Test
+    fun `a style that this phone cannot show does not cost the user the call`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        controller.setProfile(profileJson(delaySeconds = 10))
+        controller.start(BUTTON)
+        ShadowSettings.setCanDrawOverlays(false)
+        controller.setProfile(profileJson(name = "Dad", delaySeconds = 10))
+        pass(10)
+        assertEquals(RINGING, phase)
+        assertEquals("Mom", state.call?.profile?.callerName)
+    }
+
+    @Test
     fun `a countdown survives the end of the process and can be cancelled`() {
         controller.setProfile(profileJson(delaySeconds = 600))
         controller.start(BUTTON)
@@ -473,6 +496,13 @@ class CallControllerTest {
 
     @Test
     fun `logs the start and the end with the old names`() {
+        controller.setProfile(profileJson(delaySeconds = 10))
+        controller.start(BUTTON)
+        controller.cancel()
+        assertEquals("a cancelled call is not the first one", listOf("eject_fired"), logged.map { it.first })
+
+        logged.clear()
+        controller.setProfile(profileJson())
         ring()
         controller.answer()
         pass(5)
@@ -480,10 +510,10 @@ class CallControllerTest {
         assertEquals(
             listOf(
                 "eject_fired" to mapOf("mode" to "button_now", "delay_sec" to 0, "scenario_id" to "mom"),
-                "first_eject_fired" to mapOf("mode" to "button_now", "scenario_id" to "mom"),
-                "scenario_first_use" to mapOf("scenario_id" to "mom"),
                 "fake_call_started" to
                     mapOf("mode" to "button_now", "scenario_id" to "mom", "caller_name_present" to "yes"),
+                "first_eject_fired" to mapOf("mode" to "button_now", "scenario_id" to "mom"),
+                "scenario_first_use" to mapOf("scenario_id" to "mom"),
                 "fake_call_ended" to mapOf("mode" to "button_now", "duration_sec" to 5, "reason" to "hungUp"),
             ),
             logged,

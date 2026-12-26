@@ -105,6 +105,12 @@ describe('asking for a review', () => {
     expect(requestReview).not.toHaveBeenCalled();
   });
 
+  test('waits for the next call when the history was cleared', async () => {
+    jest.mocked(EjectCall.getHistory).mockReturnValue([]);
+    await maybeAskForReview();
+    expect(requestReview).not.toHaveBeenCalled();
+  });
+
   test('never happens outside the app or while something runs', async () => {
     AppState.currentState = 'background';
     await maybeAskForReview();

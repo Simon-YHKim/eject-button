@@ -138,6 +138,7 @@ test('an ad may follow an answered call, but not a missed one or the demo call',
 });
 
 test('an ad waits a moment for the app, which a call screen of Android covers', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'android');
   jest.useFakeTimers();
   await open();
   AppState.currentState = 'background';
@@ -155,6 +156,23 @@ test('an ad waits a moment for the app, which a call screen of Android covers', 
   jest.setSystemTime(Date.now() + 10_000);
   await enter('active');
   expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
+  platform.restore();
+});
+
+test('on iOS no ad follows a call that was answered in another app', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+  await open();
+  AppState.currentState = 'background';
+  await change('ringing');
+  // iOS opens our app for the answered call.
+  await enter('active');
+  await change('inCall');
+  await change('idle');
+  expect(showInterstitialAfterCall).not.toHaveBeenCalled();
+
+  await finishCall();
+  expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
+  platform.restore();
 });
 
 test('turning a trigger off is not followed by an ad', async () => {

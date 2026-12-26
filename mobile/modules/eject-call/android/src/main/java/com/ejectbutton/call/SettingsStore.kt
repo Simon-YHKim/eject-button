@@ -8,7 +8,7 @@ import java.util.Locale
 const val RECORD_SEPARATOR = '\u001E'
 private const val FIELD_SEPARATOR = '\u001F'
 
-private val OLD_CONTACT_LABEL = Regex("(?<=^폰 )[+0-9].*")
+private val OLD_CONTACT_LABEL = Regex("(?<=^폰 )[+(0-9].*")
 
 /** The first one counts until the user chooses: the splash screen follows the phone too. */
 private val THEMES = listOf("SYSTEM", "LIGHT", "DARK")

@@ -111,6 +111,16 @@ class SettingsStoreTest {
         )
     }
 
+    /** Version 1.0.6 kept the number as it was in the contacts. */
+    @Test
+    fun `a contact whose number begins with a bracket stays a contact`() {
+        val caller = listOf("custom_1", "👤", "Ann", "Ann", "폰 (212) 555-0100", "", "", "NORMAL", "false")
+        save { putString("custom_scenarios", caller.joinToString(F)) }
+        val saved = (settings.read()["customCallers"] as List<*>).single() as Map<*, *>
+        assertEquals("(212) 555-0100", saved["label"])
+        assertEquals(true, saved["fromContacts"])
+    }
+
     @Test
     fun `the delay comes from the choices of older versions until it is set`() {
         fun delay() = settings.read()["delaySeconds"]

@@ -66,6 +66,7 @@ public final class CallEngine: NSObject {
       finish(.realCall)
       return false
     }
+    if let profile = CallStore.profile { ringing.follow(profile) }
     ringing.phase = .ringing
     call = ringing
     CallStore.waitingCall = nil
@@ -153,6 +154,7 @@ public final class CallEngine: NSObject {
     guard let ended = call else { return }
     call = nil
     timer?.cancel()
+    UIDevice.current.isProximityMonitoringEnabled = false
     CallStore.waitingCall = nil
     // An alarm gets through a Focus that refused the call. Its buttons remove what is left.
     if reason != .failed { BackupAlerts.remove(ended.id) }
@@ -175,6 +177,8 @@ public final class CallEngine: NSObject {
     timer?.cancel()
     call?.phase = .inCall
     call?.answeredAt = Date()
+    // Turns the screen off at the ear while our own call screen is open. A cheek could hang up.
+    UIDevice.current.isProximityMonitoringEnabled = true
     publish()
   }
 

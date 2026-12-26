@@ -18,7 +18,7 @@ It runs all tests, signs with the upload key, uploads the R8 mapping to Crashlyt
 - [ ] Copy `store/ko-KR` to `../fastlane/metadata/android/ko-KR`. The texts describe the new app, so they must not go live before it. The listings in other languages still describe the old one.
 - [ ] `../docs/privacy-policy.html` names Crashlytics and describes version 2.0: [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29). Cloudflare publishes the page as soon as it is merged. It also covers the iPhone app.
 - [ ] Firebase receives data from this build: one event in DebugView, and one test crash in Crashlytics. Nobody has checked that the committed `google-services.json` belongs to a real project.
-- [ ] The Play Console answers for data safety, full-screen intent and foreground services match the new app. Clarity is gone.
+- [ ] The Play Console answers for data safety, full-screen intent and foreground services match the new app. `../docs/play-policy-declarations.md` has the texts. Clarity is gone.
 
 ## 3. Test the upgrade from 1092
 
