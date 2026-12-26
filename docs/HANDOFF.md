@@ -14,7 +14,39 @@
 
 ---
 
-## Latest — 26.12.26 15:12 / 첫 TestFlight 업로드, 진짜 iPhone 테스트 시작
+## Latest — 26.12.26 16:01 / 진짜 iPhone 첫 테스트 결과와 수정, 옛 앱 문제 목록 대조
+
+새 앱(Expo, Android + iOS)의 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
+Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 스토어에 공개하지 않았고, iOS 만 TestFlight 내부 테스트에 있다.
+
+### 진짜 iPhone 결과 (Simon, iOS 26.3.1, 빌드 2.0.0 (5))
+| 본 것 | 결과 | 상태 |
+|---|---|---|
+| 지금 부르기, 받은 뒤의 이름과 시간 | 정상 | |
+| 10초를 고르고 잠근 화면 | 정상. iOS 의 전화 화면이 뜬다 | |
+| 연락처에서 고른 사람 | 정상 | |
+| 잠금 화면에서 받자마자 스피커가 켜져 있음 | 문제 | PR #39 에서 고침. iPhone 확인 전 |
+| 귀에 대도 화면이 안 꺼짐 | 문제 | PR #39 에서 고침. iPhone 확인 전 |
+| 전화 화면에 "비상탈출 음성 통화" 가 보임 | 문제 | PR #39 에서 시도. 안 될 수 있다 |
+
+앱 이름은 "비상탈출" 그대로 두고 전화 화면에서만 안 보이게 하는 것이 Simon 의 결정이다. Apple 에는 공식 방법이 없다. 그래서 iOS 14 부터 지원하지 않는다고 적힌 `localizedName` 에 "휴대전화"를 넣었다. 다음 빌드에서도 "비상탈출"이 보이면 이 값을 빼고, 이름을 바꿀지 다시 묻는다.
+
+### 이번에 한 것
+- [PR #39](https://github.com/Simon-YHKim/eject-button/pull/39): 옛 앱의 문제 161개를 새 코드와 하나씩 대조했다. 137개는 없어졌고 24개가 일부 또는 전부 남아 있어 중요한 것을 고쳤다. 그대로 두는 것과 이유는 `DECISIONS.md` 26.12.26 15:34 에 있다. 위 표의 iPhone 수정과, Android 에서 통화 중 음량 키가 미디어 음량을 바꾸던 것의 수정도 여기에 있다.
+- 마이크 허용을 묻지 않는지는 시뮬레이터로 알 수 없었다. 비교하려고 녹음까지 시켰는데도 묻지 않았다(브랜치 `trial/ios-earpiece`, 실행 51910283031).
+
+### 다음 1개
+PR #39 를 머지한 뒤 `testflight.yml` 을 `main` 에서 새로 실행하고 Simon 이 승인한다. 새 빌드에서 볼 것: 받자마자 스피커가 꺼져 있는지, 귀에 대면 화면이 꺼지는지, 전화 화면에 앱 이름이 보이는지, 마이크 허용 창이 뜨거나 앱이 꺼지지 않는지.
+
+### Simon 이 정할 것 · 막힌 것
+- [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29)(개인정보 처리방침)와 [PR #36](https://github.com/Simon-YHKim/eject-button/pull/36)(도움말 페이지). 머지하면 바로 공개된다.
+- iOS 구독 가격, 은행 계좌와 세금 양식, EU 판매자 여부.
+- 시험용 브랜치 `trial/app-store-shots`, `trial/ipad-black`, `trial/ios-earpiece` 를 지울지.
+- 나머지는 아래 26.12.26 00:44 블록과 같다.
+
+---
+
+## 26.12.26 15:12 / 첫 TestFlight 업로드, 진짜 iPhone 테스트 시작
 
 새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
 Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 스토어에 공개하지 않았고, iOS 만 TestFlight 내부 테스트에 있다.
