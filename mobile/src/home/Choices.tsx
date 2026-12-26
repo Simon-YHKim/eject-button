@@ -64,6 +64,7 @@ export function Choices({ onAddCaller, onRemoveCaller, onCustomDelay }: Props) {
           <Chip
             label={isCustom ? formatDelay(delaySeconds, t) : t('custom')}
             selected={isCustom}
+            lines={2}
             onPress={onCustomDelay}
           />
         </View>

@@ -20,8 +20,14 @@ test('delays are written exactly', () => {
   expect(formatDelay(0, t)).toBe('0 sec');
 });
 
-test('the clock keeps two digits for the seconds', () => {
-  expect([0, 65, 9999].map(formatClock)).toEqual(['0:00', '1:05', '166:39']);
+test('the clock counts hours like the clock of a phone call', () => {
+  expect([0, 65, 3599, 3725, 9999].map(formatClock)).toEqual([
+    '0:00',
+    '1:05',
+    '59:59',
+    '1:02:05',
+    '2:46:39',
+  ]);
 });
 
 test('one sentence for each state', () => {

@@ -45,7 +45,11 @@ export function formatDelay(seconds: number, t: Translate): string {
     .join(' ');
 }
 
-/** "2:05" */
+/** "2:05", "1:02:05" */
 export function formatClock(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const start = hours > 0 ? `${hours}:${twoDigits(minutes)}` : minutes;
+  return `${start}:${twoDigits(seconds % 60)}`;
 }
