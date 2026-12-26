@@ -84,6 +84,8 @@ For every upload:
 3. To upload again, start a new run. Repeating an old one keeps the build number, which Apple accepts only once, and the old code.
 4. After a release in the App Store, raise `version` in `app.json` before the next upload. Android uses the same number.
 
+From April 2027 Apple only takes builds made with Xcode 27 or later (warning 90725 on the first upload, which used the iOS 26.5 SDK). Move `testflight.yml` and the iOS job of `mobile.yml` to it before then.
+
 As long as `app.json` has Google's test `iosAppId`, the build goes to internal testers only and can never be submitted to the App Store.
 
 The first upload was build 2.0.0 (5) on 2026-12-26. Signing and uploading took 3 minutes, and Apple had processed the build within 10.
