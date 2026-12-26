@@ -38,7 +38,7 @@ jobs:
           cd "$RUNNER_TEMP/screens"
           xcrun simctl spawn "$DEVICE" log stream --style compact --level debug --predicate \
             '(process == "EjectButton" AND subsystem != "com.apple.dt.xctest" AND NOT subsystem CONTAINS "WebKit") OR (process IN {"SpringBoard", "backboardd"} AND eventMessage CONTAINS "ejectbutton")' > app.log &
-          for flow in plain rotate; do
+          for flow in rotate; do
             "$RUNNER_TEMP/maestro/bin/maestro" test --test-output-dir="$PWD/$flow" \
               "$GITHUB_WORKSPACE/mobile/.maestro/$flow.yaml" || true
           done

@@ -2,8 +2,11 @@ appId: com.simonykim.ejectbutton
 name: Repeated starts
 ---
 - launchApp:
+    clearState: true
     permissions:
       all: unset
+    arguments:
+      AppleLanguages: (en)
 - extendedWaitUntil:
     visible: Look around first
     timeout: 120000
@@ -12,7 +15,7 @@ name: Repeated starts
     visible: Call me now
     timeout: 60000
 - repeat:
-    times: 10
+    times: 14
     commands:
       - evalScript: ${output.n = (output.n || 0) + 1}
       - setOrientation: LANDSCAPE_LEFT
