@@ -18,7 +18,7 @@ export type Layout = {
 };
 
 export function computeLayout(width: number, height: number, fontScale: number): Layout {
-  const twoPane = height < 480 || width >= 840;
+  const twoPane = height < 480 || (width >= 840 && width > height);
   const paneWidth = twoPane ? width / 2 : width;
   return {
     twoPane,

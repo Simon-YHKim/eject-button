@@ -6,6 +6,7 @@ test.each([
   ['landscape phone', 915, 412, true],
   ['unfolded', 673, 841, false],
   ['tablet', 1280, 800, true],
+  ['13-inch iPad, upright', 1032, 1300, false],
 ])('%s', (_, width, height, twoPane) => {
   const layout = computeLayout(width, height, 1);
   expect(layout.twoPane).toBe(twoPane);

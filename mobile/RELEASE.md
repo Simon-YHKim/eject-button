@@ -55,7 +55,7 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 - [ ] Set up the upload, see [section 6](#6-upload-to-testflight).
 - [ ] Test on a real iPhone with TestFlight. CallKit does not ring on a simulator, so nobody has seen the call screen yet. Try a caller from the contacts who has a photo or poster, one without, and a typed name.
 - [ ] Copy the texts of `store/app-store` into App Store Connect. Compare them with the real iPhone first, because nobody has seen the call there. Keywords may have 100 bytes, and a Korean letter takes 3.
-- [ ] Take the screenshots, also on a 13-inch iPad. Apple does not let an app give up the iPad after its first release.
+- [ ] Add the screenshots of `store/app-store/ko/screenshots` (2026-12-26, from the simulator: iPhone 17, iPhone 17 Pro Max, iPad Pro 13-inch). They do not show the call, so add one from a real iPhone. Apple does not let an app give up the iPad after its first release.
 - [ ] Publish the privacy policy with its section about the iPhone and the iPad, see [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29). Apple rejects an app whose policy does not cover it.
 - [ ] Fill in the support URL and the copyright, which are [both required](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information). The support page has to show how to reach the developer.
 - [ ] Declare whether the owner is a [trader under EU law](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements). Apple shows the address, phone number and email address of a trader on the product page in the EU.
