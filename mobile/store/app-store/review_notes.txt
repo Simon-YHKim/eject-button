@@ -1,0 +1,25 @@
+WHAT THE APP DOES
+Eject Button lets the user's own iPhone ring with a simulated call, as a polite way out of an uncomfortable situation such as a long dinner or a bad date. The user presses a button, the phone rings, the user answers and leaves. The description says that the call is not real and tells users never to harm anyone by deceiving them.
+
+The app never dials a number, never calls or messages anyone else, and cannot be used to call another person. It has no accounts and no server of its own.
+
+HOW TO TRY IT IN 10 SECONDS
+1. Open the app and press "Look around first" on the first screen.
+2. Under "When", choose "Now" or "10 sec".
+3. Press the large red button. The phone rings. With "10 sec" you can lock it while you wait.
+4. Answer. On a locked phone, iOS shows its own call screen, so end the call there. If the app is open, it shows a call screen with a timer and "End call".
+
+The call is silent by design: nobody is on the line, and the app plays no sound. Mute, Speaker and the keypad are only there to look like a call.
+
+WHY IT USES CALLKIT AND BACKGROUND MODES
+- CallKit shows the incoming call. The app is not available in mainland China for this reason.
+- "voip" lets CallKit show the call while the app is in the background or the phone is locked. The app does not use PushKit.
+- "audio" belongs to the audio session that CallKit gives to a call. The app does not record, and it does not ask for the microphone.
+- For a delay longer than 25 seconds, the app uses AlarmKit (iOS 26.1 or later) or a notification, both only with permission.
+
+OTHER THINGS TO KNOW
+- Settings > "Disguise icon" offers four other icons that we drew ourselves: a calculator, a notepad, the weather and a clock. They make the app less conspicuous on the home screen. iOS confirms every change, the name under the icon stays the same, and the app does not imitate those apps.
+- "Call me" is a shortcut for Siri, the Action button and Back Tap.
+- Contacts: the system picker returns the one person that the user chooses. The app does not read the address book.
+- The photo library text in Info.plist is there because a library that we use refers to it. The app never asks for photos.
+- The free version keeps one caller of the user's own. Sharing the app once or subscribing removes this limit. Sharing is optional. The subscription also removes the ads, and the premium screen restores purchases.

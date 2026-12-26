@@ -14,7 +14,32 @@
 
 ---
 
-## Latest — 26.12.26 09:07 / App Store Connect 에 앱 등록, iOS 시작 때 검은 화면의 원인 확인
+## Latest — 26.12.26 10:47 / TestFlight 업로드 준비, 실제 아이폰용 빌드 성공, App Store 글
+
+새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
+Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.
+
+### 이번에 한 것
+- [PR #34](https://github.com/Simon-YHKim/eject-button/pull/34) 머지. 아이폰 17 과 아이패드 녹화에서 시작할 때의 검은 화면이 사라진 것을 확인했다.
+- **`testflight.yml`**: 실제 아이폰용으로 빌드하고, `main` 에서 직접 시작하면 서명해서 TestFlight 에 올린다. 빌드는 GitHub 의 맥에서 성공했다(실행 51876768593). **서명과 업로드는 키가 없어서 아직 한 번도 돌지 않았다.**
+- 사진 보관함 안내 문구를 넣었다. Expo 에 든 `expo-file-system` 이 사진 기능을 참조해서, 문구가 없으면 Apple 이 업로드를 거절한다(ITMS-90683).
+- iOS 26.1 보다 낮은 아이폰에서 "1분" 이 보이지 않던 것을 고쳤다. 고를 때 알림 권한을 묻는다. 단위 테스트로만 확인했다.
+- App Store 용 한국어 글과 영어 심사 메모를 썼다(`mobile/store/app-store`). 실제 아이폰에서 본 화면과 맞춰 본 뒤에 쓴다.
+
+### 다음 1개
+**Simon:** `mobile/RELEASE.md` 6번대로 App Store Connect API 키를 만들고 저장소의 `testflight` 환경에 넣는다. 관리자 키라서 대신 만들지 않는다. 그러면 TestFlight 에 올려 아이폰에서 진짜 전화 화면을 볼 수 있다.
+
+### Simon 이 정할 것 · 막힌 것
+- 아이폰이 있는지, iOS 구독 가격, 은행 계좌와 세금 양식.
+- 개인정보 처리방침에 아이폰 앱이 있어야 한다. 없으면 Apple 이 거절한다. PR #29 에 초안을 넣었다. 머지하면 바로 공개되므로 Simon 이 읽고 정한다.
+- 나머지는 아래 26.12.26 00:44 블록과 같다.
+
+### 함정
+- 맥이 모자라면 iOS 작업이 15분 뒤 `cancelled` 로 끝난다(단계 0개). 코드 문제가 아니므로 `gh run rerun <id> --failed` 로 다시 건다.
+
+---
+
+## 26.12.26 09:07 / App Store Connect 에 앱 등록, iOS 시작 때 검은 화면의 원인 확인
 
 새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
 Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.

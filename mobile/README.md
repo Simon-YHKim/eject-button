@@ -32,7 +32,7 @@ The app does not run in Expo Go because it contains native code. Development bui
 | `npx expo-doctor`                                          | configuration and package versions               |
 | `cd android` and `./gradlew :eject-call:testDebugUnitTest` | tests of the Android call code, after a prebuild |
 
-`.github/workflows/mobile.yml` runs all of these for every pull request that changes `mobile/`. It also builds a debug APK and an app for the iOS simulator, which you can download from the run.
+`.github/workflows/mobile.yml` runs all of these for every pull request that changes `mobile/`. It also builds a debug APK and an app for the iOS simulator, which you can download from the run. `testflight.yml` builds the app for a real iPhone when the native parts change.
 
 ## Structure
 

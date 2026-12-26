@@ -1,0 +1,162 @@
+name: TestFlight
+
+# Never rename this file. The build number is the number of runs of this file, and App Store Connect
+# refuses a number that it already has for a version.
+on:
+  workflow_dispatch:
+  # Builds for a real iPhone, which mobile.yml does not, without signing or uploading anything.
+  pull_request:
+    paths:
+      - .github/workflows/testflight.yml
+      - mobile/app.json
+      - mobile/app.config.js
+      - mobile/package-lock.json
+      - mobile/plugins/**
+      - mobile/modules/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The app id that Google gives to everybody for test ads.
+  TEST_ADS: ^ca-app-pub-3940256099942544~
+
+jobs:
+  archive:
+    # Expo SDK 58 needs Xcode 26.4 or later. From April 2027, Apple only accepts builds of Xcode 27.
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      # Expo writes the number as text, so the build setting CURRENT_PROJECT_VERSION has no effect.
+      - run: plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" ios/EjectButton/Info.plist
+      - run: pod install
+        working-directory: mobile/ios
+      # A development signature would need a registered iPhone and a new certificate for every run. This
+      # one needs no Apple account and still carries the entitlements, which the export takes over.
+      - name: Archive with an ad hoc signature
+        env:
+          EXPO_PUBLIC_ADMOB_BANNER_IOS: ${{ vars.ADMOB_BANNER_IOS }}
+          EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ${{ vars.ADMOB_INTERSTITIAL_IOS }}
+        run: |
+          # The app shows no ads without these ids, and nothing else would say so.
+          if ! plutil -extract GADApplicationIdentifier raw ios/EjectButton/Info.plist | grep -q "$TEST_ADS"; then
+            for id in "$EXPO_PUBLIC_ADMOB_BANNER_IOS" "$EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS"; do
+              if [[ ! "$id" =~ ^ca-app-pub-3230287048532628/[0-9]+$ ]]; then
+                echo "::error::ADMOB_BANNER_IOS or ADMOB_INTERSTITIAL_IOS is not an ad id of this app."
+                exit 1
+              fi
+            done
+          fi
+          xcodebuild archive -workspace ios/EjectButton.xcworkspace -scheme EjectButton \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/EjectButton.xcarchive" -quiet \
+            CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            PROVISIONING_PROFILE_SPECIFIER= DEBUG_INFORMATION_FORMAT=dwarf-with-dsym
+      - name: Check what Apple would refuse
+        run: |
+          app="$RUNNER_TEMP/EjectButton.xcarchive/Products/Applications/EjectButton.app"
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$GITHUB_RUN_NUMBER"
+          # Code in the app refers to these features, so Apple wants a text for each.
+          for feature in AlarmKit Contacts PhotoLibrary UserTracking; do
+            plutil -extract "NS${feature}UsageDescription" raw "$app/Info.plist"
+          done
+          test -f "$app/PrivacyInfo.xcprivacy"
+          codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist"
+          plutil -extract 'com\.apple\.developer\.usernotifications\.time-sensitive' raw "$RUNNER_TEMP/entitlements.plist"
+      - name: Pack the archive
+        if: github.event_name == 'workflow_dispatch'
+        # The zip keeps the file permissions that the artifact upload would drop.
+        run: ditto -c -k --keepParent "$RUNNER_TEMP/EjectButton.xcarchive" "$RUNNER_TEMP/archive.zip"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: archive
+          path: ${{ runner.temp }}/archive.zip
+          if-no-files-found: error
+          # The upload has to be approved before the archive is deleted.
+          retention-days: 3
+
+  upload:
+    # Only a run that somebody starts on main gets the key of the Apple account.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: archive
+    environment: testflight
+    # A machine of its own: here no npm package or pod can read the key.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: archive
+          path: ${{ runner.temp }}
+      - name: Sign, check and upload
+        working-directory: ${{ runner.temp }}
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name of the environment testflight is not set."
+              exit 1
+            fi
+          done
+          ditto -x -k archive.zip .
+
+          # A build with Google's test ads must never reach the App Store.
+          internal_only=false
+          if plutil -extract GADApplicationIdentifier raw \
+            EjectButton.xcarchive/Products/Applications/EjectButton.app/Info.plist |
+            grep -q "$TEST_ADS"; then
+            internal_only=true
+          fi
+
+          # In a new folder, where the archive cannot have left a link with this name.
+          keys=$(mktemp -d)
+          trap 'rm -rf "$keys"' EXIT
+          (umask 077 && tr -d '\r' <<< "$ASC_KEY_P8" > "$keys/AuthKey.p8")
+
+          plutil -create xml1 options.plist
+          plutil -insert method -string app-store-connect options.plist
+          plutil -insert destination -string export options.plist
+          plutil -insert signingStyle -string automatic options.plist
+          plutil -insert teamID -string "$APPLE_TEAM_ID" options.plist
+          plutil -insert manageAppVersionAndBuildNumber -bool false options.plist
+          plutil -insert testFlightInternalTestingOnly -bool "$internal_only" options.plist
+
+          # Everybody can read this log, and xcodebuild names the owner of the account in some messages.
+          distribute() {
+            plutil -replace destination -string "$1" options.plist
+            if ! xcodebuild -exportArchive -archivePath EjectButton.xcarchive -exportPath "$1" \
+              -exportOptionsPlist options.plist -allowProvisioningUpdates \
+              -authenticationKeyPath "$keys/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" > "$1.log" 2>&1; then
+              grep -i 'error' "$1.log" |
+                sed -E 's/(Team|team) "[^"]*"/\1 "***"/g; s/((Distribution|Development|Developer): )[^"]*/\1***/g'
+              return 1
+            fi
+          }
+
+          distribute export
+          unzip -q export/*.ipa -d ipa
+          codesign -d --entitlements - --xml ipa/Payload/EjectButton.app > entitlements.plist 2> /dev/null
+          plutil -extract 'com\.apple\.developer\.usernotifications\.time-sensitive' raw entitlements.plist
+
+          distribute upload
