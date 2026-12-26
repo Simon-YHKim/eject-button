@@ -14,7 +14,7 @@ const CALLS_BEFORE_REVIEW = 3;
 /** The last call may have been a real emergency. Its surroundings should be over by now. */
 const CALM_AFTER_CALL = 10 * 60_000;
 
-/** `ios.appStoreUrl` from app.json. It is empty until the app has an App Store page. */
+/** `ios.appStoreUrl` from app.json. The page opens once the app is released. */
 function appStoreUrl(): string | null {
   return Platform.OS === 'ios' ? StoreReview.storeUrl() : null;
 }

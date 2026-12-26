@@ -43,13 +43,15 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 ## 5. App Store: steps for the owner
 
 - [x] Join the Apple Developer Program and accept its license agreement (2026-12-25).
-- [ ] Accept the new agreement for paid apps under [Business](https://appstoreconnect.apple.com/business) in App Store Connect. Until then Apple lets nobody create an app. The same page asks for a bank account and for a Korean and a US tax form, which selling the subscription needs.
+- [x] Accept the agreement for paid apps (2026-12-26).
+- [ ] Add a bank account and fill in the Korean and the US tax form under [Business](https://appstoreconnect.apple.com/business) in App Store Connect. The agreement becomes active after that. Selling the subscription needs it.
 - [x] Decide the name under the icon. It is the same as on Android. iOS is expected to show it on the call screen, so look at it in the test on a real iPhone.
 - [x] Register the app ID `com.simonykim.ejectbutton` with the Time Sensitive Notifications capability (2026-12-26).
-- [ ] Create the app "비상탈출" in App Store Connect. Leave out mainland China, where Apple does not accept CallKit.
+- [x] Create the app "비상탈출" in App Store Connect (2026-12-26). It is available in 174 countries: all but mainland China, where Apple does not accept CallKit.
+- [ ] Set the price of the app to free.
 - [ ] Create the subscription `eject_premium_monthly`.
 - [ ] AdMob: add an iOS app. Replace the test id `iosAppId` in `app.json`, set `EXPO_PUBLIC_ADMOB_BANNER_IOS` and `EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS`, create the consent and IDFA messages, and add [Google's `SKAdNetworkItems`](https://developers.google.com/admob/ios/privacy/strategies) as `skAdNetworkItems`.
-- [ ] Put the App Store address into `ios.appStoreUrl` in `app.json`.
+- [x] Put the App Store address into `ios.appStoreUrl` in `app.json`.
 - [ ] Raise `ios.buildNumber` in `app.json` for every upload.
 - [ ] Test on a real iPhone with TestFlight. CallKit does not ring on a simulator, so nobody has seen the call screen yet. Try a caller from the contacts who has a photo or poster, one without, and a typed name.
 - [ ] Book an App Review appointment before the first submission. The review notes say that the app calls only the user's own phone, that no number is dialled, and how to start a call in 10 seconds, with a video from a real iPhone.
