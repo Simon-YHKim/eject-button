@@ -14,7 +14,31 @@
 
 ---
 
-## Latest — 26.12.26 10:47 / TestFlight 업로드 준비, 실제 아이폰용 빌드 성공, App Store 글
+## Latest — 26.12.26 13:33 / App Store 스크린샷, 13인치 아이패드 배치, 아이패드 검은 화면의 원인
+
+새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
+Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.
+
+### 이번에 한 것
+- [PR #35](https://github.com/Simon-YHKim/eject-button/pull/35) 머지: TestFlight 업로드 준비와 App Store 글. "1분" 을 고르고 알림을 허용하는 순간 앱이 먼저 활성화되면 25초로 줄어들 수 있던 것도 막았다.
+- [PR #37](https://github.com/Simon-YHKim/eject-button/pull/37): 세로로 세운 13인치 아이패드는 이제 한 칸 배치다. App Store 스크린샷 12장을 `mobile/store/app-store/ko/screenshots` 에 넣었다(아이폰 17, 17 Pro Max, 13인치 아이패드. 시뮬레이터에서 찍었고 전화 화면은 없다).
+- **CI 의 아이패드에서 앱이 까맣게 나온 적이 있다. 앱 버그가 아니다.** 기록에 남은 56번의 실행 중 2번이고, 둘 다 화면을 돌린 직후에 앱을 껐다 켰다. 그 2번에만 iOS 가 앱을 여는 전환이 없었고, 앱은 떠 있는데 화면과 터치가 연결되지 않았다. 화면을 돌린 뒤 바로 다시 켜지 않게 `mobile/.maestro/ios.yaml` 의 순서를 바꿨다. 실제 아이패드에서는 확인하지 않았다.
+
+### 다음 1개
+**Simon:** `mobile/RELEASE.md` 6번대로 App Store Connect API 키를 만들고 저장소의 `testflight` 환경에 넣는다. 관리자 키라서 대신 만들지 않는다. 그러면 TestFlight 에 올려 아이폰에서 진짜 전화 화면을 볼 수 있다.
+
+### Simon 이 정할 것 · 막힌 것
+- [PR #29](https://github.com/Simon-YHKim/eject-button/pull/29)(개인정보 처리방침)와 [PR #36](https://github.com/Simon-YHKim/eject-button/pull/36)(도움말 페이지, App Store 지원 주소로 쓸 곳). 머지하면 바로 공개되므로 Simon 이 읽고 정한다. 둘 다 App Store 심사에 필요하다.
+- 아이폰이 있는지, iOS 구독 가격, 은행 계좌와 세금 양식, EU 판매자 여부.
+- 나머지는 아래 26.12.26 00:44 블록과 같다.
+
+### 함정
+- 시험 기록의 요소 목록에는 Google 광고 동의 창("My data preferences")이 늘 들어 있다. SDK 가 미리 만들어 숨겨 둔 것이고, 화면에 뜬 것이 아니다.
+- 맥이 모자라면 iOS 작업이 15분 뒤 `cancelled` 로 끝난다(단계 0개). 코드 문제가 아니므로 `gh run rerun <id> --failed` 로 다시 건다.
+
+---
+
+## 26.12.26 10:47 / TestFlight 업로드 준비, 실제 아이폰용 빌드 성공, App Store 글
 
 새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
 Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.

@@ -40,10 +40,6 @@ name: The app opens and counts down
 - waitForAnimationToEnd
 - takeScreenshot: 7-add-caller
 - tapOn: Cancel
-- setOrientation: LANDSCAPE_LEFT
-- waitForAnimationToEnd
-- takeScreenshot: 8-landscape
-- setOrientation: PORTRAIT
 
 # Korean, and the dark theme
 - launchApp:
@@ -54,7 +50,15 @@ name: The app opens and counts down
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 4000
-- takeScreenshot: 9-korean
+- takeScreenshot: 8-korean
+
+# Do not open the app right after this: iPadOS sometimes does not show an app that starts just after
+# the screen turned. The screen stays black, although the app runs.
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: 9-landscape
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
 - tapOn: 설정
 - tapOn: 테마.*
 - tapOn: 어둡게
