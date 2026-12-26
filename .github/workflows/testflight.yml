@@ -28,8 +28,8 @@ env:
 jobs:
   archive:
     # Expo SDK 58 needs Xcode 26.4 or later. From April 2027, Apple only accepts builds of Xcode 27.
-    # Intel, because the wait for the other Macs is sometimes so long that GitHub gives up.
-    runs-on: macos-26-intel
+    # An Intel Mac needs over an hour for this. If GitHub finds no other Mac, run the job again.
+    runs-on: macos-26
     timeout-minutes: 60
     defaults:
       run:
@@ -98,9 +98,10 @@ jobs:
     needs: archive
     environment: testflight
     # A machine of its own: here no npm package or pod can read the key.
-    # Intel for the same reason, and here every new try needs a new approval.
+    # Intel Macs are slow but free at once. GitHub sometimes finds no other Mac and gives up, and here
+    # every new try needs a new approval.
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/download-artifact@v8
         with:
