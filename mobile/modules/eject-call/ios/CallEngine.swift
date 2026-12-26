@@ -66,6 +66,7 @@ public final class CallEngine: NSObject {
       finish(.realCall)
       return false
     }
+    if let profile = CallStore.profile { ringing.follow(profile) }
     ringing.phase = .ringing
     call = ringing
     CallStore.waitingCall = nil
@@ -91,7 +92,7 @@ public final class CallEngine: NSObject {
     update.supportsGrouping = false
     update.supportsUngrouping = false
     update.supportsDTMF = true
-    provider.configuration = Self.configuration(ringtone: ringing.profile.ringtone)
+    provider.configuration = Self.configuration(for: ringing)
 
     let shown = await withCheckedContinuation { (report: CheckedContinuation<Bool, Never>) in
       self.report = report
@@ -153,6 +154,7 @@ public final class CallEngine: NSObject {
     guard let ended = call else { return }
     call = nil
     timer?.cancel()
+    UIDevice.current.isProximityMonitoringEnabled = false
     CallStore.waitingCall = nil
     // An alarm gets through a Focus that refused the call. Its buttons remove what is left.
     if reason != .failed { BackupAlerts.remove(ended.id) }
@@ -175,6 +177,11 @@ public final class CallEngine: NSObject {
     timer?.cancel()
     call?.phase = .inCall
     call?.answeredAt = Date()
+    // A real call starts at the ear. With a category for playback only, iOS turns the speaker on.
+    // Nothing records, so iOS should not ask for the microphone. See the test list in README.md.
+    try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .voiceChat)
+    // Turns the screen off at the ear while our own call screen is open. A cheek could hang up.
+    UIDevice.current.isProximityMonitoringEnabled = true
     publish()
   }
 
@@ -217,13 +224,15 @@ public final class CallEngine: NSObject {
     backgroundTask = .invalid
   }
 
-  private static func configuration(ringtone: Bool) -> CXProviderConfiguration {
-    let configuration = CXProviderConfiguration()
+  private static func configuration(for call: Call) -> CXProviderConfiguration {
+    // iOS shows the name of the app above the caller, which gives the call away. Apple no longer
+    // supports a name of our own, and there is no other way to ask for one.
+    let configuration = CXProviderConfiguration(localizedName: call.profile.accountName ?? "")
     configuration.supportedHandleTypes = [.generic, .phoneNumber]
     configuration.maximumCallGroups = 1
     configuration.maximumCallsPerCallGroup = 1
     configuration.includesCallsInRecents = false
-    configuration.ringtoneSound = ringtone ? nil : "silence.wav"
+    configuration.ringtoneSound = call.profile.ringtone ? nil : "silence.wav"
     configuration.iconTemplateImageData = icon
     return configuration
   }
@@ -269,9 +278,9 @@ extension CallEngine: CXProviderDelegate, CXCallObserverDelegate {
     action.fulfill()
   }
 
-  nonisolated public func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
-    // Playback only: nobody is listening, so the microphone is never used.
-    try? audioSession.setCategory(.playback)
+  nonisolated public func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+    // The default. Otherwise an ad after the call would play at the ear.
+    try? audioSession.setCategory(.soloAmbient)
   }
 
   nonisolated public func callObserver(_ callObserver: CXCallObserver, callChanged other: CXCall) {

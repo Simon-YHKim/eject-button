@@ -15,7 +15,7 @@
 - **2.5.4, background modes.** `voip` and `audio` are meant for real calls and sound. This app has neither a server nor sound during the call. This is the most likely reason for a rejection.
 - **1.1.6, false information and trick calls.** Describe the app as what it is: a simulated call to the user's own phone, as a way out of an uncomfortable situation. Do not hide from the reviewer that the call is not real, and do not advertise tricks on other people.
 - **5.2.5, looking like Apple.** The preview is our own drawing. The disguise icons must not look like Apple's Calculator, Notes, Weather or Clock.
-- iOS shows the app's name on the call screen, so the name can give the call away.
+- iOS shows the app's name on the call screen, so the name can give the call away. `CallEngine` asks for "Mobile" instead through `localizedName`, which Apple marks as "No longer supported" since iOS 14. If a real iPhone still shows the app's name, remove it again.
 - Apps with CallKit are not allowed in the App Store of China.
 
 A paid developer account is needed for TestFlight, the App Store and time-sensitive notifications.
@@ -33,6 +33,9 @@ The simulator cannot answer these. Test on iOS 16.4 to 18 and on iOS 26.1 or lat
 7. A real call during the countdown, while ringing and during the call.
 8. "Call me" from Siri, the Action button and Back Tap, locked and right after a restart. Try Siri in every language.
 9. Answer while locked, then unlock and open the app. End the call from both places.
-10. Ringtone off: is it silent, and does it still vibrate? No microphone sign may appear.
+10. Ringtone off: is it silent, and does it still vibrate? Neither a microphone sign nor a question about the microphone may appear.
 11. The call must not appear in the Recents of the Phone app.
 12. Each disguise icon, and back to the normal one.
+13. Answer on the lock screen and in the app: is the speaker off, and does the screen go dark at the ear?
+
+Results on iOS 26.3.1 (26.12.26, build 5): the call rings now and after 10 seconds with the phone locked, and a caller from the contacts works. The app's name is above the caller. The speaker was on after answering on the lock screen, and the screen stayed on at the ear.

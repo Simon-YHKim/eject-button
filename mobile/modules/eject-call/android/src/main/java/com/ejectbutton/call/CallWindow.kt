@@ -21,13 +21,10 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
-/**
- * A window over everything but the status bar. Creating it throws if the permission is gone.
- * [onVolumeKey] returns true to keep a key from changing the volume.
- */
+/** A window over everything but the status bar. Creating it throws if the permission is gone. */
 class CallWindow(
     context: Context,
-    private val onVolumeKey: () -> Boolean,
+    private val onVolumeKey: (VolumeStep) -> Unit,
     content: @Composable () -> Unit,
 ) : AutoCloseable {
     private val windows = context.getSystemService(WindowManager::class.java)
@@ -76,14 +73,20 @@ class CallWindow(
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         }
 
-        override fun dispatchKeyEvent(event: KeyEvent): Boolean = when {
-            // Back closes a list, but it does not end a real call either.
-            event.keyCode == KeyEvent.KEYCODE_BACK -> {
-                if (event.action == KeyEvent.ACTION_UP) owner.onBackPressedDispatcher.onBackPressed()
-                true
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            val step = stepOf(event.keyCode)
+            return when {
+                // Back closes a list, but it does not end a real call either.
+                event.keyCode == KeyEvent.KEYCODE_BACK -> {
+                    if (event.action == KeyEvent.ACTION_UP) owner.onBackPressedDispatcher.onBackPressed()
+                    true
+                }
+                step != null -> {
+                    if (event.action == KeyEvent.ACTION_DOWN) onVolumeKey(step)
+                    true
+                }
+                else -> super.dispatchKeyEvent(event)
             }
-            stepOf(event.keyCode) != null && onVolumeKey() -> true
-            else -> super.dispatchKeyEvent(event)
         }
     }
 

@@ -56,7 +56,9 @@ export async function maybeAskForReview(): Promise<void> {
   if (AppState.currentState !== 'active' || EjectCall.getState().phase !== 'idle') return;
 
   const [last] = EjectCall.getHistory();
-  const lastCallEnded = (last?.at ?? 0) + (last?.durationSeconds ?? 0) * 1000;
+  // The user may have cleared the history straight after a call.
+  if (!last) return;
+  const lastCallEnded = (last.at ?? 0) + last.durationSeconds * 1000;
   if (Date.now() - lastCallEnded < CALM_AFTER_CALL) return;
 
   updateSettings({ reviewRequested: true });

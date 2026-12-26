@@ -2,7 +2,7 @@
 
 > Play Console 심사 시 "App content" 섹션에서 민감 권한·기능마다
 > 서면 정당화 (justification) 를 요구한다. 아래 문구는 각 항목 폼에
-> 그대로 붙여넣을 수 있도록 정리한 초안이다.
+> 그대로 붙여넣을 수 있도록 정리한 초안이다. **새 앱 2.0(`mobile/`) 기준**이다.
 >
 > 앱 ID: `com.simonykim.ejectbutton`
 > 앱 이름: **Eject Button — Escape Call**
@@ -44,11 +44,11 @@
 **카테고리**: Restricted permission — Android 14+ (API 34+) 부터
 `<property>` 선언과 함께 Play 심사 전용 justification 필수.
 
-**매니페스트 현황** (`app/src/main/AndroidManifest.xml`):
+**매니페스트 현황** (`mobile/modules/eject-call/android/src/main/AndroidManifest.xml`):
 ```xml
 <service
-    android:name=".service.FakeCallOverlayService"
-    android:foregroundServiceType="specialUse">
+    android:name="com.ejectbutton.call.CallService"
+    android:foregroundServiceType="specialUse|mediaPlayback">
     <property
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
         ... />
@@ -56,25 +56,32 @@
 ```
 
 **Justification (EN)**
-> Our foreground service runs continuously while the user has armed the
-> "shake to eject" or "volume-button to eject" modes so that accelerometer
-> and key events can be captured reliably even when the screen is off or
-> another app is in focus. No other foregroundServiceType accurately
-> describes this use case: it is not media playback, location, camera,
-> microphone, data sync, phone call, remote messaging, health, or
-> connected device. It is user-initiated sensor monitoring for the sole
-> purpose of triggering the simulated call on demand. The service stops
-> itself when the user disarms the mode or the simulated call ends.
+> Our foreground service runs only for something the user has started: while
+> the "shake" or "volume button" trigger is armed, during the delay the user
+> has chosen, and while the simulated call is on screen. It keeps the
+> accelerometer and the volume buttons working as triggers when the screen is
+> off or another app is in use. No other foregroundServiceType describes the
+> shake trigger, the delay and the simulated call. The service stops itself
+> when the user disarms the trigger or the simulated call ends.
 
 **Justification (KO)**
-> 본 서비스는 사용자가 "흔들기로 탈출" 또는 "볼륨 버튼으로 탈출" 모드를
-> 활성화한 동안에만 실행되며, 화면이 꺼져 있거나 다른 앱이 포커스인
-> 상태에서도 가속도 센서·키 이벤트를 안정적으로 감지해 즉시 가짜 수신
-> 전화를 띄우기 위한 목적입니다. 이 용도는 mediaPlayback / location /
-> camera / microphone / dataSync / phoneCall / remoteMessaging / health /
-> connectedDevice 등 기존 type 어느 것과도 부합하지 않아 specialUse 를
-> 사용합니다. 사용자가 해당 모드를 끄거나 가짜 전화가 종료되면 서비스도
-> 자동 중지됩니다.
+> 본 서비스는 사용자가 직접 시작한 일이 있을 때만 실행됩니다. 흔들기 또는
+> 볼륨 버튼 트리거를 켜 둔 동안, 사용자가 고른 대기 시간 동안, 그리고 가짜
+> 전화가 화면에 떠 있는 동안입니다. 화면이 꺼져 있거나 다른 앱을 쓰는 중에도
+> 가속도 센서와 볼륨 버튼을 감지하는 데 필요합니다. 흔들기, 대기 시간, 가짜
+> 전화는 다른 foregroundServiceType 어느 것에도 해당하지 않습니다. 사용자가
+> 트리거를 끄거나 가짜 전화가 끝나면 서비스도 스스로 멈춥니다.
+
+### 2-1. FOREGROUND_SERVICE_MEDIA_PLAYBACK
+
+볼륨 버튼 트리거를 켜 둔 동안에만 `mediaPlayback` 유형을 함께 쓴다. 들리는 미디어는 재생하지 않는다.
+이 유형의 원래 용도와 다르므로 폼에 사실대로 적는다.
+
+**Justification (EN)**
+> Used only while the user has armed the volume button trigger. Android
+> delivers volume buttons to an app with the screen off only through an active
+> media session, so the service holds one. The app plays no audible media. The
+> buttons are used only to recognise the pattern the user has recorded.
 
 ---
 
@@ -85,7 +92,9 @@
 **Justification**
 > Used only to detect whether a real incoming call is in progress so that
 > the app can suppress its simulated call overlay and avoid interfering
-> with genuine phone activity. Call log content, caller identity, and
+> with genuine phone activity, and to see whether the user has switched on the
+> calling account of the app, which the phone's own call screen needs. Call log
+> content, caller identity, and
 > subscriber info are never read. No phone-state data leaves the device.
 
 ---
@@ -133,22 +142,24 @@ No promotional push notifications are sent.
 
 ---
 
-## 7. CAMERA + Camera Flash
+## 7. USE_FULL_SCREEN_INTENT · SCHEDULE_EXACT_ALARM
 
-**카테고리**: Sensitive permission — **주의**: 카메라 권한 선언은 Play 리뷰에서 "사진/동영상 촬영" 으로 해석될 수 있음.
+카메라 권한은 쓰지 않는다. 출시 매니페스트에도 없으니 CAMERA 항목은 적지 않는다.
 
-**Justification**
-> The camera permission is requested **exclusively to toggle the camera
-> flash LED** as an optional visual ring indicator when the simulated
-> incoming call arrives. The app does not open the camera preview,
-> capture photos or video, or access any camera imagery. If the future
-> CameraX API allows flashlight-only access without CAMERA permission,
-> we will migrate. The feature is user-opt-in and can be disabled in
-> Settings → "Ring flash".
+**USE_FULL_SCREEN_INTENT (EN)**
+> The core feature of the app is a simulated incoming call that the user has
+> scheduled. On phones that do not let the app open its call screen over the
+> lock screen, a full-screen notification opens it. It is never used for
+> advertising or for anything the user has not started.
 
-> ⚠️ **대안 검토 필요**: Android 12+ 부터 `CameraManager.setTorchMode()`
-> 는 CAMERA 권한 없이도 Flashlight 만 토글 가능 (특정 OEM 제외).
-> 가능하면 권한 자체를 제거하는 쪽이 심사 리스크가 낮다.
+**SCHEDULE_EXACT_ALARM (EN)**
+> The user chooses after how many seconds or minutes the simulated call should
+> ring. An exact alarm makes it ring at that moment while the phone sleeps. It
+> is set only for a call the user has just scheduled, and removed when the user
+> cancels it. Without the permission the app keeps the phone awake instead.
+
+> ⚠️ 가짜 전화가 "전화 수신" 기능으로 인정될지는 Google 이 판단한다. 거절되면 이 권한 없이 낼 수 있다:
+> 잠금 화면에 통화 화면을 바로 열지 못하는 일부 폰에서만 차이가 난다.
 
 ---
 
@@ -174,7 +185,7 @@ Firebase Analytics + AdMob 둘 다 Advertising ID 를 사용한다. 체크 안 �
 
 ## 10. Subscription / Billing
 
-**Play Billing Library 7.0.0** 사용 중. Play Console → Monetization →
+**Play Billing Library 9.1.0** 사용 중. Play Console → Monetization →
 In-app products / Subscriptions 에서 아래 항목을 등록해야 한다:
 
 - 월간 구독 SKU (이름·설명·가격 — `PLAY_STORE_ASO.md` 참조)
@@ -202,10 +213,10 @@ In-app products / Subscriptions 에서 아래 항목을 등록해야 한다:
 
 ## 제출 전 체크
 
-- [ ] targetSdk 35 (2026 년 Play 요구사항 충족)
+- [ ] targetSdk 36 (2026 년 Play 요구사항 충족)
 - [ ] versionCode CI auto-bump 동작 확인
 - [ ] Privacy Policy URL 접근 가능 여부 (Cloudflare Pages 404 체크)
 - [ ] 릴리즈 AAB 빌드 성공 + GitHub Release artifacts 확인
 - [ ] SHA-1 / SHA-256 upload key 지문을 Firebase 콘솔 + AdMob 에 등록
 - [ ] AdMob 프로덕션 광고 ID 로 교체 (현재 테스트 ID)
-- [ ] Microsoft Clarity project ID 프로덕션 값 확인
+- [ ] Microsoft Clarity 를 쓴다고 적은 답이 남아 있지 않은지 확인 (2.0 에서 제거)

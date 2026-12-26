@@ -163,7 +163,7 @@ class CallServiceTest {
     // While it rings
 
     @Test
-    fun `a volume key silences the phone but does not end the call`() {
+    fun `a volume key silences the phone, and later changes the volume of the call`() {
         ring()
         val key = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN)
         assertTrue(isVibrating())
@@ -173,7 +173,12 @@ class CallServiceTest {
 
         controller.answer()
         settle()
-        assertFalse("in the call it changes the volume", windows.single().dispatchKeyEvent(key))
+        // Robolectric starts every other volume at 0 and cannot lower it, so this is the volume of the call.
+        val audio = app.getSystemService(AudioManager::class.java)
+        audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, 3, 0)
+        assertTrue(windows.single().dispatchKeyEvent(key))
+        assertTrue(windows.single().dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_DOWN)))
+        assertEquals("one press is one step", 2, audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL))
     }
 
     @Test

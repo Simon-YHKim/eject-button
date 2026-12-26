@@ -32,6 +32,17 @@ const FORMATS: Record<string, string[]> = {
   GB: ['07700 900###'],
 };
 
+/** Where only these numbers have the groups above. A landline there is written in another way. */
+const SAME_GROUPS: Record<string, RegExp> = {
+  KR: /^010/,
+  CN: /^1/,
+  TW: /^09/,
+  JP: /^0[5-9]0/,
+  MX: /^(33|55|56|81)/,
+  IN: /^[6-9]/,
+  GB: /^07/,
+};
+
 const pick = <T>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
 
 /** Empty for a region we have no format for: the call screen then only says "Mobile". */
@@ -52,6 +63,7 @@ export function formatNumber(raw: string, region: string | null | undefined): st
   if (!format || /^\+|[,;x#*]/i.test(number) || digits.length !== format.replace(/[^\d#]/g, '').length) {
     return number;
   }
+  if (SAME_GROUPS[region ?? '']?.test(digits) === false) return number;
   let index = 0;
   return format.replace(/[\d#]/g, () => digits[index++]);
 }

@@ -67,8 +67,15 @@ export default function RootLayout() {
 function useAfterCall() {
   const { phase } = useCallState();
   const answered = useRef(false);
+  const cameFromElsewhere = useRef(false);
   useEffect(() => {
-    if (phase === 'inCall') answered.current = getSettings().introSeen;
+    // iOS opens the app when the user answers in another one. An ad there would be over that app.
+    if (phase === 'ringing') {
+      cameFromElsewhere.current = Platform.OS === 'ios' && AppState.currentState === 'background';
+    }
+    if (phase === 'inCall') {
+      answered.current = getSettings().introSeen && !cameFromElsewhere.current;
+    }
     // A tap on "Turn off" makes the phase idle later, and that is no moment for an ad.
     if (phase === 'armed') answered.current = false;
     if (phase !== 'idle' || !answered.current) return;
