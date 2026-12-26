@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: |
           cd "$RUNNER_TEMP"
-          gh run download 51868717308 -R "$GITHUB_REPOSITORY" -n ios-simulator-app
+          gh run download 51884093593 -R "$GITHUB_REPOSITORY" -n ios-simulator-app
           ditto -x -k EjectButton.app.zip .
           curl -fsSLO https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
           echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
@@ -33,7 +33,7 @@ jobs:
             xcrun simctl boot "$device"
             xcrun simctl bootstatus "$device" -b
             xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifiMode active \
-              --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+              --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
             xcrun simctl install "$device" "$RUNNER_TEMP/EjectButton.app"
             "$RUNNER_TEMP/maestro/bin/maestro" test --test-output-dir="$RUNNER_TEMP/screens/$device" \
               mobile/.maestro/app-store.yaml

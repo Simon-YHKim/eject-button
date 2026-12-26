@@ -14,11 +14,6 @@ name: Screens for the App Store
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: 1-home
-- tapOn: 10초
-- tapOn: 지금 전화 받기
-- takeScreenshot: 2-countdown
-- tapOn: 취소
-- waitForAnimationToEnd
 - tapOn: 추가
 - waitForAnimationToEnd
 - takeScreenshot: 3-add-caller
@@ -27,3 +22,9 @@ name: Screens for the App Store
 - tapOn: 앱 안 열고 전화 부르기.*
 - waitForAnimationToEnd
 - takeScreenshot: 4-without-opening
+- tapOn: 닫기
+- waitForAnimationToEnd
+- tapOn: 10초
+# Last, because a slow simulator lets the call fail before the flow can cancel it.
+- tapOn: 지금 전화 받기
+- takeScreenshot: 2-countdown
