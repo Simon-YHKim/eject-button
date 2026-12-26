@@ -1,0 +1,60 @@
+name: Trial black iPad
+on:
+  push:
+    branches: [trial/ipad-black]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  starts:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: old, run: "51881641336" }
+          - { app: new, run: "51884093593" }
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAESTRO_CLI_NO_ANALYTICS: true
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+      DEVICE: iPad (A16)
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          cd "$RUNNER_TEMP"
+          gh run download ${{ matrix.run }} -R "$GITHUB_REPOSITORY" -n ios-simulator-app
+          ditto -x -k EjectButton.app.zip .
+          curl -fsSLO https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
+          unzip -q maestro.zip
+          mkdir -p screens
+      - run: |
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$RUNNER_TEMP/EjectButton.app"
+          cd "$RUNNER_TEMP/screens"
+          xcrun simctl spawn "$DEVICE" log stream --style compact --level debug --predicate \
+            '(process == "EjectButton" AND subsystem != "com.apple.dt.xctest" AND NOT subsystem CONTAINS "WebKit") OR (process IN {"SpringBoard", "backboardd"} AND eventMessage CONTAINS "ejectbutton")' > app.log &
+          for flow in plain rotate; do
+            "$RUNNER_TEMP/maestro/bin/maestro" test --test-output-dir="$PWD/$flow" \
+              "$GITHUB_WORKSPACE/mobile/.maestro/$flow.yaml" || true
+          done
+          kill %1
+          uptime
+          python3 -m pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          import glob
+          from PIL import Image
+          for f in sorted(glob.glob("**/takeScreenshot/*.png", recursive=True)):
+              g = Image.open(f).convert("L").resize((40, 60)).getdata()
+              dark = sum(p < 8 for p in g) / len(g)
+              print(f"{f.split('/')[-1]:28} black {dark:.2f}", "<<<" if dark > 0.9 else "")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: black-${{ matrix.app }}
+          path: ${{ runner.temp }}/screens

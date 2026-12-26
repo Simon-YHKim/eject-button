@@ -1,0 +1,38 @@
+appId: com.simonykim.ejectbutton
+name: Repeated starts
+---
+- launchApp:
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 120000
+- tapOn: Look around first
+- extendedWaitUntil:
+    visible: Call me now
+    timeout: 60000
+- repeat:
+    times: 10
+    commands:
+      - evalScript: ${output.n = (output.n || 0) + 1}
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - setOrientation: PORTRAIT
+      - launchApp:
+          arguments:
+            AppleLanguages: (ko)
+      - extendedWaitUntil:
+          visible: 지금 전화 받기
+          timeout: 120000
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: rotate-${output.n}-home
+      - tapOn:
+          text: 설정
+          optional: true
+      - extendedWaitUntil:
+          visible: 테마.*
+          timeout: 15000
+          optional: true
+      - takeScreenshot: rotate-${output.n}-settings
