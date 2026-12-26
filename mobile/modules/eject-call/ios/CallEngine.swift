@@ -278,6 +278,11 @@ extension CallEngine: CXProviderDelegate, CXCallObserverDelegate {
     action.fulfill()
   }
 
+  nonisolated public func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+    // The default. Otherwise an ad after the call would play at the ear.
+    try? audioSession.setCategory(.soloAmbient)
+  }
+
   nonisolated public func callObserver(_ callObserver: CXCallObserver, callChanged other: CXCall) {
     guard !other.hasEnded else { return }
     let id = other.uuid
