@@ -14,7 +14,22 @@
 
 ---
 
-## Latest — 26.12.26 18:15 / 진짜 iPhone 첫 테스트 결과와 수정, 옛 앱 문제 목록 대조
+## Latest — 26.12.27 01:05 / 빌드 9 업로드가 두 번 취소됨, 업로드를 Intel 맥으로 옮김
+
+배경과 iPhone 테스트 결과는 바로 아래 26.12.26 18:15 블록에 있다.
+
+- **빌드 2.0.0 (9) 는 올라가지 않았다.** Simon 이 두 번 승인했지만(실행 51917829609) arm64 맥이 모자라 업로드 작업이 시작도 못 하고 취소됐다. 코드 문제가 아니다.
+- 다시 걸 때마다 새 승인이 필요해서, 업로드 작업만 `macos-26-intel` 로 옮겼다. Intel 맥에서 서명과 업로드가 되는지는 다음 실행에서 처음 확인된다.
+- 실행 51917829609 는 다시 걸지 않는다. 다음 빌드에는 PR #40(한 시간이 넘는 시간 표시)도 들어간다.
+
+### 다음 1개
+**Simon:** [TestFlight 워크플로](https://github.com/Simon-YHKim/eject-button/actions/workflows/testflight.yml)에서 `main` 의 가장 최근 실행을 승인하고, TestFlight 에서 새 빌드(9보다 큰 번호)로 업데이트한다. 볼 것은 아래 블록의 "다음 1개"와 같다.
+
+정할 것과 막힌 것도 아래 블록과 같다.
+
+---
+
+## 26.12.26 18:15 / 진짜 iPhone 첫 테스트 결과와 수정, 옛 앱 문제 목록 대조
 
 새 앱(Expo, Android + iOS)의 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
 Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 스토어에 공개하지 않았고, iOS 만 TestFlight 내부 테스트에 있다.
