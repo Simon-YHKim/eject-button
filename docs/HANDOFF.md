@@ -14,12 +14,13 @@
 
 ---
 
-## Latest — 26.12.26 08:54 / iOS 시작 때 검은 화면의 원인 확인, Apple 계약 · 처리방침 PR 은 Simon 대기
+## Latest — 26.12.26 09:07 / App Store Connect 에 앱 등록, iOS 시작 때 검은 화면의 원인 확인
 
 새 앱(Expo, Android + iOS)이 `main` 에 있다. 코드는 `mobile/`, 설명은 `mobile/README.md` · `mobile/DESIGN.md`, 출시 절차는 `mobile/RELEASE.md`, 결정은 `DECISIONS.md`.
 Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱은 아직 어디에도 배포하지 않았다.
 
 ### 이번에 한 것
+- **App Store Connect 에 앱 "비상탈출" 을 만들었다**(Apple ID 6852265824, 기본 언어 한국어, SKU `ejectbutton-ios`, 전체 액세스). Simon 이 유료 앱 계약에 동의했고, 상태는 "사용자 정보 대기 중" 이다. 중국 본토를 뺀 174개 국가에서 쓸 수 있게 정했다. 아직 아무것도 제출하지 않았다.
 - iOS 녹화에서 스플래시 앞에 검은 화면이 1~2초 나왔다. **앱이 아니라 CI 빌드의 문제다.** 서명이 없는 앱은 iOS 가 시작 화면 파일을 읽지 않는다(로그: `Security error -67056 reading resource from bundle`). 같은 앱에 임시 서명만 붙이면 검은 화면이 사라진다. `mobile.yml` 이 이제 시뮬레이터용 앱에 임시 서명을 붙인다.
 - 서명한 앱의 아이폰 17 녹화에서 새 움직임을 확인했다: 스플래시에서 버튼이 제자리로 옮겨 가고, 사람이 문으로 나갔다가 다시 들어온다.
 
@@ -28,11 +29,12 @@ Play 에 올라간 앱은 여전히 `app/` 에서 만든 1.7.5(1092)다. 새 앱
 - 앱의 테마를 폰과 다르게 고르면 스플래시는 폰의 테마로 나온다. Android 에서 앱 전체의 어둡기를 바꾸면(`setApplicationNightMode`) 맞출 수 있지만, 그러면 앱이 그린 전화 화면도 폰의 진짜 전화 화면과 달라질 수 있어서 쓰지 않는다.
 
 ### 다음 1개
-**Simon:** [App Store Connect 의 비즈니스](https://appstoreconnect.apple.com/business)에 로그인하고 "유료 앱 계약" 줄의 "약관 보기 및 동의하기". 계정 소유자의 법적 동의라서 대신 누르지 않는다. 26.12.26 07:58 에는 로그인이 풀려 있어서 상태를 보지 못했다.
-그다음 Claude 가 앱 "비상탈출" 을 만든다(기본 언어 한국어, 중국 본토 제외).
+**Simon:** [App Store Connect 의 비즈니스](https://appstoreconnect.apple.com/business)에서 은행 계좌와 세금 양식(대한민국 · 미국)을 채운다. 금융 정보라서 대신 입력하지 않는다. 구독을 팔려면 필요하다.
 
 ### Simon 이 정할 것 · 막힌 것
-아래 26.12.26 00:44 블록과 같다: Clarity 가림 설정, PR #29, Android 내부 테스트 시기, 스토어 정책 위험, 은행 계좌와 세금 양식, 아이폰이 있는지.
+- 아이폰이 있는지. 진짜 iOS 전화 화면은 아이폰에서만 볼 수 있다.
+- iOS 구독 `eject_premium_monthly` 의 가격.
+- 나머지는 아래 26.12.26 00:44 블록과 같다: Clarity 가림 설정, PR #29, Android 내부 테스트 시기, 스토어 정책 위험.
 
 ---
 
