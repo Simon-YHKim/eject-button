@@ -1,0 +1,46 @@
+name: Trial App Store screens
+on:
+  push:
+    branches: [trial/app-store-shots]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAESTRO_CLI_NO_ANALYTICS: true
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          cd "$RUNNER_TEMP"
+          gh run download 51868717308 -R "$GITHUB_REPOSITORY" -n ios-simulator-app
+          ditto -x -k EjectButton.app.zip .
+          curl -fsSLO https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
+          unzip -q maestro.zip
+      - run: |
+          for device in "iPhone 17" "iPhone 17 Pro Max" "iPad Pro 13-inch (M5)"; do
+            xcrun simctl boot "$device"
+            xcrun simctl bootstatus "$device" -b
+            xcrun simctl spawn "$device" defaults write -g AppleLanguages -array ko
+            xcrun simctl spawn "$device" defaults write -g AppleLocale -string ko_KR
+            xcrun simctl shutdown "$device"
+            xcrun simctl boot "$device"
+            xcrun simctl bootstatus "$device" -b
+            xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifiMode active \
+              --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+            xcrun simctl install "$device" "$RUNNER_TEMP/EjectButton.app"
+            "$RUNNER_TEMP/maestro/bin/maestro" test --test-output-dir="$RUNNER_TEMP/screens/$device" \
+              mobile/.maestro/app-store.yaml
+            xcrun simctl shutdown "$device"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: app-store-screens
+          path: ${{ runner.temp }}/screens

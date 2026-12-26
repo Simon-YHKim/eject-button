@@ -1,0 +1,29 @@
+# The screens for the App Store, in Korean, on a simulator whose system language is Korean.
+appId: com.simonykim.ejectbutton
+name: Screens for the App Store
+---
+- launchApp:
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: 먼저 둘러보기
+    timeout: 120000
+- tapOn: 먼저 둘러보기
+- extendedWaitUntil:
+    visible: 지금 전화 받기
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 1-home
+- tapOn: 10초
+- tapOn: 지금 전화 받기
+- takeScreenshot: 2-countdown
+- tapOn: 취소
+- waitForAnimationToEnd
+- tapOn: 추가
+- waitForAnimationToEnd
+- takeScreenshot: 3-add-caller
+- tapOn: 취소
+- waitForAnimationToEnd
+- tapOn: 앱 안 열고 전화 부르기.*
+- waitForAnimationToEnd
+- takeScreenshot: 4-without-opening
