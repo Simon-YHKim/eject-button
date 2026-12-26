@@ -33,10 +33,10 @@ Type (size/line/weight): title 28/34/700, sentence 20/28/700, body 16/24/500, la
 
 - Button diameter: `clamp(132, min(width * 0.56, height * 0.32), 260)`. On home it gets smaller, down to 132, before the choices have to scroll.
 - Read size from `useWindowDimensions` and safe areas. Never hard-code a bottom offset; measure the ad.
-- `height < 480`: two panes, button left, choices right. `width >= 840`: two panes. `width >= 600`: content max 560, centred.
+- `height < 480`: two panes, button left, choices right. `width >= 840` and wider than high: two panes. Otherwise one column, with content max 560, centred.
 - Font scale: use min heights, let text wrap. At 1.3 and above the time choices go to two columns. Body of every sheet and screen scrolls; its action row stays visible.
 - Touch targets at least 48 x 48.
-- Must look right at 320x568, 360x640, 412x915, 915x412, 673x841, 1280x800 dp, font scale 1.0, 1.3, 2.0, light and dark, 7 languages.
+- Must look right at 320x568, 360x640, 412x915, 915x412, 673x841, 1032x1376, 1280x800 dp, font scale 1.0, 1.3, 2.0, light and dark, 7 languages.
 
 ## Screens
 
