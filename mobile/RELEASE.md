@@ -52,6 +52,29 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 - [ ] Create the subscription `eject_premium_monthly`.
 - [ ] AdMob: add an iOS app. Replace the test id `iosAppId` in `app.json`, set `EXPO_PUBLIC_ADMOB_BANNER_IOS` and `EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS`, create the consent and IDFA messages, and add [Google's `SKAdNetworkItems`](https://developers.google.com/admob/ios/privacy/strategies) as `skAdNetworkItems`.
 - [x] Put the App Store address into `ios.appStoreUrl` in `app.json`.
-- [ ] Raise `ios.buildNumber` in `app.json` for every upload.
+- [ ] Set up the upload, see [section 6](#6-upload-to-testflight).
 - [ ] Test on a real iPhone with TestFlight. CallKit does not ring on a simulator, so nobody has seen the call screen yet. Try a caller from the contacts who has a photo or poster, one without, and a typed name.
 - [ ] Book an App Review appointment before the first submission. The review notes say that the app calls only the user's own phone, that no number is dialled, and how to start a call in 10 seconds, with a video from a real iPhone.
+
+## 6. Upload to TestFlight
+
+`.github/workflows/testflight.yml` builds the app for a real iPhone. On a pull request it stops there. Started by hand on `main`, it also signs the app with a certificate that Apple keeps, and uploads it. No Mac and no certificate file are needed.
+
+**Do not rename the file.** The build number is the number of its runs.
+
+Once, in this order:
+
+1. Create the environment `testflight` in the settings of the repository, only for the branch `main` and with the owner as reviewer. If the workflow runs first, GitHub creates it without this protection.
+2. Request access to the App Store Connect API under [Users and Access, Integrations](https://appstoreconnect.apple.com/access/integrations/api). Apple approves it.
+3. Create a **team** key with the role **Admin**. Apple only lets this role sign with a certificate that it keeps. The key opens the whole account and downloads once, so keep the file in a password manager and nowhere else. If it leaks, revoke it on the same page.
+4. Store `ASC_KEY_P8` (the whole file), `ASC_KEY_ID`, `ASC_ISSUER_ID` and `APPLE_TEAM_ID` as secrets of the environment, not of the repository.
+5. Create a group for internal testers in TestFlight, with automatic distribution.
+
+For every upload:
+
+1. Start the workflow on `main` and approve it.
+2. Read the mail from Apple. A build that fails its checks may never appear in TestFlight, and only the mail says why. Reported as harmless: ITMS-90078 (push notifications), ITMS-90863 (Macs with Apple silicon) and missing symbols of React, Hermes and Expo.
+
+As long as `app.json` has Google's test `iosAppId`, the build goes to internal testers only and can never be submitted to the App Store.
+
+Nothing of the signing and the upload has run yet.

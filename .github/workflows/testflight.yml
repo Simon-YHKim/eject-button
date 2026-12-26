@@ -82,6 +82,26 @@ jobs:
             nm -u "$b" 2>/dev/null | grep -E 'PHPhoto|PHAsset|CNContact|AVCapture|CLLocationManager|EKEventStore|CBCentral|CBPeripheral|CMMotion|CMPedometer|CMAltimeter|LAContext|SFSpeech|ATTracking|AlarmManager|MPMediaLibrary|HMHome|HKHealth|NFC|INPreferences|NSLocalNetwork|_stat$|_fstat$|mach_absolute_time|systemUptime|NSUserDefaults|NSFileSystemFreeSize|statfs' || true
           done
           xcodebuild -version; xcodebuild -help | sed -n '/exportOptionsPlist/,$p'
+      # Temporary: the part of the upload job that works without a key. The export has to fail for lack of an account.
+      - name: Try the export options
+        if: always()
+        working-directory: ${{ runner.temp }}
+        run: |
+          plutil -extract GADApplicationIdentifier raw \
+            EjectButton.xcarchive/Products/Applications/EjectButton.app/Info.plist
+          plutil -create xml1 options.plist
+          plutil -insert method -string app-store-connect options.plist
+          plutil -insert destination -string export options.plist
+          plutil -insert signingStyle -string automatic options.plist
+          plutil -insert teamID -string ABCDE12345 options.plist
+          plutil -insert manageAppVersionAndBuildNumber -bool false options.plist
+          plutil -insert testFlightInternalTestingOnly -bool true options.plist
+          plutil -replace destination -string export options.plist
+          plutil -p options.plist
+          xcodebuild -exportArchive -archivePath EjectButton.xcarchive -exportPath export \
+            -exportOptionsPlist options.plist 2>&1 | tail -30 || true
+          ditto -c -k --keepParent EjectButton.xcarchive try.zip && mkdir try && ditto -x -k try.zip try
+          codesign --verify --deep --strict try/EjectButton.xcarchive/Products/Applications/EjectButton.app && echo unpacked archive ok
       - name: Pack the archive
         if: github.event_name != 'pull_request'
         run: |
@@ -94,3 +114,67 @@ jobs:
           path: ${{ runner.temp }}/archive.zip
           if-no-files-found: error
           retention-days: 1
+
+  upload:
+    # Only a run that somebody starts on main gets the key of the Apple account.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: archive
+    environment: testflight
+    # A machine of its own: here no npm package or pod can read the key.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: archive
+          path: ${{ runner.temp }}
+      # The log is public. xcodebuild and codesign would print the legal name of the owner, hence -quiet.
+      - name: Sign, check and upload
+        working-directory: ${{ runner.temp }}
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name of the environment testflight is not set."
+              exit 1
+            fi
+          done
+          ditto -x -k archive.zip .
+
+          # A build with Google's test ads must never reach the App Store.
+          internal_only=false
+          if plutil -extract GADApplicationIdentifier raw \
+            EjectButton.xcarchive/Products/Applications/EjectButton.app/Info.plist |
+            grep -q '^ca-app-pub-3940256099942544~'; then
+            internal_only=true
+          fi
+
+          trap 'rm -f AuthKey.p8' EXIT
+          (umask 077 && tr -d '\r' <<< "$ASC_KEY_P8" > AuthKey.p8)
+
+          plutil -create xml1 options.plist
+          plutil -insert method -string app-store-connect options.plist
+          plutil -insert destination -string export options.plist
+          plutil -insert signingStyle -string automatic options.plist
+          plutil -insert teamID -string "$APPLE_TEAM_ID" options.plist
+          plutil -insert manageAppVersionAndBuildNumber -bool false options.plist
+          plutil -insert testFlightInternalTestingOnly -bool "$internal_only" options.plist
+
+          distribute() {
+            plutil -replace destination -string "$1" options.plist
+            xcodebuild -exportArchive -archivePath EjectButton.xcarchive -exportPath "$1" \
+              -exportOptionsPlist options.plist -allowProvisioningUpdates -quiet \
+              -authenticationKeyPath "$PWD/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          }
+
+          distribute export
+          unzip -q export/*.ipa -d ipa
+          codesign -d --entitlements - --xml ipa/Payload/EjectButton.app > entitlements.plist 2> /dev/null
+          plutil -extract 'com\.apple\.developer\.usernotifications\.time-sensitive' raw entitlements.plist
+
+          distribute upload
