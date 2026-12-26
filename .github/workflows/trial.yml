@@ -1,0 +1,35 @@
+name: Trial
+on:
+  push:
+    branches: [trial/ios-earpiece]
+permissions:
+  contents: read
+jobs:
+  earpiece:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mkdir -p Trial.app shots
+          cp trial/Info.plist Trial.app/
+          xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator -parse-as-library trial/App.swift -o Trial.app/Trial
+          codesign -s - Trial.app
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1])")
+          xcrun simctl bootstatus "$id" -b > /dev/null
+          xcrun simctl list devices | grep "$id"
+          xcrun simctl install "$id" Trial.app
+          for mode in silent record; do
+            echo "=== $mode"
+            xcrun simctl launch "$id" com.example.trial $mode
+            sleep 10
+            xcrun simctl io "$id" screenshot "shots/$mode.png"
+            xcrun simctl spawn "$id" launchctl list | grep com.example.trial || echo "NOT RUNNING"
+            xcrun simctl terminate "$id" com.example.trial || true
+          done
+          xcrun simctl spawn "$id" log show --last 3m --style compact --predicate 'eventMessage CONTAINS "TRIAL" OR (process == "tccd" AND eventMessage CONTAINS "com.example.trial")' | cut -c1-400 | tail -60
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots
+          path: shots
