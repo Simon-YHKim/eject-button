@@ -12,6 +12,7 @@
       "appStoreUrl": "https://apps.apple.com/app/id6852265824",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
+        "NSPhotoLibraryUsageDescription": "The app does not read your photo library.",
         "UIViewControllerBasedStatusBarAppearance": true
       }
     },

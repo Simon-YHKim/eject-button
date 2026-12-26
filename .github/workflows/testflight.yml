@@ -1,0 +1,96 @@
+name: TestFlight
+
+# Never rename this file. The build number is the number of runs of this file, and App Store Connect
+# refuses a number that it already has for a version.
+on:
+  # Temporary, to try the archive before this file is on main.
+  push:
+    branches: [claude/ios-testflight]
+  workflow_dispatch:
+  # Builds for a real iPhone, which mobile.yml does not, without signing or uploading anything.
+  pull_request:
+    paths:
+      - .github/workflows/testflight.yml
+      - mobile/app.json
+      - mobile/app.config.js
+      - mobile/package-lock.json
+      - mobile/plugins/**
+      - mobile/modules/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  archive:
+    # Expo SDK 58 needs Xcode 26.4 or later. From April 2027, Apple only accepts builds of Xcode 27.
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      # Expo writes the number as text, so the build setting CURRENT_PROJECT_VERSION has no effect.
+      - run: plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" ios/EjectButton/Info.plist
+      - run: pod install
+        working-directory: mobile/ios
+      # A development signature would need a registered iPhone and a new certificate for every run. This
+      # one needs no Apple account and still carries the entitlements, which the export takes over.
+      - name: Archive with an ad hoc signature
+        env:
+          EXPO_PUBLIC_ADMOB_BANNER_IOS: ${{ vars.ADMOB_BANNER_IOS }}
+          EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ${{ vars.ADMOB_INTERSTITIAL_IOS }}
+        run: |
+          xcodebuild archive -workspace ios/EjectButton.xcworkspace -scheme EjectButton \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/EjectButton.xcarchive" -quiet \
+            CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            PROVISIONING_PROFILE_SPECIFIER= DEBUG_INFORMATION_FORMAT=dwarf-with-dsym
+      - name: Check what Apple would refuse
+        run: |
+          app="$RUNNER_TEMP/EjectButton.xcarchive/Products/Applications/EjectButton.app"
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$GITHUB_RUN_NUMBER"
+          # Code in the app refers to these features, so Apple wants a text for each.
+          for feature in AlarmKit Contacts PhotoLibrary UserTracking; do
+            plutil -extract "NS${feature}UsageDescription" raw "$app/Info.plist"
+          done
+          test -f "$app/PrivacyInfo.xcprivacy"
+          codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist"
+          plutil -extract 'com\.apple\.developer\.usernotifications\.time-sensitive' raw "$RUNNER_TEMP/entitlements.plist"
+      # Temporary: everything else that a first upload could trip over.
+      - name: Look at the archive
+        if: always()
+        run: |
+          a="$RUNNER_TEMP/EjectButton.xcarchive"; app="$a/Products/Applications/EjectButton.app"
+          plutil -p "$a/Info.plist"; plutil -p "$app/Info.plist"; plutil -p "$RUNNER_TEMP/entitlements.plist"
+          ls -la "$app" "$app/Frameworks" "$a/dSYMs"; du -sh "$app"
+          find "$app" -name '*.xcprivacy'
+          for f in "$app/EjectButton" "$app"/Frameworks/*.framework; do
+            b=$f; [ -d "$f" ] && b="$f/$(basename "$f" .framework)"
+            echo "== $b"; codesign -dv "$b" 2>&1 | grep -E 'Signature|Identifier' || true
+            nm -u "$b" 2>/dev/null | grep -E 'PHPhoto|PHAsset|CNContact|AVCapture|CLLocationManager|EKEventStore|CBCentral|CBPeripheral|CMMotion|CMPedometer|CMAltimeter|LAContext|SFSpeech|ATTracking|AlarmManager|MPMediaLibrary|HMHome|HKHealth|NFC|INPreferences|NSLocalNetwork|_stat$|_fstat$|mach_absolute_time|systemUptime|NSUserDefaults|NSFileSystemFreeSize|statfs' || true
+          done
+          xcodebuild -version; xcodebuild -help | sed -n '/exportOptionsPlist/,$p'
+      - name: Pack the archive
+        if: github.event_name != 'pull_request'
+        run: |
+          # The archive keeps the file permissions that the artifact upload would drop.
+          ditto -c -k --keepParent "$RUNNER_TEMP/EjectButton.xcarchive" "$RUNNER_TEMP/archive.zip"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: archive
+          path: ${{ runner.temp }}/archive.zip
+          if-no-files-found: error
+          retention-days: 1
