@@ -83,7 +83,7 @@ export default function RootLayout() {
               gestureEnabled: false,
               contentStyle: { backgroundColor: colors.cover },
               statusBarStyle: 'light',
-              statusBarHidden: call.phase === 'ringing',
+              statusBarHidden: false,
               autoHideHomeIndicator: true,
             }}
           />
