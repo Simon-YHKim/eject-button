@@ -10,7 +10,7 @@ type Props = Pick<
   | 'keyboardType'
   | 'maxLength'
   | 'autoFocus'
-  | 'selectTextOnFocus'
+  | 'placeholder'
   | 'returnKeyType'
   | 'onSubmitEditing'
 > & {
@@ -31,6 +31,7 @@ export function Field({ label, note, error, ...input }: Props) {
         accessibilityLabel={label}
         accessibilityHint={error ?? note}
         autoCorrect={false}
+        placeholderTextColor={colors.muted}
         cursorColor={colors.text}
         selectionColor={colors.muted}
         style={[

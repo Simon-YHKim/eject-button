@@ -101,7 +101,10 @@ describe('choices', () => {
     await render(<Home />);
     await user.press(chip('Custom'));
     const field = screen.getByLabelText('Seconds');
-    expect(field).toHaveDisplayValue('30');
+    // Nothing to delete first, and saving without typing keeps the last delay.
+    expect(field).toHaveDisplayValue('');
+    expect(field).toHaveProp('placeholder', '30');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 
     await fireEvent.changeText(field, '0');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();

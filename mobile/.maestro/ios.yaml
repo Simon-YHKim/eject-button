@@ -51,8 +51,7 @@ name: The app opens and counts down
 
 # Leave time for a slow simulator, without asking for alarm or notification permission.
 - tapOn: Custom
-- tapOn: Seconds
-- eraseText: 4
+- assertVisible: Seconds
 - inputText: '25'
 - tapOn: Save
 - assertVisible: Mom calls you in 25 sec
