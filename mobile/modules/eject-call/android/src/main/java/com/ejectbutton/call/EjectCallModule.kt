@@ -162,6 +162,9 @@ private object RingtonePicker : AppContextActivityResultContract<String, Map<Str
     override fun createIntent(context: Context, input: String): Intent =
         Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+            // The list of Google shows these two only on request.
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, PHONE_RINGTONE)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, input.ifEmpty { null }?.toUri())
 
