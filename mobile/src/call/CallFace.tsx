@@ -49,7 +49,9 @@ export function CallFace({
   const strings = callStrings(getLanguage());
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(false);
-  const margin = short ? space.s : space.xl;
+  const margin = short ? space.s : space.xxl;
+  // The name is large already, and the buttons need their room.
+  const maxScale = short ? 1.2 : 2;
 
   return (
     <View
@@ -77,6 +79,7 @@ export function CallFace({
           tabular
           numberOfLines={1}
           adjustsFontSizeToFit
+          maxFontSizeMultiplier={maxScale}
           style={styles.status}
         >
           {seconds === null ? label : formatClock(seconds).padStart(5, '0')}
@@ -87,6 +90,7 @@ export function CallFace({
           accessibilityRole="header"
           numberOfLines={short ? 1 : 2}
           adjustsFontSizeToFit
+          maxFontSizeMultiplier={maxScale}
           style={styles.name}
         >
           {name}
@@ -131,7 +135,13 @@ function Round({ label, color, children, ...press }: RoundProps) {
   return (
     <Press accessibilityLabel={label} style={styles.action} {...press}>
       <View style={[styles.circle, { backgroundColor: color }]}>{children}</View>
-      <AppText variant="note" color="onAccent" numberOfLines={1} adjustsFontSizeToFit>
+      <AppText
+        variant="note"
+        color="onAccent"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={1.6}
+      >
         {label}
       </AppText>
     </Press>

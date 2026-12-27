@@ -62,9 +62,9 @@ enum CallPhoto {
 
   /// How much black makes the brightest part of the picture dark enough.
   private static func shade(for image: CGImage) -> Double {
-    // One gray pixel for each part of the picture.
-    let (columns, rows) = (6, 10)
-    var parts = [UInt8](repeating: 255, count: columns * rows)
+    // One gray pixel for each part of the picture, about as large as a letter of the name.
+    let (columns, rows) = (20, 40)
+    var parts = [UInt8](repeating: 0, count: columns * rows)
     parts.withUnsafeMutableBytes { pixels in
       let context = CGContext(
         data: pixels.baseAddress, width: columns, height: rows, bitsPerComponent: 8,
@@ -73,7 +73,7 @@ enum CallPhoto {
       context?.interpolationQuality = .high
       context?.draw(image, in: CGRect(x: 0, y: 0, width: columns, height: rows))
     }
-    let brightest = Double(parts.max() ?? 255) / 255
+    let brightest = Double(parts.max() ?? 0) / 255
     return min(max(1 - maxBrightness / max(brightest, 0.01), 0.2), 1)
   }
 }
@@ -129,8 +129,8 @@ extension PhotoPicker: PHPickerViewControllerDelegate, UIAdaptivePresentationCon
     _ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]
   ) {
     MainActor.assumeIsolated {
-      picker.dismiss(animated: true)
-      finish(results.first?.itemProvider)
+      // Only then can another one open.
+      picker.dismiss(animated: true) { self.finish(results.first?.itemProvider) }
     }
   }
 
