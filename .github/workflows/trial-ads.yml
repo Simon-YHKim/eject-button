@@ -1,5 +1,5 @@
 name: Trial ads
-# Finds out why an iPhone simulator shows no test banner. Only on this branch.
+# Runs the iOS test flow with an app that is already built. Only on this branch.
 on:
   push:
     branches: [trial/ios-ads]
@@ -9,39 +9,34 @@ permissions:
 jobs:
   look:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 17", "iPad (A16)"]
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: true
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: ios-simulator-app
-          run-id: 52042688246
+          path: app
+          run-id: 52056277740
           github-token: ${{ github.token }}
       - run: |
-          ditto -x -k EjectButton.app.zip .
-          id=com.simonykim.ejectbutton
-          plutil -replace GADApplicationIdentifier -string 'ca-app-pub-3230287048532628~1472354877' EjectButton.app/Info.plist
-          codesign --force --deep --sign - EjectButton.app
-          xcrun simctl boot "iPhone 17"
-          xcrun simctl bootstatus "iPhone 17" -b
-          mkdir out
-          xcrun simctl install booted EjectButton.app
-          xcrun simctl spawn booted log stream --level debug --style compact --predicate 'process == "EjectButton"' > out/log.txt &
-          sleep 5
-          xcrun simctl spawn booted defaults write $id settings -data 7b22696e74726f5365656e223a20747275657d
-          xcrun simctl launch booted $id
-          sleep 60
-          xcrun simctl io booted screenshot out/1.png
-          xcrun simctl terminate booted $id
-          xcrun simctl launch booted $id
-          sleep 30
-          xcrun simctl io booted screenshot out/2.png
-          kill %1 || true
-          data=$(xcrun simctl get_app_container booted $id data)
-          plutil -convert xml1 -o out/prefs.xml "$data/Library/Preferences/$id.plist" || true
-          ls -R "$data/Library" > out/files.txt
-          grep -A1 ump_status out/prefs.xml || true
+          curl -fsSLO https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
+          unzip -q maestro.zip
+          ditto -x -k app/EjectButton.app.zip app
+          xcrun simctl boot "${{ matrix.device }}"
+          xcrun simctl bootstatus "${{ matrix.device }}" -b
+          xcrun simctl install booted app/EjectButton.app
+          maestro/bin/maestro test --test-output-dir=out mobile/.maestro/ios.yaml
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: out
+          name: out ${{ matrix.device }}
           path: out

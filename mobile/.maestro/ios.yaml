@@ -12,7 +12,9 @@ name: The app opens and counts down
     timeout: 120000
 - takeScreenshot: 1-intro
 - tapOn: Look around first
-- assertVisible: Mom calls you right now
+- extendedWaitUntil:
+    visible: Mom calls you right now
+    timeout: 60000
 - takeScreenshot: 2-home
 - tapOn: Settings
 - assertVisible: Back
@@ -20,16 +22,53 @@ name: The app opens and counts down
 - takeScreenshot: 3-settings
 - tapOn: Back
 
-# CallKit has no service on a simulator, so no call can ring. The app has to say so and stay usable.
+# Foreground calls work even on a simulator without CallKit.
 - tapOn: Call me now
 - extendedWaitUntil:
-    visible: The call could not start. Please try again.
-    timeout: 180000
-- takeScreenshot: 4-not-started
-- tapOn: 10 sec
+    visible: Incoming call
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 4-ringing
+- tapOn: Answer
+- assertVisible: End call
+- takeScreenshot: 4-in-call
+- tapOn: End call
+- assertNotVisible: End call
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 4-after-call
+
+# A test ad may cover home now. Relaunch, then test the return without an ad.
+- launchApp:
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Mom calls you right now
+    timeout: 120000
 - tapOn: Call me now
+- tapOn: Decline
+- assertVisible: Mom calls you right now
+
+# Leave time for a slow simulator, without asking for alarm or notification permission.
+- tapOn: Custom
+- assertVisible: Seconds
+# The old number is selected, so typing replaces it. A tap would undo that.
+- inputText: '25'
+- tapOn: Save
+- assertVisible: Mom calls you in 25 sec
+- tapOn: Call me now
+- assertVisible: Cancel
 - takeScreenshot: 5-countdown
+- extendedWaitUntil:
+    visible:
+      id: dark-wait
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 5-dark-wait
+- tapOn:
+    point: '50%,50%'
 - tapOn: Cancel
+- tapOn: 10 sec
 - tapOn: Without opening the app.*
 - assertVisible: Call without opening the app
 - waitForAnimationToEnd
