@@ -4,6 +4,12 @@ name: TestFlight
 # refuses a number that it already has for a version.
 on:
   workflow_dispatch:
+    inputs:
+      ads:
+        description: Ads in the build. The App Store only gets builds with real ads.
+        type: choice
+        options: [test, real]
+        default: test
   # Builds for a real iPhone, which mobile.yml does not, without signing or uploading anything.
   pull_request:
     paths:
@@ -20,10 +26,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  # The app id that Google gives to everybody for test ads.
-  TEST_ADS: ^ca-app-pub-3940256099942544~
 
 jobs:
   archive:
@@ -50,17 +52,13 @@ jobs:
       # A development signature would need a registered iPhone and a new certificate for every run. This
       # one needs no Apple account and still carries the entitlements, which the export takes over.
       - name: Archive with an ad hoc signature
+        # Testers get the test ads of Google, because taps on our own ads could close the AdMob account.
         env:
-          EXPO_PUBLIC_ADMOB_BANNER_IOS: ${{ vars.ADMOB_BANNER_IOS }}
-          EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ${{ vars.ADMOB_INTERSTITIAL_IOS }}
+          ADS: ${{ inputs.ads }}
+          EXPO_PUBLIC_ADMOB_BANNER_IOS: ${{ inputs.ads == 'real' && vars.ADMOB_BANNER_IOS || 'ca-app-pub-3940256099942544/2435281174' }}
+          EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ${{ inputs.ads == 'real' && vars.ADMOB_INTERSTITIAL_IOS || 'ca-app-pub-3940256099942544/4411468910' }}
         run: |
-          # `iosAppId` in app.json decides which ads testers see. Until the release it is Google's test
-          # app, because taps on our own ads could close the AdMob account.
-          if plutil -extract GADApplicationIdentifier raw ios/EjectButton/Info.plist | grep -q "$TEST_ADS"; then
-            EXPO_PUBLIC_ADMOB_BANNER_IOS=ca-app-pub-3940256099942544/2435281174
-            EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS=ca-app-pub-3940256099942544/4411468910
-          else
-            # The app shows no ads without these ids, and nothing else would say so.
+          if [ "$ADS" = real ]; then
             for id in "$EXPO_PUBLIC_ADMOB_BANNER_IOS" "$EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS"; do
               if [[ ! "$id" =~ ^ca-app-pub-3230287048532628/[0-9]+$ ]]; then
                 echo "::error::ADMOB_BANNER_IOS or ADMOB_INTERSTITIAL_IOS is not an ad id of this app."
@@ -115,6 +113,7 @@ jobs:
       - name: Sign, check and upload
         working-directory: ${{ runner.temp }}
         env:
+          ADS: ${{ inputs.ads }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -128,13 +127,9 @@ jobs:
           done
           ditto -x -k archive.zip .
 
-          # A build with Google's test ads must never reach the App Store.
-          internal_only=false
-          if plutil -extract GADApplicationIdentifier raw \
-            EjectButton.xcarchive/Products/Applications/EjectButton.app/Info.plist |
-            grep -q "$TEST_ADS"; then
-            internal_only=true
-          fi
+          # A build with test ads must never reach the App Store.
+          internal_only=true
+          if [ "$ADS" = real ]; then internal_only=false; fi
 
           # In a new folder, where the archive cannot have left a link with this name.
           keys=$(mktemp -d)

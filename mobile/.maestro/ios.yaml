@@ -34,8 +34,11 @@ name: The app opens and counts down
 - takeScreenshot: 4-in-call
 - tapOn: End call
 - assertNotVisible: End call
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 4-after-call
 
-# A test ad may cover home after hanging up. Relaunch, then test the return without an ad.
+# A test ad may cover home now. Relaunch, then test the return without an ad.
 - launchApp:
     permissions:
       all: unset
