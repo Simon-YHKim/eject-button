@@ -49,7 +49,7 @@ While a countdown runs or a trigger is armed, the choices are replaced by the ca
 
 **Dark wait** on iOS. A note below Cancel explains what happens. After five seconds without a touch, fade to `cover` in 200 ms. Hide the bars and remove the banner. Touch anywhere to see the countdown again. With VoiceOver on, keep the countdown visible and let the phone sleep as usual.
 
-**Call** `/call` on iOS. With the app open, fade in over the dark screen. Large name, first label, “Incoming call”. Two 72 pt circles with white handsets and labels below, red on the left to decline, green on the right to answer. The name gives way before the buttons. Answering swaps in the clock and call controls on the same screen. A locked phone or another app gets CallKit.
+**Call** `/call` on iOS. With the app open, fade in over the dark screen. The arrangement follows photos of the call screen of iOS 26.3.1: a small line above a large name, and 74 pt circles in columns of three with labels below. Ringing: the label of the caller, red on the left to decline, green on the right to answer. In the call: the clock, then speaker, video call and mute, then more, end and keypad. Video call, more and keypad are only drawn. A phone in landscape shows one row. The icons are ours, not Apple’s. The background is a blue to brown gradient or the photo that the user chose in the settings, dimmed for white text. The name gives way before the buttons. `CallFace` draws both the call and the preview in the settings. A locked phone or another app gets CallKit.
 
 **Settings** `/settings`: call screen; ringtone and vibration; without opening the app; disguise icon (Android); look and language; premium; history; help and permissions; about. Grouped rows.
 

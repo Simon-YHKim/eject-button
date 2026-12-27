@@ -25,15 +25,15 @@ name: The app opens and counts down
 # Foreground calls work even on a simulator without CallKit.
 - tapOn: Call me now
 - extendedWaitUntil:
-    visible: Incoming call
+    visible: Decline
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: 4-ringing
 - tapOn: Answer
-- assertVisible: End call
+- assertVisible: End
 - takeScreenshot: 4-in-call
-- tapOn: End call
-- assertNotVisible: End call
+- tapOn: End
+- assertNotVisible: End
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: 4-after-call
@@ -70,7 +70,7 @@ name: The app opens and counts down
     optional: true
 - takeScreenshot: 5-dark-wait
 - extendedWaitUntil:
-    visible: Incoming call
+    visible: Decline
     timeout: 60000
 - tapOn: Decline
 - assertVisible: Mom calls you in 25 sec
@@ -110,9 +110,24 @@ name: The app opens and counts down
 - waitForAnimationToEnd
 - takeScreenshot: 10-dark-settings
 - tapOn: 전화 화면.*
-- assertVisible: 연락처에서 고른 사람이면.*
+- assertVisible: 사진 고르기
 - waitForAnimationToEnd
 - takeScreenshot: 11-call-screen
+# The picker belongs to iOS, and its pictures have no fixed names.
+- tapOn: 사진 고르기
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 11-photo-picker
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          point: 50%,60%
+      - extendedWaitUntil:
+          visible: 기본 배경으로 되돌리기
+          timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 11-photo-chosen
 - tapOn: 뒤로
 - tapOn: 프리미엄
 - assertVisible: 구매 복원
@@ -123,3 +138,17 @@ name: The app opens and counts down
 - assertVisible: 버튼을 누르면 진짜처럼 전화가 와요\.
 - waitForAnimationToEnd
 - takeScreenshot: 13-help
+- tapOn: 뒤로
+- tapOn: 뒤로
+
+# The photo is behind the call.
+- tapOn: 지금 전화 받기
+- extendedWaitUntil:
+    visible: 거절
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 14-photo-ringing
+- tapOn: 수락
+- assertVisible: 종료
+- takeScreenshot: 14-photo-in-call
+- tapOn: 종료

@@ -3,7 +3,7 @@
 ## How it works
 
 - `CallEngine` owns one call from the countdown to the history entry. It checks for a real call and chooses the screen **when the phone rings**, including a call from the alarm. Only `finish` ends the call.
-- **App active.** The app opens `/call` without reporting a call to CallKit. There is no app name above the caller. Answering changes the controls on the same screen. Leaving the app or locking the phone declines a ringing call or hangs up an answered one. After 45 seconds without an answer it is missed.
+- **App active.** The app opens `/call` without reporting a call to CallKit. There is no app name above the caller. The screen follows the arrangement of the iPhone, and the user can put a photo behind it. No app can read the wallpaper, so the user chooses the same photo once (`CallPhoto.swift`, system picker, no permission). Answering changes the controls on the same screen. Leaving the app or locking the phone declines a ringing call or hangs up an answered one. After 45 seconds without an answer it is missed.
 - **Locked, inactive or in another app.** CallKit shows the system screen, including the app name. iOS can show a contact poster, uses the user's ringtone (or `silence.wav` with sound off) and decides about vibration. Opening the app after answering shows the running call on `/call`. A Focus may refuse a system call. In that case the app shows an error and keeps the backup alerts.
 - **Sound in the app.** Media volume controls the built-in melody. The ringer volume and the user's ringtone have no effect here. Silent mode mutes it. Sound and vibration have separate switches. Rebuild the melody with `node scripts/make-ringtone.mjs` from `mobile/`. The pod copies both WAV files into the main bundle.
 - **Waiting in the app.** Keep the phone awake. After five seconds without a touch, the screen goes dark and the banner goes away. Touch anywhere to see the countdown. VoiceOver keeps the countdown visible with normal Auto-Lock. During an in-app call the phone stays awake, with proximity monitoring after answering.
@@ -16,7 +16,7 @@
 
 - **2.5.4, background modes.** `voip` and `audio` are meant for real calls and sound. This app has neither a server nor sound during the call. This is the most likely reason for a rejection.
 - **1.1.6, false information and trick calls.** Describe the app as what it is: a simulated call to the user's own phone, as a way out of an uncomfortable situation. Do not hide from the reviewer that the call is not real, and do not advertise tricks on other people.
-- **5.2.5, looking like Apple.** The preview is our own drawing. The disguise icons must not look like Apple's Calculator, Notes, Weather or Clock.
+- **5.2.5, looking like Apple.** The call in the app has the arrangement of the iPhone, which raises this risk. The drawing, icons and colors are our own, and nothing is called FaceTime. If Apple objects, change `src/call/CallFace.tsx`. The disguise icons must not look like Apple's Calculator, Notes, Weather or Clock.
 - CallKit shows the app's name above the caller. `localizedName` of `CXProviderConfiguration` has no effect (tried on iOS 26.3.1 with build 13). Keep the app name unchanged.
 - Apps with CallKit are not allowed in the App Store of China.
 
@@ -44,6 +44,9 @@ The simulator can show an in-app call. Check the system and hardware on iOS 16.4
 16. Press the side button or switch apps while ringing and after answering. Check history for Declined and Answered respectively. At the ear the call should keep running. A real call should end either phase as `realCall`.
 17. Set Auto-Lock to 30 seconds and wait a minute in the app. Check the dark screen, hidden bars, tap to wake and another five seconds to dark. Toggle VoiceOver during the wait. Check the announcement, normal Auto-Lock while waiting with VoiceOver and after each exit.
 18. Try a long caller name, largest text, landscape and Reduce Motion. Check both buttons and the return to home. Repeat on iPad. Open the alarm and notification with the app active and with the phone locked.
+19. Choose a photo for the background, also one from iCloud, a screenshot with transparency and a panorama. Is it behind the call, upright and dark enough? Does it survive an update of the app? Let a call come while the picker is open.
+
+Results on iOS 26.3.1 (26.12.27, build 20): the call in the app shows no app name and vibrates, the test banner loads, and a full-screen test ad follows an answered call.
 
 Results on iOS 26.3.1 (26.12.26, build 5): the call rings now and after 10 seconds with the phone locked, and a caller from the contacts works. The app's name is above the caller. The speaker was on after answering on the lock screen, and the screen stayed on at the ear.
 
