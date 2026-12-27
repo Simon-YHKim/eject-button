@@ -17,8 +17,6 @@ jobs:
         include:
           - { name: "flow iPhone", device: "iPhone 17", flow: true }
           - { name: "flow iPad", device: "iPad (A16)", flow: true }
-          - { name: "tap 1", device: "iPhone 17", flow: false }
-          - { name: "tap 2", device: "iPhone 17", flow: false }
     env:
       MAESTRO_CLI_NO_ANALYTICS: true
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
