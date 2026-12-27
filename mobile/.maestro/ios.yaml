@@ -113,19 +113,20 @@ name: The app opens and counts down
 - assertVisible: 사진 고르기
 - waitForAnimationToEnd
 - takeScreenshot: 11-call-screen
-# The picker belongs to iOS, and its pictures have no fixed names.
+# The picker belongs to iOS.
 - tapOn: 사진 고르기
-- waitForAnimationToEnd:
-    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: PXGGridLayout-Info
+    timeout: 60000
+- waitForAnimationToEnd
 - takeScreenshot: 11-photo-picker
-- retry:
-    maxRetries: 3
-    commands:
-      - tapOn:
-          point: 50%,60%
-      - extendedWaitUntil:
-          visible: 기본 배경으로 되돌리기
-          timeout: 20000
+- tapOn:
+    id: PXGGridLayout-Info
+    index: 0
+- extendedWaitUntil:
+    visible: 기본 배경으로 되돌리기
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: 11-photo-chosen
 - tapOn: 뒤로
