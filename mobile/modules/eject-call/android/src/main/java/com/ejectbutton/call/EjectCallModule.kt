@@ -124,7 +124,7 @@ class EjectCallModule : Module() {
 
         AsyncFunction("pickRingtone") Coroutine { -> ringtonePicker.launch(chosenRingtone()) }
         Function("getRingtoneName") { sound: String ->
-            RingtoneManager.getRingtone(context, sound.toUri())?.run {
+            openRingtone(context, sound)?.run {
                 getTitle(context).also { stop() } // Frees the player.
             }
         }

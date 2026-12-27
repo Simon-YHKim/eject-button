@@ -129,6 +129,23 @@ test('iOS offers no other screen, but a photo for the call that the app draws', 
   await user.press(screen.getByRole('radio', { name: 'In call' }));
   expect(screen.getByText('00:00', hidden)).toBeOnTheScreen();
 
+  const callFrom = (label: string) =>
+    act(() =>
+      updateSettings({
+        customCallers: [{ id: 'custom_1', name: 'Jo', label, fromContacts: false }],
+        selectedCallerId: 'custom_1',
+      }),
+    );
+  await user.press(screen.getByRole('radio', { name: 'Ringing' }));
+  for (const number of ['+82 10-1234-5678', '０９０－１２３４－５６７８']) {
+    await callFrom(number);
+    expect(screen.getByText('Mobile', hidden)).toBeOnTheScreen();
+    expect(screen.queryByText(number, hidden)).toBeNull();
+  }
+  await callFrom('Team 2');
+  expect(screen.getByText('Team 2', hidden)).toBeOnTheScreen();
+  updateSettings({ customCallers: [], selectedCallerId: 'dad' });
+
   jest.mocked(EjectCall.pickCallPhoto).mockResolvedValueOnce('/call_photo/1.jpg');
   await user.press(screen.getByRole('button', { name: 'Choose a photo' }));
   expect(screen.getByTestId('call-photo', hidden)).toHaveProp('source', {

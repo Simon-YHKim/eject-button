@@ -11,7 +11,6 @@ final class Ringer {
   private var vibration: Task<Void, Never>?
 
   func start(_ profile: CallProfile) {
-    stop()
     if profile.ringtone { play(profile.ringtoneSound, loops: -1) }
     if profile.vibration ?? true {
       vibration = Task {
@@ -36,6 +35,13 @@ final class Ringer {
       try session.setActive(true)
       self.player = player
       if !player.play() { stop() }
+      if loops == 0 {
+        // Gives the sound back to the music of the user.
+        Task {
+          try? await Task.sleep(for: .seconds(player.duration))
+          if self.player === player { stop() }
+        }
+      }
     } catch {
       // The call can still vibrate.
     }

@@ -54,7 +54,7 @@ export function CallFace({
   // The name is large already, and the buttons need their room.
   const maxScale = short ? 1.2 : 2;
   // For someone in the contacts, the iPhone shows the kind of number and never the number.
-  const kind = /\d/.test(label) ? t('mobile') : label;
+  const kind = NUMBER.test(label) ? t('mobile') : label;
 
   return (
     <View
@@ -199,6 +199,9 @@ function Decoration({ label, icon: Icon, filled }: IconProps) {
     </Round>
   );
 }
+
+/** Three digits or more, also full-width and Hindi ones. "Team 2" is a name. */
+const NUMBER = /([\d０-９०-९].*){3}/;
 
 const RED = '#E61923';
 // Bright, with just enough contrast (3:1) for the white icon.

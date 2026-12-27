@@ -30,8 +30,9 @@ function PhoneRingtone() {
   const pick = async () => {
     if (picking.current) return;
     picking.current = true;
-    // A phone without such a list keeps its ringtone.
-    const choice = await EjectCall.pickRingtone().catch(() => null);
+    // Without such a list, a tap turns the ringtone on or off.
+    const toggled = { ringtone: !ringtone, ringtoneSound: null };
+    const choice = await EjectCall.pickRingtone().catch(() => toggled);
     picking.current = false;
     if (choice) updateSettings(choice);
   };

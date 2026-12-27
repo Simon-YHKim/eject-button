@@ -12,9 +12,23 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.net.toUri
+import java.io.FileNotFoundException
 
 private const val REPLAY_CHECK_MILLIS = 1_000L
 private val VIBRATION_PATTERN = longArrayOf(0, 800, 1_000)
+
+/** The ringtone at the address [sound], or null if its file is gone. Android would play some other sound. */
+fun openRingtone(context: Context, sound: String): Ringtone? {
+    val uri = sound.toUri()
+    try {
+        context.contentResolver.openAssetFileDescriptor(uri, "r")?.close()
+    } catch (_: FileNotFoundException) {
+        return null
+    } catch (_: SecurityException) {
+        // The system may read it and plays it for us.
+    }
+    return RingtoneManager.getRingtone(context, uri)
+}
 
 /** Rings as the phone is set up to ring, and keeps other sound paused until the call is over. */
 class Ringer(private val context: Context, private val profile: CallProfile) : AutoCloseable {
@@ -58,7 +72,7 @@ class Ringer(private val context: Context, private val profile: CallProfile) : A
     }
 
     private fun play() {
-        val chosen = profile.ringtoneSound?.let { RingtoneManager.getRingtone(context, it.toUri()) }
+        val chosen = profile.ringtoneSound?.let { openRingtone(context, it) }
         val ringtone = chosen ?: phoneRingtone() ?: return
         this.ringtone = ringtone
         ringtone.audioAttributes = attributes

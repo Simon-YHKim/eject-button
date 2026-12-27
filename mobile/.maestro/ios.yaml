@@ -155,7 +155,7 @@ name: The app opens and counts down
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: 14-photo-ringing
-- tapOn: 수락
+- tapOn: 응답
 - assertVisible: 종료
 - takeScreenshot: 14-photo-in-call
 - tapOn: 종료

@@ -112,9 +112,7 @@ test('takes a ringtone from the list of the phone', async () => {
   expect(EjectCall.getRingtoneName).toHaveBeenLastCalledWith('content://media/7');
   expect(row).toHaveTextContent(/Over the Horizon/);
 
-  // The user went back, or this phone has no such list.
-  await user.press(row);
-  choose.mockRejectedValueOnce(new Error('no activity'));
+  // The user went back.
   await user.press(row);
   expect(getSettings().ringtoneSound).toBe('content://media/7');
 
@@ -123,6 +121,17 @@ test('takes a ringtone from the list of the phone', async () => {
   expect(getSettings().ringtone).toBe(false);
   expect(row).toHaveTextContent(/None/);
   expect(EjectCall.playRingtone).not.toHaveBeenCalled();
+});
+
+test('a phone without a list of ringtones can still be silent', async () => {
+  jest.mocked(EjectCall.pickRingtone).mockRejectedValue(new Error('no activity'));
+  await render(<SettingsScreen />);
+  const row = screen.getByRole('button', { name: /^Ringtone/ });
+  await user.press(row);
+  expect(getSettings().ringtone).toBe(false);
+  await user.press(row);
+  expect(getSettings().ringtone).toBe(true);
+  jest.mocked(EjectCall.pickRingtone).mockResolvedValue(null);
 });
 
 test('plays the sounds of the app while the user compares them', async () => {

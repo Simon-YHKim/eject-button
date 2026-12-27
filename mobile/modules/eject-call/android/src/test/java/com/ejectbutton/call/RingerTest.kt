@@ -1,9 +1,12 @@
 package com.ejectbutton.call
 
 import android.app.Application
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.os.Vibrator
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -12,10 +15,13 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.util.DataSource
+import java.io.File
+import java.io.FileNotFoundException
 
 @RunWith(RobolectricTestRunner::class)
 class RingerTest {
@@ -28,8 +34,25 @@ class RingerTest {
     private val focusRequest get() = shadowOf(audio).lastAudioFocusRequest
     private val focusEnd get() = shadowOf(audio).lastAbandonedAudioFocusRequest
 
+    /** Has every sound except number 404. */
+    class Media : ContentProvider() {
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            if (uri.lastPathSegment == "404") throw FileNotFoundException()
+            val file = File.createTempFile("sound", null)
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+
+        override fun onCreate() = true
+        override fun getType(uri: Uri) = "audio/ogg"
+        override fun query(uri: Uri, columns: Array<String>?, where: String?, values: Array<String>?, order: String?) = null
+        override fun insert(uri: Uri, values: ContentValues?) = null
+        override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
+        override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
+    }
+
     @Before
     fun setUp() {
+        Robolectric.setupContentProvider(Media::class.java, "media")
         val ringtone = Uri.parse("content://media/internal/audio/media/1")
         RingtoneManager.setActualDefaultRingtoneUri(app, RingtoneManager.TYPE_RINGTONE, ringtone)
         for (uri in listOf(ringtone, chosen)) {
@@ -70,6 +93,13 @@ class RingerTest {
         RingtoneManager.setActualDefaultRingtoneUri(app, RingtoneManager.TYPE_RINGTONE, null)
         assertEquals(false to true, ring(AudioManager.RINGER_MODE_NORMAL))
         assertEquals(true to true, ring(AudioManager.RINGER_MODE_NORMAL, sound = "$chosen"))
+    }
+
+    @Test
+    fun `a deleted sound gives way to the one of the phone`() {
+        assertNotNull(openRingtone(app, "$chosen"))
+        assertNull(openRingtone(app, "content://media/internal/audio/media/404"))
+        assertEquals(true to true, ring(AudioManager.RINGER_MODE_NORMAL, sound = "content://media/internal/audio/media/404"))
     }
 
     @Test
