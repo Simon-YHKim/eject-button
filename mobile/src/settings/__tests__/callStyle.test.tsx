@@ -112,7 +112,7 @@ test('the screen of the phone itself needs a switch in the phone settings first'
   expect(screen.queryByRole('button', { name: 'Open settings' })).not.toBeOnTheScreen();
 });
 
-test('offers no choice on iOS', async () => {
+test('iOS offers no other screen, but a photo for the call that the app draws', async () => {
   jest.mocked(EjectCall.getCapabilities).mockReturnValueOnce({
     ...EjectCall.getCapabilities(),
     callStyles: ['system'],
@@ -120,7 +120,18 @@ test('offers no choice on iOS', async () => {
   });
   await render(<CallStyleScreen />);
   expect(screen.getByText(/also shows this app’s name/)).toBeOnTheScreen();
-  expect(screen.queryByRole('radio')).not.toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Choose a photo' })).not.toBeOnTheScreen();
-  expect(preview().style).toBe('system');
+  expect(screen.queryByRole('radio', { name: /style/ })).not.toBeOnTheScreen();
+  expect(screen.container.queryAll((node) => node.type === 'CallPreview')).toEqual([]);
+
+  const hidden = { includeHiddenElements: true };
+  expect(screen.getByText('Dad', hidden)).toBeOnTheScreen();
+  expect(screen.getByText('Decline', hidden)).toBeOnTheScreen();
+  await user.press(screen.getByRole('radio', { name: 'In call' }));
+  expect(screen.getByText('00:00', hidden)).toBeOnTheScreen();
+
+  jest.mocked(EjectCall.pickCallPhoto).mockResolvedValueOnce('/call_photo/1.jpg');
+  await user.press(screen.getByRole('button', { name: 'Choose a photo' }));
+  expect(screen.getByTestId('call-photo', hidden)).toHaveProp('source', {
+    uri: 'file:///call_photo/1.jpg',
+  });
 });

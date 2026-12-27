@@ -71,8 +71,10 @@ public final class EjectCallModule: Module {
       CallStore.updateSettings(patch)
     }
 
-    // Only the system call screen can show the contact poster.
-    AsyncFunction("pickCallPhoto") { () -> String? in nil }
+    AsyncFunction("pickCallPhoto") { @MainActor () async throws -> String? in
+      guard let presenter = self.appContext?.utilities?.currentViewController() else { return nil }
+      return try await PhotoPicker().pick(from: presenter)
+    }
 
     Function("getHistory") { () -> [[String: Any]] in
       CallStore.history
@@ -95,20 +97,5 @@ public final class EjectCallModule: Module {
     // There is no iOS app in Firebase yet.
     Function("setAnalyticsEnabled") { (_: Bool) in }
     Function("logEvent") { (_: String, _: [String: Any]) in }
-
-    View(CallPreviewView.self) {
-      Prop("callerName") { (view: CallPreviewView, name: String) in
-        view.screen.name = name
-      }
-      Prop("callerLabel") { (view: CallPreviewView, label: String) in
-        view.screen.label = label
-      }
-      Prop("phase") { (view: CallPreviewView, phase: String) in
-        view.screen.answeredAt = phase == "inCall" ? Date() : nil
-      }
-      Prop("strings") { (view: CallPreviewView, strings: [String: String]) in
-        view.screen.strings = strings
-      }
-    }
   }
 }

@@ -203,16 +203,20 @@ test('iOS opens a system call only after it is answered', async () => {
   expect(app.getPathname()).toBe('/');
   await change('inCall');
   expect(app.getPathname()).toBe('/call');
-  expect(screen.getByText('0:00')).toBeOnTheScreen();
+  expect(screen.getByText('00:00')).toBeOnTheScreen();
   await act(() => jest.advanceTimersByTime(2000));
-  expect(screen.getByText('0:02')).toBeOnTheScreen();
+  expect(screen.getByText('00:02')).toBeOnTheScreen();
 
   const mute = screen.getByRole('switch', { name: 'Mute' });
   expect(mute).not.toBeChecked();
   await fireEvent.press(mute);
   expect(screen.getByRole('switch', { name: 'Mute' })).toBeChecked();
 
-  await fireEvent.press(screen.getByRole('button', { name: 'End call' }));
+  // Only drawn, so a screen reader does not offer them.
+  expect(screen.getByText('Keypad', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Keypad' })).toBeNull();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'End' }));
   expect(native.cancel).toHaveBeenCalledTimes(1);
   await change('idle');
   expect(app.getPathname()).toBe('/');
@@ -227,8 +231,8 @@ test('answering an in-app call keeps the screen and an ad may follow', async () 
   await change('ringing', true);
   expect(app.getPathname()).toBe('/call');
   const name = screen.getByRole('header', { name: 'Mom' });
-  expect(screen.getByText(presetNumbers[0] ?? 'Mobile')).toBeOnTheScreen();
-  expect(screen.getByText('Incoming call')).toBeOnTheScreen();
+  const label = presetNumbers[0] ?? 'Mobile';
+  expect(screen.getByText(label)).toBeOnTheScreen();
   expect(announce).toHaveBeenCalledWith('Mom is calling', { queue: true });
 
   await fireEvent.press(screen.getByRole('button', { name: 'Answer' }));
@@ -236,14 +240,28 @@ test('answering an in-app call keeps the screen and an ad may follow', async () 
   await change('inCall', true);
   expect(app.getPathname()).toBe('/call');
   expect(name).toBeOnTheScreen();
-  expect(screen.queryByText('Incoming call')).not.toBeOnTheScreen();
-  expect(screen.getByText('0:00')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'End call' }));
+  expect(screen.queryByText(label)).not.toBeOnTheScreen();
+  expect(screen.getByText('00:00')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'End' }));
   expect(native.cancel).toHaveBeenCalledTimes(1);
   await change('idle');
   expect(app.getPathname()).toBe('/');
   expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
   announce.mockRestore();
+  platform.restore();
+});
+
+test('the chosen photo is behind an in-app call', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+  await open();
+  await change('ringing', true);
+  expect(screen.queryByTestId('call-photo')).toBeNull();
+  await act(() => updateSettings({ callPhoto: '/Application Support/call_photo/1.jpg' }));
+  expect(screen.getByTestId('call-photo')).toHaveProp('source', {
+    uri: 'file:///Application%20Support/call_photo/1.jpg',
+  });
+  await act(() => updateSettings({ callPhoto: null }));
+  await change('idle');
   platform.restore();
 });
 

@@ -39,9 +39,9 @@ declare class EjectCallModule extends NativeModule<EjectCallEvents> {
   updateSettings(patch: Partial<Settings>): void;
 
   /**
-   * Android: opens the photo picker of the system and copies the picture, for `Settings.callPhoto`.
-   * `null` if the user chose none. Fails if this phone cannot read the picture. If Android closes
-   * the app behind the picker, the choice is lost.
+   * Opens the photo picker of the system and copies the picture, for `Settings.callPhoto`. `null` if
+   * the user chose none. Fails if this phone cannot read the picture. If Android closes the app
+   * behind the picker, the choice is lost. On iOS the copy is already dark enough for white text.
    */
   pickCallPhoto(): Promise<string | null>;
 
