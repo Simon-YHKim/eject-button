@@ -50,7 +50,9 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 - [x] Create the app "비상탈출" in App Store Connect (2026-12-26). It is available in 174 countries: all but mainland China, where Apple does not accept CallKit.
 - [ ] Set the price of the app to free.
 - [ ] Create the subscription `eject_premium_monthly`.
-- [ ] AdMob: add an iOS app. Replace the test id `iosAppId` in `app.json`, store the two ad ids as the variables `ADMOB_BANNER_IOS` and `ADMOB_INTERSTITIAL_IOS` of the repository, create the consent and IDFA messages, and add [Google's `SKAdNetworkItems`](https://developers.google.com/admob/ios/privacy/strategies) as `skAdNetworkItems`.
+- [x] AdMob: create the iOS app `ca-app-pub-3230287048532628~1472354877` with a banner and an interstitial, and store the two ad ids as the variables `ADMOB_BANNER_IOS` and `ADMOB_INTERSTITIAL_IOS` of the repository (2026-12-27).
+- [ ] AdMob, just before the release: put this app id into `app.json` as `iosAppId`. Until then testers see Google's test ads. Create the consent and IDFA messages, and compare `skAdNetworkItems` with [Google's list](https://developers.google.com/admob/ios/privacy/strategies) (last copied on 2026-12-27).
+- [ ] AdMob: link the Android app to its Google Play listing. Until then AdMob limits its ads (seen on 2026-12-27).
 - [x] Put the App Store address into `ios.appStoreUrl` in `app.json`.
 - [x] Set up the upload, see [section 6](#6-upload-to-testflight). Build 2.0.0 (5) is in TestFlight for internal testers (2026-12-26).
 - [ ] Test on a real iPhone with TestFlight. CallKit does not ring on a simulator, so nobody has seen the call screen yet. Try a caller from the contacts who has a photo or poster, one without, and a typed name.

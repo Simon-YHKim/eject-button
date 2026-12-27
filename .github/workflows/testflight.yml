@@ -50,14 +50,17 @@ jobs:
       # A development signature would need a registered iPhone and a new certificate for every run. This
       # one needs no Apple account and still carries the entitlements, which the export takes over.
       - name: Archive with an ad hoc signature
-        # Until there are ad ids of our own, testers see Google's test ads. The check below keeps those
-        # out of a build with our own app id.
         env:
-          EXPO_PUBLIC_ADMOB_BANNER_IOS: ${{ vars.ADMOB_BANNER_IOS || 'ca-app-pub-3940256099942544/2435281174' }}
-          EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ${{ vars.ADMOB_INTERSTITIAL_IOS || 'ca-app-pub-3940256099942544/4411468910' }}
+          EXPO_PUBLIC_ADMOB_BANNER_IOS: ${{ vars.ADMOB_BANNER_IOS }}
+          EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ${{ vars.ADMOB_INTERSTITIAL_IOS }}
         run: |
-          # The app shows no ads without these ids, and nothing else would say so.
-          if ! plutil -extract GADApplicationIdentifier raw ios/EjectButton/Info.plist | grep -q "$TEST_ADS"; then
+          # `iosAppId` in app.json decides which ads testers see. Until the release it is Google's test
+          # app, because taps on our own ads could close the AdMob account.
+          if plutil -extract GADApplicationIdentifier raw ios/EjectButton/Info.plist | grep -q "$TEST_ADS"; then
+            EXPO_PUBLIC_ADMOB_BANNER_IOS=ca-app-pub-3940256099942544/2435281174
+            EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS=ca-app-pub-3940256099942544/4411468910
+          else
+            # The app shows no ads without these ids, and nothing else would say so.
             for id in "$EXPO_PUBLIC_ADMOB_BANNER_IOS" "$EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS"; do
               if [[ ! "$id" =~ ^ca-app-pub-3230287048532628/[0-9]+$ ]]; then
                 echo "::error::ADMOB_BANNER_IOS or ADMOB_INTERSTITIAL_IOS is not an ad id of this app."
