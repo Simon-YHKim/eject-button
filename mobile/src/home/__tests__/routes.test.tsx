@@ -17,7 +17,6 @@ import Intro from '../../app/intro';
 import en from '../../i18n/en.json';
 import { Banner, showInterstitialAfterCall } from '../../services/ads';
 import { maybeAskForReview } from '../../services/growth';
-import { presetNumbers } from '../../state/callers';
 import { updateSettings } from '../../state/settings';
 import { Sheet } from '../../ui/components';
 
@@ -231,11 +230,12 @@ test('answering an in-app call keeps the screen and an ad may follow', async () 
   await change('ringing', true);
   expect(app.getPathname()).toBe('/call');
   const name = screen.getByRole('header', { name: 'Mom' });
-  const label = presetNumbers[0] ?? 'Mobile';
+  // Never the number: the iPhone shows only its kind for someone in the contacts.
+  const label = 'Mobile';
   expect(screen.getByText(label)).toBeOnTheScreen();
   expect(announce).toHaveBeenCalledWith('Mom is calling', { queue: true });
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Answer' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
   expect(native.answer).toHaveBeenCalledTimes(1);
   await change('inCall', true);
   expect(app.getPathname()).toBe('/call');

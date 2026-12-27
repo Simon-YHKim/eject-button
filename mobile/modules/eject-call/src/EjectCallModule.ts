@@ -45,6 +45,14 @@ declare class EjectCallModule extends NativeModule<EjectCallEvents> {
    */
   pickCallPhoto(): Promise<string | null>;
 
+  /** Android: opens the ringtones of the phone. `null` if the user changed nothing. */
+  pickRingtone(): Promise<Pick<Settings, 'ringtone' | 'ringtoneSound'> | null>;
+  /** Android: what the phone calls a ringtone. `null` if it is gone. */
+  getRingtoneName(sound: string): string | null;
+  /** iOS: plays a sound once, `null` for the default. */
+  playRingtone(sound: string | null): void;
+  stopRingtone(): void;
+
   getHistory(): HistoryEntry[];
   clearHistory(): void;
 

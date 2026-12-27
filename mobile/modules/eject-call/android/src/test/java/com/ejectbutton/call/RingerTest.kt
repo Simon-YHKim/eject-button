@@ -23,6 +23,8 @@ class RingerTest {
     private val audio = app.getSystemService(AudioManager::class.java)
     private val vibrator = app.getSystemService(Vibrator::class.java)
 
+    private val chosen = Uri.parse("content://media/internal/audio/media/7")
+
     private val focusRequest get() = shadowOf(audio).lastAudioFocusRequest
     private val focusEnd get() = shadowOf(audio).lastAbandonedAudioFocusRequest
 
@@ -30,15 +32,22 @@ class RingerTest {
     fun setUp() {
         val ringtone = Uri.parse("content://media/internal/audio/media/1")
         RingtoneManager.setActualDefaultRingtoneUri(app, RingtoneManager.TYPE_RINGTONE, ringtone)
-        for (source in listOf(DataSource.toDataSource(app, ringtone), DataSource.toDataSource(ringtone.toString()))) {
-            ShadowMediaPlayer.addMediaInfo(source, ShadowMediaPlayer.MediaInfo())
+        for (uri in listOf(ringtone, chosen)) {
+            for (source in listOf(DataSource.toDataSource(app, uri), DataSource.toDataSource("$uri"))) {
+                ShadowMediaPlayer.addMediaInfo(source, ShadowMediaPlayer.MediaInfo())
+            }
         }
     }
 
     /** Rings and returns whether there was sound and vibration. */
-    private fun ring(mode: Int, ringtone: Boolean = true, vibration: Boolean = true): Pair<Boolean, Boolean> {
+    private fun ring(
+        mode: Int,
+        ringtone: Boolean = true,
+        vibration: Boolean = true,
+        sound: String? = null,
+    ): Pair<Boolean, Boolean> {
         audio.ringerMode = mode
-        val ringer = Ringer(app, callProfile(profileJson(ringtone = ringtone, vibration = vibration)))
+        val ringer = Ringer(app, callProfile(profileJson(ringtone = ringtone, ringtoneSound = sound, vibration = vibration)))
         val before = focusRequest
         ringer.start()
         val hasSound = focusRequest !== before // Without sound it leaves the music alone.
@@ -54,6 +63,13 @@ class RingerTest {
         assertEquals(true to false, ring(AudioManager.RINGER_MODE_NORMAL, vibration = false))
         assertEquals(false to true, ring(AudioManager.RINGER_MODE_VIBRATE))
         assertEquals(false to false, ring(AudioManager.RINGER_MODE_SILENT))
+    }
+
+    @Test
+    fun `a chosen sound replaces the one of the phone`() {
+        RingtoneManager.setActualDefaultRingtoneUri(app, RingtoneManager.TYPE_RINGTONE, null)
+        assertEquals(false to true, ring(AudioManager.RINGER_MODE_NORMAL))
+        assertEquals(true to true, ring(AudioManager.RINGER_MODE_NORMAL, sound = "$chosen"))
     }
 
     @Test

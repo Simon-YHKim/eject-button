@@ -20,6 +20,12 @@ name: The app opens and counts down
 - assertVisible: Back
 - waitForAnimationToEnd
 - takeScreenshot: 3-settings
+- tapOn: Ringtone.*
+- tapOn: Classic bell
+- waitForAnimationToEnd
+- takeScreenshot: 3-ringtone
+- tapOn: Close
+- assertVisible: Ringtone.*Classic bell
 - tapOn: Back
 
 # Foreground calls work even on a simulator without CallKit.
@@ -29,7 +35,7 @@ name: The app opens and counts down
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: 4-ringing
-- tapOn: Answer
+- tapOn: Accept
 - assertVisible: End
 - takeScreenshot: 4-in-call
 - tapOn: End

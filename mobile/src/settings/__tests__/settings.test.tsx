@@ -24,7 +24,15 @@ jest.mock('../../services/growth', () => ({
 
 const user = userEvent.setup();
 
-beforeEach(() => updateSettings({ theme: 'light', language: 'en', callStyle: 'auto' }));
+beforeEach(() =>
+  updateSettings({
+    theme: 'light',
+    language: 'en',
+    callStyle: 'auto',
+    ringtone: true,
+    ringtoneSound: null,
+  }),
+);
 
 async function pick(row: RegExp, option: string | RegExp) {
   await user.press(screen.getByRole('button', { name: row }));
@@ -70,7 +78,6 @@ test('can silence vibration for calls in the iOS app', async () => {
     .mocked(EjectCall.getCapabilities)
     .mockReturnValueOnce({ ...capabilities, autoStyle: 'system' });
   await render(<SettingsScreen />);
-  expect(screen.getByRole('switch', { name: 'Ringtone' })).toBeOnTheScreen();
   const vibration = screen.getByRole('switch', { name: 'Vibration' });
   expect(vibration).toHaveProp('accessibilityHint', 'Only while the app is open.');
   await user.press(vibration);
@@ -80,6 +87,7 @@ test('can silence vibration for calls in the iOS app', async () => {
 test('has no sound switches while the phone app of Android rings', async () => {
   updateSettings({ callStyle: 'system' });
   await render(<SettingsScreen />);
+  expect(screen.queryByRole('button', { name: /^Ringtone/ })).not.toBeOnTheScreen();
   expect(screen.queryByRole('switch')).not.toBeOnTheScreen();
 });
 
@@ -91,10 +99,62 @@ test('brings Mom and Dad back', async () => {
   expect(screen.queryByRole('button', { name: 'Bring back Mom and Dad' })).not.toBeOnTheScreen();
 });
 
-test('switches the ringtone', async () => {
+test('takes a ringtone from the list of the phone', async () => {
+  const choose = jest.mocked(EjectCall.pickRingtone);
+  jest.mocked(EjectCall.getRingtoneName).mockReturnValue('Over the Horizon');
   await render(<SettingsScreen />);
-  await user.press(screen.getByRole('switch', { name: 'Ringtone' }));
+  const row = screen.getByRole('button', { name: /^Ringtone/ });
+  expect(row).toHaveTextContent(/Phone ringtone/);
+
+  choose.mockResolvedValueOnce({ ringtone: true, ringtoneSound: 'content://media/7' });
+  await user.press(row);
+  expect(getSettings().ringtoneSound).toBe('content://media/7');
+  expect(EjectCall.getRingtoneName).toHaveBeenLastCalledWith('content://media/7');
+  expect(row).toHaveTextContent(/Over the Horizon/);
+
+  // The user went back, or this phone has no such list.
+  await user.press(row);
+  choose.mockRejectedValueOnce(new Error('no activity'));
+  await user.press(row);
+  expect(getSettings().ringtoneSound).toBe('content://media/7');
+
+  choose.mockResolvedValueOnce({ ringtone: false, ringtoneSound: null });
+  await user.press(row);
   expect(getSettings().ringtone).toBe(false);
+  expect(row).toHaveTextContent(/None/);
+  expect(EjectCall.playRingtone).not.toHaveBeenCalled();
+});
+
+test('plays the sounds of the app while the user compares them', async () => {
+  const capabilities = EjectCall.getCapabilities();
+  jest.mocked(EjectCall.getCapabilities).mockReturnValueOnce({
+    ...capabilities,
+    autoStyle: 'system',
+    ringtones: ['bell', 'digital', 'chime', 'upbeat'],
+  });
+  const sound = (name: string) => screen.getByRole('radio', { name });
+  await render(<SettingsScreen />);
+  await user.press(screen.getByRole('button', { name: /^Ringtone/ }));
+  expect(sound('Default')).toBeChecked();
+  expect(screen.getAllByRole('radio')).toHaveLength(6);
+
+  await user.press(sound('Classic bell'));
+  expect(EjectCall.playRingtone).toHaveBeenLastCalledWith('bell');
+  expect(sound('Classic bell')).toBeChecked();
+  expect(getSettings()).toMatchObject({ ringtone: true, ringtoneSound: 'bell' });
+
+  await user.press(sound('None'));
+  expect(EjectCall.stopRingtone).toHaveBeenCalledTimes(1);
+  expect(sound('None')).toBeChecked();
+  expect(sound('Default')).not.toBeChecked();
+  expect(getSettings().ringtone).toBe(false);
+
+  await user.press(sound('Default'));
+  expect(EjectCall.playRingtone).toHaveBeenLastCalledWith(null);
+  await user.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+  expect(EjectCall.stopRingtone).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole('radio')).not.toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: /^Ringtone/ })).toHaveTextContent(/Default/);
 });
 
 test('applies a disguise and shows what the system really set', async () => {

@@ -149,6 +149,17 @@ public final class CallEngine: NSObject {
     report = nil
   }
 
+  /// Plays a ringtone once, for the settings. A call goes first.
+  func playRingtone(_ sound: String?) {
+    if !isCalling { ringer.play(sound) }
+  }
+
+  func stopRingtone() {
+    if !isCalling { ringer.stop() }
+  }
+
+  private var isCalling: Bool { call.map { $0.phase != .countdown } ?? false }
+
   func answerInApp() {
     guard let call, call.inApp, call.phase == .ringing else { return }
     ringer.stop()

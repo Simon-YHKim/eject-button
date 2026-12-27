@@ -11,6 +11,7 @@ import { openPrivacyPolicy, rateApp, shareApp } from '../services/growth';
 import { STYLE_NAMES } from '../settings/callStyles';
 import { DisguiseIcon } from '../settings/DisguiseIcon';
 import { PickerRow } from '../settings/PickerRow';
+import { RingtoneRow } from '../settings/RingtoneRow';
 import { updateSettings, useSettings } from '../state/settings';
 import { Group, Row, Screen, SwitchRow } from '../ui/components';
 
@@ -27,7 +28,7 @@ export default function SettingsScreen() {
   const settings = useSettings();
   const { isPremium } = usePremium();
   const adPrivacyRequired = useAdPrivacyRequired();
-  const [{ autoStyle, disguises }] = useState(() => EjectCall.getCapabilities());
+  const [{ autoStyle, disguises, ringtones }] = useState(() => EjectCall.getCapabilities());
   const isSystem = autoStyle === 'system';
   const [disguise, setDisguise] = useState(() => EjectCall.getDisguise());
 
@@ -57,11 +58,7 @@ export default function SettingsScreen() {
       {/* The phone app of Android rings as its own settings say. */}
       {(isSystem || settings.callStyle !== 'system') && (
         <Group title={t('sound')}>
-          <SwitchRow
-            label={t('ringtone')}
-            value={settings.ringtone}
-            onChange={(ringtone) => updateSettings({ ringtone })}
-          />
+          <RingtoneRow sounds={ringtones} />
           <SwitchRow
             label={t('vibration')}
             note={isSystem ? t('vibrationInApp') : undefined}

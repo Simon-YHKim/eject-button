@@ -28,6 +28,7 @@ public final class EjectCallModule: Module {
         "backgroundTriggers": [String](),
         "disguises": ["none", "calculator", "memo", "weather", "clock"],
         "maxCallDelaySeconds": CallEngine.maxCountdownSeconds,
+        "ringtones": Ringer.sounds,
       ]
     }
 
@@ -69,6 +70,16 @@ public final class EjectCallModule: Module {
 
     Function("updateSettings") { (patch: [String: Any]) in
       CallStore.updateSettings(patch)
+    }
+
+    // iOS has no list of ringtones for apps. They play their own.
+    AsyncFunction("pickRingtone") { () -> [String: Any]? in nil }
+    Function("getRingtoneName") { (_: String) -> String? in nil }
+    Function("playRingtone") { (sound: String?) in
+      DispatchQueue.main.async { CallEngine.shared.playRingtone(sound) }
+    }
+    Function("stopRingtone") {
+      DispatchQueue.main.async { CallEngine.shared.stopRingtone() }
     }
 
     AsyncFunction("pickCallPhoto") { @MainActor () async throws -> String? in

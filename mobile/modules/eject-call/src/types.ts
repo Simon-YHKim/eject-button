@@ -77,6 +77,7 @@ export type CallProfile = {
   style: CallStyle;
   delaySeconds: number;
   ringtone: boolean;
+  ringtoneSound: string | null;
   vibration: boolean;
   /** Pattern for the `volume` trigger, 2 to 5 steps. Empty = not set. */
   volumePattern: VolumeStep[];
@@ -117,6 +118,8 @@ export type Capabilities = {
   disguises: Disguise[];
   /** Longest delay in seconds that still ends in a real-looking call screen. */
   maxCallDelaySeconds: number;
+  /** Names of the sounds that the app brings. Empty = `pickRingtone` opens the list of the phone. */
+  ringtones: string[];
 };
 
 export type Disguise = 'none' | 'calculator' | 'memo' | 'weather' | 'clock';
@@ -151,6 +154,11 @@ export type Settings = {
   /** `null` = follow the device. */
   language: string | null;
   ringtone: boolean;
+  /**
+   * `null` = the ringtone of the phone on Android, and the first sound of the app on iOS. Else an
+   * address from `pickRingtone` or one of `Capabilities.ringtones`.
+   */
+  ringtoneSound: string | null;
   vibration: boolean;
   callStyle: CallStyle;
   /**

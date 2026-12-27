@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.core.net.toUri
 
 private const val REPLAY_CHECK_MILLIS = 1_000L
 private val VIBRATION_PATTERN = longArrayOf(0, 800, 1_000)
@@ -57,15 +58,18 @@ class Ringer(private val context: Context, private val profile: CallProfile) : A
     }
 
     private fun play() {
-        // Null when the user has chosen no ringtone.
-        val uri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE) ?: return
-        val ringtone = RingtoneManager.getRingtone(context, uri) ?: return
+        val chosen = profile.ringtoneSound?.let { RingtoneManager.getRingtone(context, it.toUri()) }
+        val ringtone = chosen ?: phoneRingtone() ?: return
         this.ringtone = ringtone
         ringtone.audioAttributes = attributes
         audio.requestAudioFocus(focus)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) ringtone.isLooping = true else replayWhenDone(ringtone)
         ringtone.play()
     }
+
+    /** Null when the user has chosen no ringtone in the settings of the phone. */
+    private fun phoneRingtone() = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE)
+        ?.let { RingtoneManager.getRingtone(context, it) }
 
     private fun replayWhenDone(ringtone: Ringtone) {
         handler.postDelayed({

@@ -4,24 +4,15 @@ import Foundation
 
 @MainActor
 final class Ringer {
+  /// What the user can choose besides the default. No app may use the ringtones of iOS.
+  nonisolated static let sounds = ["bell", "digital", "chime", "upbeat"]
+
   private var player: AVAudioPlayer?
   private var vibration: Task<Void, Never>?
 
   func start(_ profile: CallProfile) {
-    if profile.ringtone, let url = Bundle.main.url(forResource: "ringtone", withExtension: "wav") {
-      do {
-        let sound = try AVAudioPlayer(contentsOf: url)
-        sound.numberOfLoops = -1
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.soloAmbient)
-        try session.setActive(true)
-        player = sound
-        if !sound.play() { stop() }
-      } catch {
-        // The call can still vibrate.
-      }
-    }
-
+    stop()
+    if profile.ringtone { play(profile.ringtoneSound, loops: -1) }
     if profile.vibration ?? true {
       vibration = Task {
         while !Task.isCancelled {
@@ -29,6 +20,24 @@ final class Ringer {
           try? await Task.sleep(for: .seconds(2))
         }
       }
+    }
+  }
+
+  /// `sound` is one of `sounds` or nil for the default.
+  func play(_ sound: String?, loops: Int = 0) {
+    stop()
+    let file = sound.flatMap { Self.sounds.contains($0) ? "ringtone-\($0)" : nil } ?? "ringtone"
+    guard let url = Bundle.main.url(forResource: file, withExtension: "wav") else { return }
+    do {
+      let player = try AVAudioPlayer(contentsOf: url)
+      player.numberOfLoops = loops
+      let session = AVAudioSession.sharedInstance()
+      try session.setCategory(.soloAmbient)
+      try session.setActive(true)
+      self.player = player
+      if !player.play() { stop() }
+    } catch {
+      // The call can still vibrate.
     }
   }
 

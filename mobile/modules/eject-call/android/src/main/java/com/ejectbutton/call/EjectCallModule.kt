@@ -1,11 +1,16 @@
 package com.ejectbutton.call
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.RingtoneManager
 import android.net.Uri
+import android.provider.Settings
 import android.view.Window
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import com.ejectbutton.call.ui.CallPreviewView
 import com.ejectbutton.call.ui.CallStyles
 import com.facebook.react.bridge.ReactContext
@@ -40,6 +45,12 @@ class EjectCallModule : Module() {
     private val disguise by lazy { Disguise(context) }
     private val permissions by lazy { Permissions(context, controller) }
     private lateinit var photoPicker: AppContextActivityResultLauncher<String, Uri?>
+    private lateinit var ringtonePicker: AppContextActivityResultLauncher<String, Map<String, Any?>?>
+
+    private fun chosenRingtone(): String {
+        val settings = controller.settings.read()
+        return if (settings["ringtone"] == true) "${settings["ringtoneSound"] ?: PHONE_RINGTONE}" else ""
+    }
 
     override fun definition() = ModuleDefinition {
         Name("EjectCall")
@@ -56,7 +67,10 @@ class EjectCallModule : Module() {
                 override fun onExtraWindowDestroy(window: Window) = Unit
             })
         }
-        RegisterActivityContracts { photoPicker = registerForActivityResult(PhotoPicker) }
+        RegisterActivityContracts {
+            photoPicker = registerForActivityResult(PhotoPicker)
+            ringtonePicker = registerForActivityResult(RingtonePicker)
+        }
         OnActivityEntersForeground {
             permissions.onReturn()
             controller.resume()
@@ -73,6 +87,7 @@ class EjectCallModule : Module() {
                 "backgroundTriggers" to controller.triggers().map { it.id },
                 "disguises" to disguise.all,
                 "maxCallDelaySeconds" to MAX_DELAY_SECONDS,
+                "ringtones" to emptyList<String>(),
             )
         }
 
@@ -107,6 +122,16 @@ class EjectCallModule : Module() {
             }
         }
 
+        AsyncFunction("pickRingtone") Coroutine { -> ringtonePicker.launch(chosenRingtone()) }
+        Function("getRingtoneName") { sound: String ->
+            RingtoneManager.getRingtone(context, sound.toUri())?.run {
+                getTitle(context).also { stop() } // Frees the player.
+            }
+        }
+        // The list of the phone plays them.
+        Function("playRingtone") { _: String? -> Unit }
+        Function("stopRingtone") { Unit }
+
         Function("getHistory") { controller.history.list() }
         Function("clearHistory") { controller.history.clear() }
 
@@ -127,6 +152,24 @@ class EjectCallModule : Module() {
                 view.setStrings(callStrings(JSONObject(strings)))
             }
         }
+    }
+}
+
+private val PHONE_RINGTONE: Uri = Settings.System.DEFAULT_RINGTONE_URI
+
+/** The ringtones of the phone, which it plays while the user chooses. The empty text stands for silence. */
+private object RingtonePicker : AppContextActivityResultContract<String, Map<String, Any?>?> {
+    override fun createIntent(context: Context, input: String): Intent =
+        Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, PHONE_RINGTONE)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, input.ifEmpty { null }?.toUri())
+
+    /** Part of the settings, or null if the user went back. */
+    override fun parseResult(input: String, resultCode: Int, intent: Intent?): Map<String, Any?>? {
+        if (resultCode != Activity.RESULT_OK || intent == null) return null
+        val sound = IntentCompat.getParcelableExtra(intent, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        return mapOf("ringtone" to (sound != null), "ringtoneSound" to sound?.takeIf { it != PHONE_RINGTONE }?.toString())
     }
 }
 
