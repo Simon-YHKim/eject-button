@@ -20,6 +20,15 @@ jobs:
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: claude/call-in-app
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+        working-directory: mobile
       - uses: actions/download-artifact@v8
         with:
           name: ios-simulator-app
@@ -31,6 +40,11 @@ jobs:
           echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
           unzip -q maestro.zip
           ditto -x -k app/EjectButton.app.zip app
+          (cd mobile
+          EXPO_PUBLIC_ADMOB_BANNER_IOS=ca-app-pub-3940256099942544/2435281174 EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS=ca-app-pub-3940256099942544/4411468910 NODE_ENV=production \
+            npx expo export:embed --platform ios --dev false --minify false --entry-file node_modules/expo-router/entry.js --bundle-output ../new.js
+          node_modules/hermes-compiler/hermesc/osx-bin/hermesc -w -O -emit-binary -out ../app/EjectButton.app/main.jsbundle ../new.js)
+          codesign --force --deep --sign - app/EjectButton.app
           xcrun simctl boot "${{ matrix.device }}"
           xcrun simctl bootstatus "${{ matrix.device }}" -b
           xcrun simctl install booted app/EjectButton.app
