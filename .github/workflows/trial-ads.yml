@@ -27,6 +27,7 @@ jobs:
           xcrun simctl install booted EjectButton.app
           xcrun simctl spawn booted log stream --level debug --style compact --predicate 'process == "EjectButton"' > out/log.txt &
           sleep 5
+          xcrun simctl spawn booted defaults write $id settings -data 7b22696e74726f5365656e223a20747275657d
           xcrun simctl launch booted $id
           sleep 60
           xcrun simctl io booted screenshot out/1.png
