@@ -19,6 +19,8 @@ jobs:
       - run: |
           ditto -x -k EjectButton.app.zip .
           id=com.simonykim.ejectbutton
+          plutil -replace GADApplicationIdentifier -string 'ca-app-pub-3230287048532628~1472354877' EjectButton.app/Info.plist
+          codesign --force --deep --sign - EjectButton.app
           xcrun simctl boot "iPhone 17"
           xcrun simctl bootstatus "iPhone 17" -b
           mkdir out
@@ -26,19 +28,17 @@ jobs:
           xcrun simctl spawn booted log stream --level debug --style compact --predicate 'process == "EjectButton"' > out/log.txt &
           sleep 5
           xcrun simctl launch booted $id
-          sleep 90
+          sleep 60
           xcrun simctl io booted screenshot out/1.png
           xcrun simctl terminate booted $id
           xcrun simctl launch booted $id
-          sleep 60
+          sleep 30
           xcrun simctl io booted screenshot out/2.png
           kill %1 || true
           data=$(xcrun simctl get_app_container booted $id data)
           plutil -convert xml1 -o out/prefs.xml "$data/Library/Preferences/$id.plist" || true
           ls -R "$data/Library" > out/files.txt
-          plutil -p EjectButton.app/Info.plist | grep -i -E 'GAD|UMP|Tracking' || true
-          wc -l out/log.txt
-          grep -i -E 'google|admob|gad|ump|consent|javascript|ads' out/log.txt | cut -c1-400 | head -150 || true
+          grep -A1 ump_status out/prefs.xml || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
