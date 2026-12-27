@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Our own neutral picture of a call for the preview. The real call screen belongs to iOS.
+/// Our own neutral picture of a call for the preview.
 struct CallScreen: View {
   var name = ""
   var label = ""

@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { NavigationBar } from 'expo-navigation-bar';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { AppState, Platform, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, View, type AppStateStatus } from 'react-native';
 
 import {
   EjectCall,
@@ -11,16 +11,19 @@ import {
   type Phase,
 } from '../../../modules/eject-call';
 import RootLayout from '../../app/_layout';
+import CallScreen from '../../app/call';
 import Home from '../../app/index';
-import InCall from '../../app/in-call';
 import Intro from '../../app/intro';
-import { showInterstitialAfterCall } from '../../services/ads';
+import en from '../../i18n/en.json';
+import { Banner, showInterstitialAfterCall } from '../../services/ads';
 import { maybeAskForReview } from '../../services/growth';
+import { presetNumbers } from '../../state/callers';
 import { updateSettings } from '../../state/settings';
+import { Sheet } from '../../ui/components';
 
 jest.mock('expo-navigation-bar', () => ({ NavigationBar: jest.fn(() => null) }));
 jest.mock('../../services/ads', () => ({
-  Banner: () => null,
+  Banner: jest.fn(() => null),
   useExpectsBanner: () => false,
   showInterstitialAfterCall: jest.fn(async () => undefined),
 }));
@@ -37,20 +40,21 @@ const native = jest.mocked(EjectCall);
 const stateListeners = new Set<EjectCallEvents['onStateChange']>();
 const appStateListeners = new Set<(state: AppStateStatus) => void>();
 
-function change(phase: Phase) {
+function change(phase: Phase, inApp?: boolean) {
   const state: CallState = {
     phase,
     trigger: 'button',
-    firesAt: null,
+    inApp,
+    firesAt: phase === 'countdown' ? Date.now() + 25_000 : null,
     answeredAt: phase === 'inCall' ? Date.now() : null,
   };
   native.getState.mockReturnValue(state);
   return act(() => stateListeners.forEach((listener) => listener(state)));
 }
 
-async function finishCall() {
-  await change('ringing');
-  await change('inCall');
+async function finishCall(inApp?: boolean) {
+  await change('ringing', inApp);
+  await change('inCall', inApp);
   await change('idle');
 }
 
@@ -60,13 +64,13 @@ function enter(state: AppStateStatus) {
   return act(() => appStateListeners.forEach((listener) => listener(state)));
 }
 
-const open = () =>
+const open = (settings: () => React.ReactElement | null = () => null) =>
   renderRouter({
     _layout: RootLayout,
-    settings: () => null,
+    settings,
     index: Home,
     intro: Intro,
-    'in-call': InCall,
+    call: CallScreen,
   });
 
 beforeEach(async () => {
@@ -102,8 +106,9 @@ test.each(['ios', 'android'] as const)(
     const platform = jest.replaceProperty(Platform, 'OS', os);
     updateSettings({ introSeen: false });
     const app = await open();
-    await finishCall();
+    await finishCall(os === 'ios');
     expect(app.getPathname()).toBe('/');
+    expect(showInterstitialAfterCall).not.toHaveBeenCalled();
     expect(router.canGoBack()).toBe(false);
     platform.restore();
   },
@@ -115,7 +120,7 @@ test('the navigation buttons of Android stand out in both themes', async () => {
   expect(NavigationBar).toHaveBeenLastCalledWith({ style: 'dark' }, undefined);
   await act(() => updateSettings({ theme: 'dark' }));
   expect(NavigationBar).toHaveBeenLastCalledWith({ style: 'light' }, undefined);
-  updateSettings({ theme: 'system' });
+  await act(() => updateSettings({ theme: 'system' }));
 });
 
 test('later starts open home', async () => {
@@ -191,13 +196,13 @@ test('coming back to the app may ask for a review', async () => {
   expect(maybeAskForReview).toHaveBeenCalled();
 });
 
-test('iOS shows the running call in the app until it ends', async () => {
+test('iOS opens a system call only after it is answered', async () => {
   const platform = jest.replaceProperty(Platform, 'OS', 'ios');
   const app = await open();
   await change('ringing');
   expect(app.getPathname()).toBe('/');
   await change('inCall');
-  expect(app.getPathname()).toBe('/in-call');
+  expect(app.getPathname()).toBe('/call');
   expect(screen.getByText('0:00')).toBeOnTheScreen();
   await act(() => jest.advanceTimersByTime(2000));
   expect(screen.getByText('0:02')).toBeOnTheScreen();
@@ -215,6 +220,46 @@ test('iOS shows the running call in the app until it ends', async () => {
   platform.restore();
 });
 
+test('answering an in-app call keeps the screen and an ad may follow', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+  const app = await open();
+  await change('ringing', true);
+  expect(app.getPathname()).toBe('/call');
+  const name = screen.getByRole('header', { name: 'Mom' });
+  expect(screen.getByText(presetNumbers[0] ?? 'Mobile')).toBeOnTheScreen();
+  expect(screen.getByText('Incoming call')).toBeOnTheScreen();
+  expect(announce).toHaveBeenCalledWith('Mom is calling', { queue: true });
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Answer' }));
+  expect(native.answer).toHaveBeenCalledTimes(1);
+  await change('inCall', true);
+  expect(app.getPathname()).toBe('/call');
+  expect(name).toBeOnTheScreen();
+  expect(screen.queryByText('Incoming call')).not.toBeOnTheScreen();
+  expect(screen.getByText('0:00')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'End call' }));
+  expect(native.cancel).toHaveBeenCalledTimes(1);
+  await change('idle');
+  expect(app.getPathname()).toBe('/');
+  expect(showInterstitialAfterCall).toHaveBeenCalledTimes(1);
+  announce.mockRestore();
+  platform.restore();
+});
+
+test('declining an in-app call returns home without an ad', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+  const app = await open();
+  await change('ringing', true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Decline' }));
+  expect(native.cancel).toHaveBeenCalledTimes(1);
+  expect(native.answer).not.toHaveBeenCalled();
+  await change('idle');
+  expect(app.getPathname()).toBe('/');
+  expect(showInterstitialAfterCall).not.toHaveBeenCalled();
+  platform.restore();
+});
+
 test('Android draws the running call itself', async () => {
   const platform = jest.replaceProperty(Platform, 'OS', 'android');
   const app = await open();
@@ -229,7 +274,7 @@ test('after a call iOS returns to the screen that was open', async () => {
   const app = await open();
   await act(() => router.push('/settings'));
   await change('inCall');
-  expect(app.getPathname()).toBe('/in-call');
+  expect(app.getPathname()).toBe('/call');
   await change('idle');
   expect(app.getPathname()).toBe('/settings');
   await act(() => router.back());
@@ -245,8 +290,111 @@ test('iOS can be opened while a call is already running', async () => {
   await before.unmount();
 
   const app = await open();
-  expect(app.getPathname()).toBe('/in-call');
+  expect(app.getPathname()).toBe('/call');
   await change('idle');
   expect(app.getPathname()).toBe('/');
   platform.restore();
+});
+
+describe('the dark wait', () => {
+  const advance = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+  const cover = () => screen.queryByTestId('dark-wait', { includeHiddenElements: true });
+  const banner = () => screen.queryByTestId('banner', { includeHiddenElements: true });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+    jest.mocked(Banner).mockImplementation(() => <View testID="banner" />);
+    updateSettings({ delaySeconds: 25 });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.mocked(Banner).mockReset();
+  });
+
+  test('five seconds from the last touch, without a banner, until a touch or a call', async () => {
+    const app = await open();
+    await advance(5000);
+    expect(cover()).toBeNull();
+    await change('countdown');
+    expect(screen.getByText(en.darkWait)).toBeOnTheScreen();
+    await advance(4000);
+    await fireEvent(screen.getByText(en.darkWait), 'touchStart');
+    await advance(4999);
+    expect(cover()).toBeNull();
+    expect(banner()).toBeOnTheScreen();
+    await advance(1);
+    expect(cover()).toBeOnTheScreen();
+    expect(banner()).toBeNull();
+
+    await fireEvent(screen.getByTestId('dark-wait'), 'touchStart');
+    expect(cover()).toBeNull();
+    expect(banner()).toBeOnTheScreen();
+    expect(native.cancel).not.toHaveBeenCalled();
+    await advance(5000);
+    expect(cover()).toBeOnTheScreen();
+    await change('ringing', true);
+    expect(app.getPathname()).toBe('/call');
+    expect(cover()).toBeOnTheScreen();
+    expect(banner()).toBeNull();
+    await change('idle');
+    expect(app.getPathname()).toBe('/');
+    expect(cover()).toBeNull();
+    expect(banner()).toBeOnTheScreen();
+  });
+
+  test('stays visible on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await open();
+    await change('countdown');
+    await advance(6000);
+    expect(cover()).toBeNull();
+    expect(screen.queryByText(en.darkWait)).toBeNull();
+    expect(banner()).toBeOnTheScreen();
+  });
+
+  test('an open settings sheet gives way to the dark screen and to the call', async () => {
+    const app = await open(() => (
+      <Sheet visible title="Theme" onClose={jest.fn()}>
+        <View />
+      </Sheet>
+    ));
+    await change('countdown');
+    await act(() => router.push('/settings'));
+    await advance(4000);
+    await fireEvent(screen.getByText('Theme'), 'touchStart');
+    await advance(2000);
+    expect(screen.getByText('Theme')).toBeOnTheScreen();
+    await advance(3000);
+    expect(screen.queryByText('Theme')).toBeNull();
+    await fireEvent(screen.getByTestId('dark-wait'), 'touchStart');
+    expect(screen.getByText('Theme')).toBeOnTheScreen();
+    await change('ringing', true);
+    expect(app.getPathname()).toBe('/call');
+    expect(screen.queryByText('Theme', { includeHiddenElements: true })).toBeNull();
+    await change('idle');
+    expect(app.getPathname()).toBe('/settings');
+    expect(screen.getByText('Theme')).toBeOnTheScreen();
+  });
+
+  test('follows VoiceOver at the start and during a countdown', async () => {
+    jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockResolvedValue(true);
+    const events = jest.spyOn(AccessibilityInfo, 'addEventListener');
+    await open();
+    await change('countdown');
+    const changed = events.mock.calls.find(([name]) => name === 'screenReaderChanged')![1];
+    await advance(6000);
+    expect(cover()).toBeNull();
+    expect(screen.queryByText(en.darkWait)).toBeNull();
+    await act(() => changed(false));
+    await advance(5000);
+    expect(cover()).toBeOnTheScreen();
+    await act(() => changed(true));
+    expect(cover()).toBeNull();
+    await advance(6000);
+    expect(cover()).toBeNull();
+    expect(banner()).toBeOnTheScreen();
+  });
 });

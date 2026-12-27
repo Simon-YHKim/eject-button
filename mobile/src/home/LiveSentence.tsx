@@ -46,10 +46,10 @@ export function LiveSentence() {
     const now = `${call.phase}${spoken}`;
     if (heard.current === now) return;
     heard.current = now;
-    if (Platform.OS === 'ios' || call.phase === 'countdown') {
+    if (!call.inApp && (Platform.OS === 'ios' || call.phase === 'countdown')) {
       AccessibilityInfo.announceForAccessibility(spoken);
     }
-  }, [call.phase, spoken]);
+  }, [call.phase, call.inApp, spoken]);
 
   return (
     <View

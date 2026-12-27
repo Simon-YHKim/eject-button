@@ -81,6 +81,7 @@ class EjectCallModule : Module() {
         AsyncFunction("arm") { trigger: String ->
             (Trigger.of(trigger)?.let(controller::arm) ?: StartResult.UNSUPPORTED).id
         }.runOnQueue(Queues.MAIN)
+        Function("answer") { Unit }
         Function("cancel") {
             appContext.mainQueue.launch { controller.cancel() }
             Unit // Not the job, which JavaScript cannot receive.

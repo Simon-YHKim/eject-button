@@ -40,7 +40,7 @@ function change(state: Partial<CallState>) {
   return emit('onStateChange', { ...IDLE, ...state });
 }
 
-/** The dark circle that grows over the screen. */
+/** The dark cover that grows over the screen. */
 const isCover = (node: TestInstance) =>
   (StyleSheet.flatten(node.props.style) as ViewStyle | undefined)?.backgroundColor === '#0B0C0E';
 
@@ -76,6 +76,14 @@ beforeEach(() => {
 });
 
 describe('choices', () => {
+  test('only preset chips show emoji and screen readers get the names alone', async () => {
+    updateSettings({ customCallers: [{ id: 'sam', name: 'Sam', label: '', fromContacts: false }] });
+    await render(<Home />);
+    expect(chip('Mom')).toHaveTextContent('👩 Mom');
+    expect(chip('Dad')).toHaveTextContent('👨 Dad');
+    expect(chip('Sam')).toHaveTextContent(/^Sam$/);
+  });
+
   test('change the settings and the sentence', async () => {
     await render(<Home />);
     expect(screen.getByLabelText('Mom calls you right now')).toBeOnTheScreen();
@@ -93,7 +101,10 @@ describe('choices', () => {
     await render(<Home />);
     await user.press(chip('Custom'));
     const field = screen.getByLabelText('Seconds');
-    expect(field).toHaveDisplayValue('30');
+    // Nothing to delete first, and saving without typing keeps the last delay.
+    expect(field).toHaveDisplayValue('');
+    expect(field).toHaveProp('placeholder', '30');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 
     await fireEvent.changeText(field, '0');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();

@@ -1,7 +1,7 @@
 import ExpoModulesCore
 import SwiftUI
 
-/// The preview in the settings. It has no `style`, because iOS draws the real call screen.
+/// The preview in the settings. There is no choice of style on iOS.
 public final class CallPreviewView: ExpoView {
   var screen = CallScreen() {
     didSet { hosting.rootView = screen }

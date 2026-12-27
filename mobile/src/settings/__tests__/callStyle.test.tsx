@@ -119,7 +119,7 @@ test('offers no choice on iOS', async () => {
     autoStyle: 'system',
   });
   await render(<CallStyleScreen />);
-  expect(screen.getByText(/same screen as for real calls/)).toBeOnTheScreen();
+  expect(screen.getByText(/also shows this app’s name/)).toBeOnTheScreen();
   expect(screen.queryByRole('radio')).not.toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Choose a photo' })).not.toBeOnTheScreen();
   expect(preview().style).toBe('system');

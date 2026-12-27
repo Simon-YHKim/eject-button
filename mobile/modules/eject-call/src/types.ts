@@ -18,7 +18,7 @@ export type VolumeStep = 'UP' | 'DOWN';
 
 /**
  * `system` = the phone's own call screen: CallKit on iOS, the phone app on
- * Android. It is the only style on iOS. On Android it needs the
+ * Android. iOS uses CallKit only when the app is not active. On Android it needs the
  * `callingAccount` permission; without it native code falls back to `auto`.
  * We draw the others: `oneui` as Samsung does on this Android version, `pixel`
  * and `pixelTap` as Google does with a slider or with two buttons. `auto` picks
@@ -28,6 +28,8 @@ export type CallStyle = 'auto' | 'system' | 'oneui' | 'pixel' | 'pixelTap';
 
 export type CallState = {
   phase: Phase;
+  /** iOS only: the app shows this call itself. */
+  inApp?: boolean;
   trigger: Trigger | null;
   /** Epoch ms when the phone will ring. Only set in `countdown`. */
   firesAt: number | null;

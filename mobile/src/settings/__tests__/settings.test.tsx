@@ -64,14 +64,17 @@ test('a sheet can be closed without a choice', async () => {
   expect(getSettings().theme).toBe('light');
 });
 
-test('has no vibration switch on iOS, where the system decides', async () => {
+test('can silence vibration for calls in the iOS app', async () => {
   const capabilities = EjectCall.getCapabilities();
   jest
     .mocked(EjectCall.getCapabilities)
     .mockReturnValueOnce({ ...capabilities, autoStyle: 'system' });
   await render(<SettingsScreen />);
   expect(screen.getByRole('switch', { name: 'Ringtone' })).toBeOnTheScreen();
-  expect(screen.queryByRole('switch', { name: 'Vibration' })).not.toBeOnTheScreen();
+  const vibration = screen.getByRole('switch', { name: 'Vibration' });
+  expect(vibration).toHaveProp('accessibilityHint', 'Only while the app is open.');
+  await user.press(vibration);
+  expect(getSettings().vibration).toBe(false);
 });
 
 test('has no sound switches while the phone app of Android rings', async () => {

@@ -50,7 +50,9 @@ From 2027-01-27 apps that target API 37 need the system contact picker or an app
 - [x] Create the app "비상탈출" in App Store Connect (2026-12-26). It is available in 174 countries: all but mainland China, where Apple does not accept CallKit.
 - [ ] Set the price of the app to free.
 - [ ] Create the subscription `eject_premium_monthly`.
-- [ ] AdMob: add an iOS app. Replace the test id `iosAppId` in `app.json`, store the two ad ids as the variables `ADMOB_BANNER_IOS` and `ADMOB_INTERSTITIAL_IOS` of the repository, create the consent and IDFA messages, and add [Google's `SKAdNetworkItems`](https://developers.google.com/admob/ios/privacy/strategies) as `skAdNetworkItems`.
+- [x] AdMob: create the iOS app with a banner and an interstitial, put its app id into `app.json`, and store the two ad ids as the variables `ADMOB_BANNER_IOS` and `ADMOB_INTERSTITIAL_IOS` of the repository (2026-12-27).
+- [ ] AdMob, just before the release: create the consent and IDFA messages for the iOS app, and compare `skAdNetworkItems` with [Google's list](https://developers.google.com/admob/ios/privacy/strategies) (last copied on 2026-12-27).
+- [ ] AdMob: link the Android app to its Google Play listing. Until then AdMob limits its ads (seen on 2026-12-27).
 - [x] Put the App Store address into `ios.appStoreUrl` in `app.json`.
 - [x] Set up the upload, see [section 6](#6-upload-to-testflight). Build 2.0.0 (5) is in TestFlight for internal testers (2026-12-26).
 - [ ] Test on a real iPhone with TestFlight. CallKit does not ring on a simulator, so nobody has seen the call screen yet. Try a caller from the contacts who has a photo or poster, one without, and a typed name.
@@ -79,13 +81,13 @@ Once, in this order (all done on 2026-12-26):
 
 For every upload:
 
-1. Start the workflow on `main`. After about 25 minutes GitHub asks for the approval. Give it within three days, because the archive is deleted then. Reject a run that you do not want to upload: one that still waits for approval can hold up the next.
+1. Start the workflow on `main`. Leave `ads` on `test`, unless the build is for the App Store. After about 25 minutes GitHub asks for the approval. Give it within three days, because the archive is deleted then. Reject a run that you do not want to upload: one that still waits for approval can hold up the next.
 2. Read the mail from Apple. A build that fails its checks may never appear in TestFlight, and only the mail says why. Reported as harmless: ITMS-90078 (push notifications), ITMS-90863 (Macs with Apple silicon) and missing symbols of React, Hermes and Expo.
 3. To upload again, start a new run. Repeating an old one keeps the build number, which Apple accepts only once, and the old code.
 4. After a release in the App Store, raise `version` in `app.json` before the next upload. Android uses the same number.
 
 From April 2027 Apple only takes builds made with Xcode 27 or later (warning 90725 on the first upload, which used the iOS 26.5 SDK). Move `testflight.yml` and the iOS job of `mobile.yml` to it before then.
 
-As long as `app.json` has Google's test `iosAppId`, the build goes to internal testers only and can never be submitted to the App Store.
+A build with `test` shows Google's test ads, goes to internal testers only and can never be submitted to the App Store. Choose `real` for the release, and do not tap the ads in that build.
 
 The first upload was build 2.0.0 (5) on 2026-12-26. Signing and uploading took 3 minutes, and Apple had processed the build within 10.

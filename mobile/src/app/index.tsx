@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Settings } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EjectCall } from '../../modules/eject-call';
 import { AddCallerSheet } from '../home/AddCallerSheet';
 import { Choices } from '../home/Choices';
+import { WaitContext } from '../home/DarkWait';
 import { checkDelay } from '../home/delay';
 import { DelaySheet } from '../home/DelaySheet';
 import { EjectButton, RING_SPACE } from '../home/EjectButton';
@@ -22,6 +23,7 @@ import { HandsFreeSheet, isPad } from '../home/HandsFreeSheet';
 import { Notice, type NoticeContent } from '../home/Notice';
 import { OverlaySheet } from '../home/OverlaySheet';
 import { LiveSentence } from '../home/LiveSentence';
+import { Pictogram } from '../home/Pictogram';
 import { useStart } from '../home/useStart';
 import { useT } from '../i18n';
 import { Banner, useExpectsBanner } from '../services/ads';
@@ -30,6 +32,7 @@ import { removeCaller, type Caller } from '../state/callers';
 import { AppText, Button, Group, Press, Row } from '../ui/components';
 import { pane, placeButton, useLayout } from '../ui/layout';
 import { duration, ease } from '../ui/motion';
+import { BUTTON_CORNER } from '../ui/pictogram';
 import { space, useColors } from '../ui/theme';
 
 type OpenSheet = 'caller' | 'delay' | 'handsFree';
@@ -37,6 +40,7 @@ type OpenSheet = 'caller' | 'delay' | 'handsFree';
 /** Room for the sentence and all choices at normal text size, so they fit without scrolling. */
 const PANEL_HEIGHT = 320;
 const HEADER_HEIGHT = 56;
+const TILE = 28;
 /** Google makes an anchored banner at most this high, and never more than a fifth of the screen. */
 const MAX_BANNER_HEIGHT = 150;
 /** On a phone the banner has the shape of 320 x 100 (measured on Android at 360 and 411 dp). */
@@ -49,6 +53,7 @@ export default function Home() {
   const { width, height, fontScale } = useWindowDimensions();
   const { twoPane, buttonSize, maxContentWidth } = useLayout();
   const { phase } = useCallState();
+  const wait = useContext(WaitContext);
   const expectsBanner = useExpectsBanner();
   const [hasTriggers] = useState(() => EjectCall.getCapabilities().backgroundTriggers.length > 0);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
@@ -91,7 +96,19 @@ export default function Home() {
       ]}
     >
       <View style={styles.header}>
-        <AppText variant="sentence" accessibilityRole="header" style={styles.fill}>
+        <View aria-hidden style={[styles.tile, { backgroundColor: colors.accent }]}>
+          <Pictogram height={TILE * 0.66} />
+        </View>
+        <AppText
+          variant="sentence"
+          color="accentText"
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          maxFontSizeMultiplier={1.4}
+          style={styles.fill}
+        >
           {t('appName')}
         </AppText>
         <Press
@@ -149,6 +166,15 @@ export default function Home() {
                   label={t(phase === 'armed' ? 'stopWaiting' : 'cancel')}
                   onPress={() => EjectCall.cancel()}
                 />
+                {wait?.waiting && (
+                  <AppText
+                    variant="note"
+                    color="muted"
+                    style={{ textAlign: 'center', marginTop: space.s }}
+                  >
+                    {t('darkWait')}
+                  </AppText>
+                )}
               </Animated.View>
             )}
           </LayoutAnimationConfig>
@@ -156,7 +182,7 @@ export default function Home() {
         {notice && <Notice content={notice} onClose={closeNotice} />}
       </View>
 
-      <Banner />
+      {!wait?.covered && <Banner />}
 
       {sheet === 'caller' && <AddCallerSheet onClose={closeSheet} />}
       {sheet === 'delay' && <DelaySheet onClose={closeSheet} />}
@@ -195,9 +221,17 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: HEADER_HEIGHT,
+    height: HEADER_HEIGHT,
     paddingLeft: space.l,
     paddingRight: space.xs,
+  },
+  tile: {
+    width: TILE,
+    height: TILE,
+    borderRadius: TILE * BUTTON_CORNER,
+    marginRight: space.s,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   settings: { alignItems: 'center', justifyContent: 'center' },
   // The cover of an immediate call grows out of the button over everything else.

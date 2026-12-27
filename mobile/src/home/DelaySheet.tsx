@@ -10,8 +10,9 @@ import { Field } from './Field';
 export function DelaySheet({ onClose }: { onClose: () => void }) {
   const t = useT();
   const [max] = useState(maxDelay);
-  const [text, setText] = useState(() => String(Math.min(getSettings().customDelaySeconds, max)));
-  const seconds = Number(text);
+  const [last] = useState(() => String(Math.min(getSettings().customDelaySeconds, max)));
+  const [text, setText] = useState('');
+  const seconds = Number(text || last);
   const valid = seconds >= 1 && seconds <= max;
 
   const save = () => {
@@ -37,11 +38,12 @@ export function DelaySheet({ onClose }: { onClose: () => void }) {
         label={t('delaySecondsLabel')}
         note={t('delayRange', { max })}
         value={text}
+        // A number to delete first would be in the way, and iOS does not select it.
+        placeholder={last}
         onChangeText={(input) => setText(input.replace(/\D/g, ''))}
         keyboardType="number-pad"
         maxLength={4}
         autoFocus
-        selectTextOnFocus
         returnKeyType="done"
         onSubmitEditing={save}
       />

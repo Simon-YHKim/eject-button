@@ -9,7 +9,7 @@ const clamp = (min: number, value: number, max: number) => Math.min(max, Math.ma
 export type Layout = {
   /** Button on the left, choices on the right. */
   twoPane: boolean;
-  /** Diameter of the main button. */
+  /** Side length of the main button. */
   buttonSize: number;
   /** Widest a single column of content may get. */
   maxContentWidth: number;
@@ -37,7 +37,7 @@ export const pane = { flexGrow: 1, width: 0 } as const;
 type HomeParts = {
   /** What the button, the choices and the banner share. */
   height: number;
-  /** Diameter of the button when there is room. */
+  /** Side length of the button when there is room. */
   size: number;
   /** What the button needs around itself. */
   around: number;

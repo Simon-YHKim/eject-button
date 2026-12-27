@@ -17,8 +17,13 @@ public final class CallEngine: NSObject {
   /// Set by the JavaScript module.
   var emit: ((String, [String: Any]) -> Void)?
 
-  private let provider = CXProvider(configuration: CXProviderConfiguration())
+  private lazy var provider: CXProvider = {
+    let provider = CXProvider(configuration: CXProviderConfiguration())
+    provider.setDelegate(self, queue: nil)
+    return provider
+  }()
   private let observer = CXCallObserver()
+  private let ringer = Ringer()
   private var call: Call?
   private var timer: Task<Void, Never>?
   private var backgroundTask = UIBackgroundTaskIdentifier.invalid
@@ -27,10 +32,19 @@ public final class CallEngine: NSObject {
 
   private override init() {
     super.init()
-    provider.setDelegate(self, queue: nil)
     observer.setDelegate(self, queue: nil)
-    NotificationCenter.default.addObserver(
+    let center = NotificationCenter.default
+    center.addObserver(
       self, selector: #selector(ringWhenDue), name: UIScene.didActivateNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(enteredBackground),
+      name: UIApplication.didEnterBackgroundNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(updateIdleTimer),
+      name: UIApplication.didBecomeActiveNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(updateIdleTimer),
+      name: UIAccessibility.voiceOverStatusDidChangeNotification, object: nil)
     call = CallStore.waitingCall
     publish()
     ringWhenDue()
@@ -57,7 +71,7 @@ public final class CallEngine: NSObject {
     return .ok
   }
 
-  /// Shows the system call screen for the call that is waiting.
+  /// Choose the screen when the phone rings, since the user may have left during the countdown.
   @discardableResult
   public func ring() async -> Bool {
     guard var ringing = call, ringing.phase == .countdown else { return false }
@@ -67,9 +81,19 @@ public final class CallEngine: NSObject {
       return false
     }
     if let profile = CallStore.profile { ringing.follow(profile) }
+    ringing.inApp = UIApplication.shared.applicationState == .active
     ringing.phase = .ringing
     call = ringing
     CallStore.waitingCall = nil
+    if ringing.inApp {
+      letSleep()
+      BackupAlerts.remove(ringing.id)
+      publish()
+      ringer.start(ringing.profile)
+      setTimer(Self.ringSeconds) { self.finish(.missed) }
+      return true
+    }
+
     stayAwake()
     publish()
     // Nobody missed a call that iOS never showed.
@@ -124,8 +148,30 @@ public final class CallEngine: NSObject {
     report = nil
   }
 
+  func answerInApp() {
+    guard let call, call.inApp, call.phase == .ringing else { return }
+    ringer.stop()
+    answer()
+  }
+
   public func cancel() {
-    finish(call?.phase == .inCall ? .hungUp : .cancelled)
+    guard let call else { return }
+    if call.phase == .inCall {
+      finish(.hungUp)
+    } else {
+      finish(call.inApp ? .declined : .cancelled)
+    }
+  }
+
+  @objc private func enteredBackground() {
+    if call?.inApp == true { cancel() }
+    UIApplication.shared.isIdleTimerDisabled = false
+  }
+
+  @objc private func updateIdleTimer() {
+    let app = UIApplication.shared
+    let waiting = call?.phase == .countdown && app.applicationState == .active
+    app.isIdleTimerDisabled = call?.inApp == true || (waiting && !UIAccessibility.isVoiceOverRunning)
   }
 
   /// "Call now" on the alarm of the call `id`. That call may have been refused in the meantime.
@@ -154,11 +200,12 @@ public final class CallEngine: NSObject {
     guard let ended = call else { return }
     call = nil
     timer?.cancel()
+    ringer.stop()
     UIDevice.current.isProximityMonitoringEnabled = false
     CallStore.waitingCall = nil
     // An alarm gets through a Focus that refused the call. Its buttons remove what is left.
     if reason != .failed { BackupAlerts.remove(ended.id) }
-    if tellSystem, ended.phase != .countdown {
+    if tellSystem, !ended.inApp, ended.phase != .countdown {
       provider.reportCall(
         with: ended.id, endedAt: nil, reason: reason == .missed ? .unanswered : .remoteEnded)
     }
@@ -177,9 +224,10 @@ public final class CallEngine: NSObject {
     timer?.cancel()
     call?.phase = .inCall
     call?.answeredAt = Date()
-    // A real call starts at the ear. With a category for playback only, iOS turns the speaker on.
-    // Nothing records, so iOS should not ask for the microphone. See the test list in README.md.
-    try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .voiceChat)
+    // CallKit would turn the speaker on with a playback category.
+    if call?.inApp == false {
+      try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .voiceChat)
+    }
     // Turns the screen off at the ear while our own call screen is open. A cheek could hang up.
     UIDevice.current.isProximityMonitoringEnabled = true
     publish()
@@ -201,6 +249,7 @@ public final class CallEngine: NSObject {
   }
 
   private func publish() {
+    updateIdleTimer()
     let state = call?.state ?? CallStore.idle
     CallStore.state = state
     emit?("onStateChange", state)
@@ -220,6 +269,7 @@ public final class CallEngine: NSObject {
   }
 
   private func letSleep() {
+    guard backgroundTask != .invalid else { return }
     UIApplication.shared.endBackgroundTask(backgroundTask)
     backgroundTask = .invalid
   }
@@ -246,14 +296,14 @@ public final class CallEngine: NSObject {
 extension CallEngine: CXProviderDelegate, CXCallObserverDelegate {
   nonisolated public func providerDidReset(_ provider: CXProvider) {
     MainActor.assumeIsolated {
-      if let call, call.phase != .countdown { finish(.failed, tellSystem: false) }
+      if let call, !call.inApp, call.phase != .countdown { finish(.failed, tellSystem: false) }
     }
   }
 
   nonisolated public func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
     let id = action.callUUID
     MainActor.assumeIsolated {
-      if call?.id == id { answer() }
+      if let call, !call.inApp, call.id == id { answer() }
     }
     action.fulfill()
   }
@@ -261,7 +311,7 @@ extension CallEngine: CXProviderDelegate, CXCallObserverDelegate {
   nonisolated public func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
     let id = action.callUUID
     MainActor.assumeIsolated {
-      if let call, call.id == id {
+      if let call, !call.inApp, call.id == id {
         finish(call.phase == .inCall ? .hungUp : .declined, tellSystem: false)
       }
     }
