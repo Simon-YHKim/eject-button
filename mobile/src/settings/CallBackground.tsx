@@ -35,7 +35,10 @@ export function CallBackground({ onChange }: { onChange: () => void }) {
     <>
       <Group title={t('callBackground')}>
         <Row label={t('pickPhoto')} onPress={pick} />
-        {callPhoto && <Row label={t('removePhoto')} onPress={() => set(null)} />}
+        {callPhoto && (
+          // A photo that is still being copied would come back.
+          <Row label={t('removePhoto')} onPress={() => !picking.current && set(null)} />
+        )}
       </Group>
       {failed && <AppText accessibilityLiveRegion="polite">{t('photoFailed')}</AppText>}
     </>

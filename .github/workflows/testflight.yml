@@ -104,7 +104,8 @@ jobs:
     # Intel Macs are slow but free at once. GitHub sometimes finds no other Mac and gives up, and here
     # every new try needs a new approval.
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    # It takes about 5 minutes. A Mac that hangs would keep the owner waiting for the next approval.
+    timeout-minutes: 20
     steps:
       - uses: actions/download-artifact@v8
         with:

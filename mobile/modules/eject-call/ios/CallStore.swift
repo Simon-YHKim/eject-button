@@ -70,6 +70,7 @@ enum CallStore {
 
   static func updateSettings(_ patch: [String: Any]) {
     lock.withLock { write(readSettings().merging(patch) { $1 }, "settings") }
+    if let photo = patch["callPhoto"] { CallPhoto.keepOnly(photo as? String) }
   }
 
   static func countCall() {
@@ -102,7 +103,10 @@ enum CallStore {
   }
 
   private static func readSettings() -> [String: Any] {
-    let saved: [String: Any] = read("settings") ?? [:]
+    var saved: [String: Any] = read("settings") ?? [:]
+    if let photo = saved["callPhoto"] as? String {
+      saved["callPhoto"] = CallPhoto.find(photo)
+    }
     return defaultSettings.merging(saved) { $1 }
   }
 

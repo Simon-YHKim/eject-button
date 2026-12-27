@@ -85,6 +85,7 @@ public final class CallEngine: NSObject {
     ringing.phase = .ringing
     call = ringing
     CallStore.waitingCall = nil
+    PhotoPicker.close()
     if ringing.inApp {
       letSleep()
       BackupAlerts.remove(ringing.id)

@@ -90,4 +90,4 @@ From April 2027 Apple only takes builds made with Xcode 27 or later (warning 907
 
 A build with `test` shows Google's test ads, goes to internal testers only and can never be submitted to the App Store. Choose `real` for the release, and do not tap the ads in that build.
 
-The first upload was build 2.0.0 (5) on 2026-12-26. Signing and uploading took 3 minutes, and Apple had processed the build within 10.
+The first upload was build 2.0.0 (5) on 2026-12-26. Signing and uploading took 3 minutes, and Apple had processed the build within 10. If the upload hangs or fails because GitHub lost its Mac, look in TestFlight first: the build may be there already. If it is not, run only the failed job again (`gh run rerun <id> --failed`) and approve it once more.

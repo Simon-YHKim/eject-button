@@ -8,6 +8,7 @@ import {
   type CallPreviewProps,
   type CallStyle,
 } from '../../modules/eject-call';
+import { CallFace } from '../call/CallFace';
 import { callStrings, getLanguage, useT } from '../i18n';
 import { CallBackground } from '../settings/CallBackground';
 import { STYLE_NAMES } from '../settings/callStyles';
@@ -20,8 +21,10 @@ import { AppText, Chip, Group, Screen } from '../ui/components';
 import { useLayout } from '../ui/layout';
 import { radius, space, useColors } from '../ui/theme';
 
-/** Width to height of the phone that the native preview draws. */
-const PHONE_ASPECT = 412 / 892;
+/** The phone in the preview. */
+const PHONE = { width: 412, height: 892 };
+/** The status bar and the home indicator of a recent iPhone. */
+const PHONE_INSETS = { top: 59, bottom: 34, left: 0, right: 0 };
 
 export default function CallStyleScreen() {
   const t = useT();
@@ -68,23 +71,36 @@ export default function CallStyleScreen() {
         accessibilityLabel={t(STYLE_NAMES[onlySystem ? 'auto' : shownStyle])}
         style={[styles.phone, { height, backgroundColor: colors.line }]}
       >
-        <CallPreview
-          style={shownStyle}
-          callerName={caller.name}
-          callerLabel={caller.labels[0]}
-          photo={settings.callPhoto}
-          phase={phase}
-          strings={callStrings(getLanguage())}
-        />
+        {onlySystem ? (
+          <View
+            pointerEvents="none"
+            style={[
+              PHONE,
+              { transformOrigin: 'top left', transform: [{ scale: height / PHONE.height }] },
+            ]}
+          >
+            <CallFace
+              name={caller.name}
+              label={caller.labels[0]}
+              seconds={phase === 'inCall' ? 0 : null}
+              photo={settings.callPhoto}
+              insets={PHONE_INSETS}
+            />
+          </View>
+        ) : (
+          <CallPreview
+            style={shownStyle}
+            callerName={caller.name}
+            callerLabel={caller.labels[0]}
+            photo={settings.callPhoto}
+            phase={phase}
+            strings={callStrings(getLanguage())}
+          />
+        )}
       </View>
     );
 
-  const choices = onlySystem ? (
-    <>
-      <AppText>{t('callScreenIos')}</AppText>
-      <AppText color="muted">{t('systemContactHint')}</AppText>
-    </>
-  ) : (
+  const choices = (
     <>
       {preview && (
         <View accessibilityRole="radiogroup" style={styles.phases}>
@@ -100,18 +116,29 @@ export default function CallStyleScreen() {
           />
         </View>
       )}
-      <Group>
-        {callStyles.map((callStyle) => (
-          <Choice
-            key={callStyle}
-            label={t(STYLE_NAMES[callStyle])}
-            note={notes[callStyle]}
-            selected={settings.callStyle === callStyle}
-            onPress={() => choose(callStyle)}
-          />
-        ))}
-      </Group>
-      {usesSystem ? (
+      {!onlySystem && (
+        <Group>
+          {callStyles.map((callStyle) => (
+            <Choice
+              key={callStyle}
+              label={t(STYLE_NAMES[callStyle])}
+              note={notes[callStyle]}
+              selected={settings.callStyle === callStyle}
+              onPress={() => choose(callStyle)}
+            />
+          ))}
+        </Group>
+      )}
+      {onlySystem ? (
+        <>
+          <CallBackground onChange={() => scroll.current?.scrollTo({ y: 0 })} />
+          <AppText variant="note" color="muted">
+            {t('callBackgroundNoteIos')}
+          </AppText>
+          <AppText color="muted">{t('callScreenIos')}</AppText>
+          <AppText color="muted">{t('systemContactHint')}</AppText>
+        </>
+      ) : usesSystem ? (
         <>
           <AppText color="muted">
             {t(autoStyle === 'oneui' ? 'systemContactHintGalaxy' : 'systemContactHint')}
@@ -162,7 +189,7 @@ export default function CallStyleScreen() {
 
 const styles = StyleSheet.create({
   phone: {
-    aspectRatio: PHONE_ASPECT,
+    aspectRatio: PHONE.width / PHONE.height,
     alignSelf: 'center',
     borderRadius: radius.card,
     overflow: 'hidden',
