@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Settings } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EjectCall } from '../../modules/eject-call';
 import { AddCallerSheet } from '../home/AddCallerSheet';
 import { Choices } from '../home/Choices';
+import { WaitContext } from '../home/DarkWait';
 import { checkDelay } from '../home/delay';
 import { DelaySheet } from '../home/DelaySheet';
 import { EjectButton, RING_SPACE } from '../home/EjectButton';
@@ -49,6 +50,7 @@ export default function Home() {
   const { width, height, fontScale } = useWindowDimensions();
   const { twoPane, buttonSize, maxContentWidth } = useLayout();
   const { phase } = useCallState();
+  const wait = useContext(WaitContext);
   const expectsBanner = useExpectsBanner();
   const [hasTriggers] = useState(() => EjectCall.getCapabilities().backgroundTriggers.length > 0);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
@@ -149,6 +151,15 @@ export default function Home() {
                   label={t(phase === 'armed' ? 'stopWaiting' : 'cancel')}
                   onPress={() => EjectCall.cancel()}
                 />
+                {wait?.waiting && (
+                  <AppText
+                    variant="note"
+                    color="muted"
+                    style={{ textAlign: 'center', marginTop: space.s }}
+                  >
+                    {t('darkWait')}
+                  </AppText>
+                )}
               </Animated.View>
             )}
           </LayoutAnimationConfig>
@@ -156,7 +167,7 @@ export default function Home() {
         {notice && <Notice content={notice} onClose={closeNotice} />}
       </View>
 
-      <Banner />
+      {!wait?.covered && <Banner />}
 
       {sheet === 'caller' && <AddCallerSheet onClose={closeSheet} />}
       {sheet === 'delay' && <DelaySheet onClose={closeSheet} />}

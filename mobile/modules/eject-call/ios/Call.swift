@@ -23,6 +23,7 @@ struct CallProfile: Codable {
   let contactNumber: String?
   var delaySeconds: Double
   let ringtone: Bool
+  let vibration: Bool?
   let strings: [String: String]
 }
 
@@ -34,6 +35,12 @@ struct Call: Codable {
   var phase = Phase.countdown
   let firesAt: Date
   var answeredAt: Date?
+  var inApp = false
+
+  // Only countdowns are saved. Older ones have no inApp key.
+  private enum CodingKeys: String, CodingKey {
+    case id, trigger, profile, label, phase, firesAt, answeredAt
+  }
 
   init(trigger: Trigger, profile: CallProfile) {
     id = UUID()
@@ -51,12 +58,14 @@ struct Call: Codable {
 
   /// `CallState` in JavaScript.
   var state: [String: Any] {
-    [
+    var state: [String: Any] = [
       "phase": phase.rawValue,
       "trigger": trigger.rawValue,
       "firesAt": phase == .countdown ? milliseconds(firesAt) : NSNull(),
       "answeredAt": answeredAt.map(milliseconds) ?? NSNull(),
     ]
+    if inApp { state["inApp"] = true }
+    return state
   }
 
   /// `HistoryEntry` in JavaScript.

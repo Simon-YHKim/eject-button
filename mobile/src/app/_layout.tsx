@@ -4,7 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useRef } from 'react';
 import { Appearance, AppState, Platform, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
+import { DarkWait, useDarkWait } from '../home/DarkWait';
 import { showInterstitialAfterCall } from '../services/ads';
 import { maybeAskForReview } from '../services/growth';
 import { useAppServices } from '../services/start';
@@ -23,12 +25,15 @@ export default function RootLayout() {
   const colors = useColors();
   const isDark = useIsDark();
   const { introSeen, theme } = useSettings();
-  const { phase } = useCallState();
+  const call = useCallState();
+  const showCall = call.phase === 'inCall' || !!call.inApp;
+  const wait = useDarkWait(call);
+  const reducedMotion = useReducedMotion();
 
   useCallProfile();
   useAppServices();
   useAfterCall();
-  useInCallScreen();
+  useCallScreen(showCall);
   useReviewRequest();
 
   useEffect(() => returnToSplash, []);
@@ -38,13 +43,28 @@ export default function RootLayout() {
   useEffect(() => void SystemUI.setBackgroundColorAsync(colors.bg), [colors.bg]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }} onLayout={leaveSplash}>
+    <View
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      onLayout={leaveSplash}
+      onTouchStart={wait.touch}
+      onTouchMove={wait.touch}
+      onTouchEnd={wait.touch}
+    >
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <NavigationBar style={isDark ? 'light' : 'dark'} />
       <Stack
+        screenLayout={({ route, children }) =>
+          Platform.OS === 'ios' && route.name !== 'call' ? (
+            <DarkWait wait={wait}>{children}</DarkWait>
+          ) : (
+            children
+          )
+        }
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.bg },
+          statusBarHidden: Platform.OS === 'ios' ? wait.dark : undefined,
+          autoHideHomeIndicator: wait.dark,
           // On iOS each screen decides, and `StatusBar` only counts while a sheet is open.
           statusBarStyle: Platform.OS === 'ios' ? (isDark ? 'light' : 'dark') : undefined,
         }}
@@ -55,8 +75,18 @@ export default function RootLayout() {
         <Stack.Protected guard={!introSeen} redirectTo="index">
           <Stack.Screen name="intro" options={{ animation: 'fade' }} />
         </Stack.Protected>
-        <Stack.Protected guard={phase === 'inCall'}>
-          <Stack.Screen name="in-call" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Protected guard={showCall}>
+          <Stack.Screen
+            name="call"
+            options={{
+              animation: reducedMotion ? 'none' : 'fade',
+              gestureEnabled: false,
+              contentStyle: { backgroundColor: colors.cover },
+              statusBarStyle: 'light',
+              statusBarHidden: call.phase === 'ringing',
+              autoHideHomeIndicator: true,
+            }}
+          />
         </Stack.Protected>
       </Stack>
     </View>
@@ -97,14 +127,13 @@ function useAfterCall() {
   }, [phase]);
 }
 
-/** Android draws the running call itself. On iOS the user can open the app during a call. */
-function useInCallScreen() {
+/** Android draws the call itself. On iOS answering in the app keeps the same route. */
+function useCallScreen(show: boolean) {
   // Unlike the global `router`, this one also works when a call runs before the first render.
   const router = useRouter();
-  const { phase } = useCallState();
   useEffect(() => {
-    if (Platform.OS === 'ios' && phase === 'inCall') router.navigate('/in-call');
-  }, [phase, router]);
+    if (Platform.OS === 'ios' && show) router.navigate('/call');
+  }, [show, router]);
 }
 
 function useReviewRequest() {

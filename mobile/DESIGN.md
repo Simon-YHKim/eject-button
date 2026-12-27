@@ -4,7 +4,7 @@ One sentence: **open the app, press the red button, the phone rings.** Anything 
 
 ## Principles
 
-1. **Red means "call me now".** `accent` fills the main button and nothing else that can be tapped. A selected choice is ink (`text` on `bg`, inverted), not red. Destructive text may use `accentText`.
+1. **On home, red means "call me now".** `accent` fills the main button and nothing else that can be tapped. A selected choice is ink (`text` on `bg`, inverted). Destructive text may use `accentText`.
 2. **The main button never moves and never changes meaning.** Cancel is a separate neutral control below it.
 3. **Say what will happen.** One live sentence under the button is built from the current choices.
 4. **No emoji as icons, no decoration, no gradients, no idle animation.** Icons are 24 px line icons drawn as SVG, 1.75 px stroke, round caps.
@@ -42,6 +42,10 @@ Type (size/line/weight): title 28/34/700, sentence 20/28/700, body 16/24/500, la
 
 **Home** `/`: app name and settings icon; button; live sentence; "Who" chips (presets, custom, add); "When" (now, 10 s, 1 min, custom); one row "Without opening the app" that opens a sheet; banner ad for free users.
 While a countdown runs or a trigger is armed, the choices are replaced by the cancel control, because they could not change the running call anyway.
+
+**Dark wait** on iOS. A note below Cancel explains what happens. After five seconds without a touch, fade to `cover` in 200 ms. Hide the bars and remove the banner. Touch anywhere to see the countdown again. With VoiceOver on, keep the countdown visible and let the phone sleep as usual.
+
+**Call** `/call` on iOS. With the app open, fade in over the dark screen. Large name, first label, “Incoming call”. Two 72 pt circles with white handsets and labels below, red on the left to decline, green on the right to answer. The name gives way before the buttons. Answering swaps in the clock and call controls on the same screen. A locked phone or another app gets CallKit.
 
 **Settings** `/settings`: call screen; ringtone and vibration; without opening the app; disguise icon (Android); look and language; premium; history; help and permissions; about. Grouped rows.
 

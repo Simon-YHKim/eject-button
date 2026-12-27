@@ -39,6 +39,7 @@ jest.mock('./modules/eject-call', () => {
       setProfile: jest.fn(),
       startCall: jest.fn(async () => 'ok'),
       arm: jest.fn(async () => 'ok'),
+      answer: jest.fn(),
       cancel: jest.fn(),
       setVolumeRecording: jest.fn(),
       getPermission: jest.fn(() => 'granted'),

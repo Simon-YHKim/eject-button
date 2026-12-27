@@ -37,7 +37,7 @@ export default function CallStyleScreen() {
   const [settingUp, setSettingUp] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
 
-  // iOS has only its own call screen, so there is nothing to choose.
+  // iOS chooses the screen when the phone rings.
   const onlySystem = autoStyle === 'system';
   const usesSystem = onlySystem || settings.callStyle === 'system';
   const shownStyle = onlySystem || settings.callStyle === 'auto' ? autoStyle : settings.callStyle;
@@ -65,7 +65,7 @@ export default function CallStyleScreen() {
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={t(STYLE_NAMES[shownStyle])}
+        accessibilityLabel={t(STYLE_NAMES[onlySystem ? 'auto' : shownStyle])}
         style={[styles.phone, { height, backgroundColor: colors.line }]}
       >
         <CallPreview
@@ -81,7 +81,7 @@ export default function CallStyleScreen() {
 
   const choices = onlySystem ? (
     <>
-      <AppText>{t('styleSystemBody')}</AppText>
+      <AppText>{t('callScreenIos')}</AppText>
       <AppText color="muted">{t('systemContactHint')}</AppText>
     </>
   ) : (

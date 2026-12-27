@@ -23,6 +23,8 @@ declare class EjectCallModule extends NativeModule<EjectCallEvents> {
   /** Rings after `profile.delaySeconds` (0 = now). */
   startCall(): Promise<StartResult>;
   arm(trigger: BackgroundTrigger): Promise<StartResult>;
+  /** iOS: answers a call that rings in the app. */
+  answer(): void;
   /** Ends whatever is running: armed trigger, countdown or call. */
   cancel(): void;
 
