@@ -225,9 +225,8 @@ public final class CallEngine: NSObject {
   }
 
   private static func configuration(for call: Call) -> CXProviderConfiguration {
-    // iOS shows the name of the app above the caller, which gives the call away. Apple no longer
-    // supports a name of our own, and there is no other way to ask for one.
-    let configuration = CXProviderConfiguration(localizedName: call.profile.accountName ?? "")
+    // `localizedName` does not help against the app's name above the caller: iOS ignores it.
+    let configuration = CXProviderConfiguration()
     configuration.supportedHandleTypes = [.generic, .phoneNumber]
     configuration.maximumCallGroups = 1
     configuration.maximumCallsPerCallGroup = 1

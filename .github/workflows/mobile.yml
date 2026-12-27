@@ -82,6 +82,10 @@ jobs:
       # A release build contains the JavaScript, so the app opens without a development server.
       - name: Build for the simulator
         working-directory: mobile/ios
+        # Google's test ads, so the screenshots show the banner.
+        env:
+          EXPO_PUBLIC_ADMOB_BANNER_IOS: ca-app-pub-3940256099942544/2435281174
+          EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ca-app-pub-3940256099942544/4411468910
         run: |
           xcodebuild -workspace EjectButton.xcworkspace -scheme EjectButton -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
