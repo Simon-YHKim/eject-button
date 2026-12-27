@@ -3,8 +3,8 @@ import { makeMutable, ReduceMotion, withDelay, withTiming } from 'react-native-r
 
 import { duration, ease } from './motion';
 
-/** Diameter of the button on the splash screen: `imageWidth` in app.json. */
-export const SPLASH_BUTTON = 180;
+/** Side of the splash button, matching `imageWidth` in app.json. */
+export const SPLASH_BUTTON = 150;
 
 /** 1 = the app looks like the splash screen, 0 = like itself. */
 export const splashProgress = makeMutable(1);

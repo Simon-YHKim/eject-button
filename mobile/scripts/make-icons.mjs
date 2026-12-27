@@ -4,7 +4,7 @@ import { Buffer } from 'node:buffer';
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
-import { PICTOGRAM } from '../src/ui/pictogram.ts';
+import { BUTTON_CORNER, PICTOGRAM } from '../src/ui/pictogram.ts';
 
 const RED = [0xba, 0x1a, 0x20]; // `accent` in DESIGN.md
 const WHITE = [255, 255, 255];
@@ -43,12 +43,20 @@ function polygons(path) {
   return result;
 }
 
-function circle(radius) {
-  const steps = 360;
-  return Array.from({ length: steps }, (_, i) => {
-    const angle = (i / steps) * 2 * Math.PI;
-    return [SIZE / 2 + radius * Math.cos(angle), SIZE / 2 + radius * Math.sin(angle)];
-  });
+function roundedSquare(radius) {
+  const far = SIZE - radius;
+  const centres = [
+    [far, radius],
+    [far, far],
+    [radius, far],
+    [radius, radius],
+  ];
+  return centres.flatMap(([x, y], corner) =>
+    Array.from({ length: CURVE_STEPS + 1 }, (_, i) => {
+      const angle = (corner - 1 + i / CURVE_STEPS) * (Math.PI / 2);
+      return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
+    }),
+  );
 }
 
 /** Places pictogram paths in the middle of the image, `share` of its height tall. */
@@ -162,7 +170,7 @@ writePng('android-icon.png', [
 
 // The main button of the home screen.
 writePng('splash.png', [
-  { shapes: [circle(SIZE / 2)], color: RED },
+  { shapes: [roundedSquare(SIZE * BUTTON_CORNER)], color: RED },
   { shapes: place(door, 0.56), color: WHITE },
   { shapes: place(runner, 0.56), color: RED },
 ]);

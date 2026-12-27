@@ -2,6 +2,8 @@ import { useColorScheme } from 'react-native';
 
 import { useSettings } from '../state/settings';
 
+const accent = '#BA1A20';
+
 const light = {
   bg: '#F4F5F7',
   card: '#FFFFFF',
@@ -9,8 +11,9 @@ const light = {
   line: '#D5D7DC',
   text: '#1A1C1E',
   muted: '#55575B',
-  accent: '#BA1A20',
-  accentText: '#BA1A20',
+  accent,
+  selected: accent,
+  accentText: accent,
   onAccent: '#FFFFFF',
   /** Covers the screen for a moment before the phone rings. */
   cover: '#0B0C0E',
@@ -23,7 +26,8 @@ const dark: Colors = {
   line: '#3A3C40',
   text: '#E8E8EB',
   muted: '#B4B5BA',
-  accent: '#BA1A20',
+  accent,
+  selected: '#DB343A',
   accentText: '#FF7A7C',
   onAccent: '#FFFFFF',
   cover: '#0B0C0E',

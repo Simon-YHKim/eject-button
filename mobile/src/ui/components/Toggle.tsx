@@ -28,11 +28,11 @@ export function Toggle({ value }: { value: boolean }) {
     }),
   );
   const track = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(on.value, [0, 1], [colors.fill, colors.text]),
-    borderColor: interpolateColor(on.value, [0, 1], [colors.muted, colors.text]),
+    backgroundColor: interpolateColor(on.value, [0, 1], [colors.fill, colors.selected]),
+    borderColor: interpolateColor(on.value, [0, 1], [colors.muted, colors.selected]),
   }));
   const thumb = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(on.value, [0, 1], [colors.muted, colors.card]),
+    backgroundColor: interpolateColor(on.value, [0, 1], [colors.muted, colors.onAccent]),
     transform: [{ translateX: on.value * TRAVEL }, { scale: 0.8 + 0.2 * on.value }],
   }));
   return (
