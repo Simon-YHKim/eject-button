@@ -15,7 +15,7 @@
 - **2.5.4, background modes.** `voip` and `audio` are meant for real calls and sound. This app has neither a server nor sound during the call. This is the most likely reason for a rejection.
 - **1.1.6, false information and trick calls.** Describe the app as what it is: a simulated call to the user's own phone, as a way out of an uncomfortable situation. Do not hide from the reviewer that the call is not real, and do not advertise tricks on other people.
 - **5.2.5, looking like Apple.** The preview is our own drawing. The disguise icons must not look like Apple's Calculator, Notes, Weather or Clock.
-- iOS shows the app's name on the call screen, so the name can give the call away. `CallEngine` asks for "Mobile" instead through `localizedName`, which Apple marks as "No longer supported" since iOS 14. If a real iPhone still shows the app's name, remove it again.
+- iOS shows the app's name on the call screen, so the name can give the call away. Only another name under the icon (`CFBundleDisplayName`) would change that. `localizedName` of `CXProviderConfiguration` has no effect (tried on iOS 26.3.1 with build 13).
 - Apps with CallKit are not allowed in the App Store of China.
 
 A paid developer account is needed for TestFlight, the App Store and time-sensitive notifications.
@@ -39,3 +39,5 @@ The simulator cannot answer these. Test on iOS 16.4 to 18 and on iOS 26.1 or lat
 13. Answer on the lock screen and in the app: is the speaker off, and does the screen go dark at the ear?
 
 Results on iOS 26.3.1 (26.12.26, build 5): the call rings now and after 10 seconds with the phone locked, and a caller from the contacts works. The app's name is above the caller. The speaker was on after answering on the lock screen, and the screen stayed on at the ear.
+
+Results on iOS 26.3.1 (26.12.27, build 13): the speaker is off, the screen goes dark at the ear, and iOS asks nothing about the microphone. The app's name is still above the caller.

@@ -24,8 +24,6 @@ struct CallProfile: Codable {
   var delaySeconds: Double
   let ringtone: Bool
   let strings: [String: String]
-  /// Missing in a call that an older version of the app left waiting.
-  let accountName: String?
 }
 
 struct Call: Codable {
