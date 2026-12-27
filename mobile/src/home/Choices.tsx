@@ -37,7 +37,8 @@ export function Choices({ onAddCaller, onRemoveCaller, onCustomDelay }: Props) {
           return (
             <Chip
               key={caller.id}
-              label={caller.name}
+              label={callerLabel(caller)}
+              accessibilityLabel={caller.name}
               selected={caller.id === selected.id}
               onPress={() => updateSettings({ selectedCallerId: caller.id })}
               onLongPress={remove}
@@ -71,6 +72,12 @@ export function Choices({ onAddCaller, onRemoveCaller, onCustomDelay }: Props) {
       </Question>
     </>
   );
+}
+
+function callerLabel({ preset, id, name }: Caller) {
+  if (preset && id === 'mom') return `👩 ${name}`;
+  if (preset && id === 'dad') return `👨 ${name}`;
+  return name;
 }
 
 function Question({ title, children }: { title: string; children: ReactNode }) {

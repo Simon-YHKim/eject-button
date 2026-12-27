@@ -22,9 +22,9 @@ const OUTSIDE = 64;
 type Props = {
   height: number;
   /** 0 = at rest, 1 = pressed. */
-  pressed: SharedValue<number>;
+  pressed?: SharedValue<number>;
   /** The runner stays inside the door until the phone rings. */
-  waiting: boolean;
+  waiting?: boolean;
   /** Once the splash screen is gone, the runner leaves through the door and comes in again. */
   entrance?: boolean;
 };
@@ -50,7 +50,7 @@ export function Pictogram({ height: size, pressed, waiting, entrance = false }: 
   }, [entrance, run]);
 
   const leaf = useAnimatedStyle(() => ({
-    transform: [{ scaleX: 1 + 0.14 * pressed.get() }],
+    transform: [{ scaleX: 1 + 0.14 * (pressed?.get() ?? 0) }],
   }));
   const runner = useAnimatedStyle(() => ({
     transform: [

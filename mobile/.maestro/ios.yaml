@@ -12,7 +12,9 @@ name: The app opens and counts down
     timeout: 120000
 - takeScreenshot: 1-intro
 - tapOn: Look around first
-- assertVisible: Mom calls you right now
+- extendedWaitUntil:
+    visible: Mom calls you right now
+    timeout: 60000
 - takeScreenshot: 2-home
 - tapOn: Settings
 - assertVisible: Back

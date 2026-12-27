@@ -4,7 +4,10 @@ import { radius, space, useColors } from '../theme';
 import { AppText } from './AppText';
 import { Press } from './Press';
 
-type Props = Pick<PressableProps, 'onLongPress' | 'accessibilityHint' | 'accessibilityActions'> & {
+type Props = Pick<
+  PressableProps,
+  'onLongPress' | 'accessibilityLabel' | 'accessibilityHint' | 'accessibilityActions'
+> & {
   label: string;
   onPress: () => void;
   /** Leave out for a chip that does something instead of being chosen. */
@@ -14,7 +17,6 @@ type Props = Pick<PressableProps, 'onLongPress' | 'accessibilityHint' | 'accessi
   onAccessibilityAction?: PressableProps['onAccessibilityAction'];
 };
 
-/** One choice of a small set. The chosen one is filled with the text colour. */
 export function Chip({ label, selected, lines = 1, ...rest }: Props) {
   const colors = useColors();
   const isChoice = selected !== undefined;
@@ -23,11 +25,11 @@ export function Chip({ label, selected, lines = 1, ...rest }: Props) {
       {...rest}
       accessibilityRole={isChoice ? 'radio' : 'button'}
       accessibilityState={isChoice ? { checked: selected } : undefined}
-      style={[styles.chip, { backgroundColor: selected ? colors.text : colors.card }]}
+      style={[styles.chip, { backgroundColor: selected ? colors.selected : colors.card }]}
     >
       <AppText
         variant="label"
-        color={selected ? 'bg' : 'text'}
+        color={selected ? 'onAccent' : 'text'}
         numberOfLines={lines}
         style={styles.label}
       >

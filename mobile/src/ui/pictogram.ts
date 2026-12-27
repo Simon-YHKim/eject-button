@@ -1,3 +1,5 @@
+export const BUTTON_CORNER = 0.21;
+
 /**
  * The brand pictogram as separate parts, so the door and the runner can move
  * on their own. Extracted from "App_assets/2. Eject Button.ai".

@@ -13,19 +13,20 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { useT } from '../i18n';
 import { useCallState } from '../state/call';
 import { useSettings } from '../state/settings';
 import { AppText, Press } from '../ui/components';
 import { duration, ease } from '../ui/motion';
+import { BUTTON_CORNER } from '../ui/pictogram';
 import { SPLASH_BUTTON, splashProgress } from '../ui/splash';
-import { useColors } from '../ui/theme';
+import { useColors, useIsDark } from '../ui/theme';
 import { Pictogram } from './Pictogram';
 import { formatClock, useSecondsUntil } from './time';
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const SETTLE = { duration: duration.cover, easing: ease };
 const RING_WIDTH = 4;
@@ -48,6 +49,9 @@ type Props = {
 export function EjectButton({ size, onPress, covered, entrance }: Props) {
   const t = useT();
   const colors = useColors();
+  const dark = useIsDark();
+  const radius = size * BUTTON_CORNER;
+  const side = size + 2 * RING_SPACE;
   const { phase, firesAt } = useCallState();
   const pressed = useSharedValue(0);
   const counting = phase === 'countdown' && firesAt !== null;
@@ -67,15 +71,21 @@ export function EjectButton({ size, onPress, covered, entrance }: Props) {
   return (
     <Animated.View
       ref={place}
-      style={[
-        styles.center,
-        styles.onTop,
-        { width: size + 2 * RING_SPACE, height: size + 2 * RING_SPACE },
-        fromSplash,
-      ]}
+      style={[styles.center, styles.onTop, { width: side, height: side }, fromSplash]}
     >
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: colors.accent,
+            borderRadius: radius + RING_SPACE,
+            opacity: dark ? 0.2 : 0.12,
+          },
+        ]}
+      />
+      {counting && <Ring side={side} corner={radius + RING_SPACE} firesAt={firesAt} />}
       <Curtain />
-      {counting && <Ring size={size + 2 * RING_SPACE} firesAt={firesAt} />}
       <Press
         onPress={onPress}
         onPressIn={() => setPressed(1)}
@@ -86,7 +96,7 @@ export function EjectButton({ size, onPress, covered, entrance }: Props) {
         accessibilityState={{ disabled }}
         style={[
           styles.center,
-          { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accent },
+          { width: size, height: size, borderRadius: radius, backgroundColor: colors.accent },
         ]}
       >
         <Animated.View style={movePictogram}>
@@ -132,15 +142,24 @@ function useSplashPlace(ref: RefObject<ComponentRef<typeof View> | null>, size: 
 }
 
 /** Empties until the phone rings. With reduced motion it steps once per second. */
-function Ring({ size, firesAt }: { size: number; firesAt: number }) {
+function Ring({ side, corner, firesAt }: { side: number; corner: number; firesAt: number }) {
   const colors = useColors();
   const total = useSettings().delaySeconds * 1000;
   const stepped = useReducedMotion();
   const steps = useSecondsUntil(firesAt);
   const left = useSharedValue(1);
-  // One less, because Android cuts a drawing off at the last whole pixel.
-  const radius = (size - RING_WIDTH) / 2 - 1;
-  const length = 2 * Math.PI * radius;
+  // Keep the ring halfway across the halo, including around the corners.
+  const inset = RING_SPACE / 2;
+  const far = side - inset;
+  const radius = corner - inset;
+  const end = side - corner;
+  const arc = `A ${radius} ${radius} 0 0 1`;
+  const path = `M ${side / 2} ${inset}
+    H ${end} ${arc} ${far} ${corner}
+    V ${end} ${arc} ${end} ${far}
+    H ${corner} ${arc} ${inset} ${end}
+    V ${corner} ${arc} ${corner} ${inset} Z`;
+  const length = 4 * (end - corner) + 2 * Math.PI * radius;
 
   useEffect(() => {
     if (stepped) return;
@@ -159,19 +178,14 @@ function Ring({ size, firesAt }: { size: number; firesAt: number }) {
     if (stepped) left.set(Math.min(1, (steps * 1000) / total));
   }, [left, stepped, steps, total]);
 
-  const animated = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - left.get()) }));
-  const circle = {
-    cx: size / 2,
-    cy: size / 2,
-    r: radius,
-    strokeWidth: RING_WIDTH,
-    fill: 'none',
-  } as const;
+  // A negative offset opens the gap clockwise from the top.
+  const animated = useAnimatedProps(() => ({ strokeDashoffset: -length * (1 - left.get()) }));
+  const ring = { d: path, strokeWidth: RING_WIDTH, fill: 'none' };
   return (
-    <Svg width={size} height={size} style={styles.ring}>
-      <Circle {...circle} stroke={colors.line} />
-      <AnimatedCircle
-        {...circle}
+    <Svg width={side} height={side} style={styles.ring}>
+      <Path {...ring} stroke={colors.line} />
+      <AnimatedPath
+        {...ring}
         stroke={colors.text}
         strokeLinecap="round"
         strokeDasharray={length}
@@ -229,6 +243,7 @@ function Cover({ size }: { size: number }) {
   const colors = useColors();
   const { width, height } = useWindowDimensions();
   const grown = useSharedValue(0);
+  // Even the circle inside the square reaches every corner from anywhere on screen.
   const scale = (2 * Math.hypot(width, height)) / size;
 
   useEffect(() => {
@@ -246,7 +261,12 @@ function Cover({ size }: { size: number }) {
       <NavigationBar style="light" />
       <Animated.View
         style={[
-          { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.cover },
+          {
+            width: size,
+            height: size,
+            borderRadius: size * BUTTON_CORNER,
+            backgroundColor: colors.cover,
+          },
           animated,
         ]}
       />
@@ -258,7 +278,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   // The curtain and the cover also hide a text next to the button.
   onTop: { zIndex: 1 },
-  ring: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
+  ring: { position: 'absolute' },
   seconds: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   number: { position: 'absolute' },
   curtain: { position: 'absolute', top: '50%', left: '50%' },
