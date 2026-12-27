@@ -1,0 +1,6 @@
+appId: com.simonykim.ejectbutton
+---
+- tapOn: Look around first
+- extendedWaitUntil:
+    visible: Mom calls you right now
+    timeout: 20000

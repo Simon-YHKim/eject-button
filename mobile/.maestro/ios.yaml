@@ -52,22 +52,22 @@ name: The app opens and counts down
 # Leave time for a slow simulator, without asking for alarm or notification permission.
 - tapOn: Custom
 - assertVisible: Seconds
-# The old number is selected, so typing replaces it. A tap would undo that.
 - inputText: '25'
 - tapOn: Save
 - assertVisible: Mom calls you in 25 sec
 - tapOn: Call me now
-- assertVisible: Cancel
-- takeScreenshot: 5-countdown
 - extendedWaitUntil:
     visible:
       id: dark-wait
     timeout: 15000
-- waitForAnimationToEnd
 - takeScreenshot: 5-dark-wait
+# The call comes after 25 seconds and the screen turns dark again after 5, so nothing here may wait.
 - tapOn:
-    point: '50%,50%'
+    point: '5%,50%'
+    waitToSettleTimeoutMs: 500
+- takeScreenshot: 5-countdown
 - tapOn: Cancel
+- assertVisible: Mom calls you in 25 sec
 - tapOn: 10 sec
 - tapOn: Without opening the app.*
 - assertVisible: Call without opening the app

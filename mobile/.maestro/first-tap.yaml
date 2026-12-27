@@ -1,0 +1,11 @@
+appId: com.simonykim.ejectbutton
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 120000
+- tapOn: Look around first
+- extendedWaitUntil:
+    visible: Mom calls you right now
+    timeout: 20000

@@ -8,27 +8,34 @@ permissions:
   actions: read
 jobs:
   look:
+    name: ${{ matrix.name }}
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        device: ["iPhone 17", "iPad (A16)"]
+        include:
+          - { name: "flow iPhone", device: "iPhone 17", flow: true }
+          - { name: "flow iPad", device: "iPad (A16)", flow: true }
+          - { name: "tap 1", device: "iPhone 17", flow: false }
+          - { name: "tap 2", device: "iPhone 17", flow: false }
     env:
       MAESTRO_CLI_NO_ANALYTICS: true
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           ref: claude/call-in-app
+          path: src
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: src/mobile/package-lock.json
       - run: npm ci
-        working-directory: mobile
+        working-directory: src/mobile
       - uses: actions/download-artifact@v8
         with:
           name: ios-simulator-app
@@ -40,17 +47,38 @@ jobs:
           echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
           unzip -q maestro.zip
           ditto -x -k app/EjectButton.app.zip app
-          (cd mobile
+          (cd src/mobile
           EXPO_PUBLIC_ADMOB_BANNER_IOS=ca-app-pub-3940256099942544/2435281174 EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS=ca-app-pub-3940256099942544/4411468910 NODE_ENV=production \
-            npx expo export:embed --platform ios --dev false --minify false --entry-file node_modules/expo-router/entry.js --bundle-output ../new.js
-          node_modules/hermes-compiler/hermesc/osx-bin/hermesc -w -O -emit-binary -out ../app/EjectButton.app/main.jsbundle ../new.js)
+            npx expo export:embed --platform ios --dev false --minify false --entry-file node_modules/expo-router/entry.js --bundle-output ../../new.js
+          node_modules/hermes-compiler/hermesc/osx-bin/hermesc -w -O -emit-binary -out ../../app/EjectButton.app/main.jsbundle ../../new.js)
           codesign --force --deep --sign - app/EjectButton.app
           xcrun simctl boot "${{ matrix.device }}"
           xcrun simctl bootstatus "${{ matrix.device }}" -b
           xcrun simctl install booted app/EjectButton.app
-          maestro/bin/maestro test --test-output-dir=out mobile/.maestro/ios.yaml
+          mkdir -p out
+          if [ "${{ matrix.flow }}" = true ]; then
+            maestro/bin/maestro test --test-output-dir=out mobile/.maestro/ios.yaml
+            exit
+          fi
+          bad=0
+          for i in 1 2 3 4 5; do
+            if maestro/bin/maestro test --test-output-dir="out/$i" mobile/.maestro/first-tap.yaml; then
+              echo "TRY $i ok"
+            else
+              bad=$((bad + 1))
+              echo "TRY $i FAIL"
+              xcrun simctl io booted screenshot "out/$i-after.png"
+              sample "$(pgrep -x EjectButton | head -1)" 3 -file "out/$i-sample.txt" || true
+              if maestro/bin/maestro test --test-output-dir="out/$i-second" mobile/.maestro/second-tap.yaml; then
+                echo "TRY $i second tap ok"
+              else
+                echo "TRY $i second tap FAIL"
+              fi
+            fi
+          done
+          echo "TRIES failed: $bad of 5"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: out ${{ matrix.device }}
+          name: out ${{ matrix.name }}
           path: out
