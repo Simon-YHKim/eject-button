@@ -36,6 +36,16 @@ class CallActivity : Activity() {
         }
     }
 
+    /**
+     * Android hides the call window as long as certain screens of the system can be seen, such as the
+     * Settings app and the file picker. Then this gets the focus instead, and has to cover that screen.
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        if (CallController.get(this).state.value.phase >= Phase.RINGING) setTranslucent(false)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         colorBarIcons()
