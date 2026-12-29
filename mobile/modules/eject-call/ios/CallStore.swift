@@ -12,6 +12,7 @@ enum CallStore {
     "theme": "system",
     "language": NSNull(),
     "ringtone": true,
+    "ringtoneSound": NSNull(),
     "vibration": true,
     "callStyle": "auto",
     "callPhoto": NSNull(),

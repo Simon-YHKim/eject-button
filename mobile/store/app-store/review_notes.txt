@@ -21,5 +21,6 @@ OTHER THINGS TO KNOW
 - Settings > "Disguise icon" offers four other icons that we drew ourselves: a calculator, a notepad, the weather and a clock. They make the app less conspicuous on the home screen. iOS confirms every change, the name under the icon stays the same, and the app does not imitate those apps.
 - "Call me" is a shortcut for Siri, the Action button and Back Tap.
 - Contacts: the system picker returns the one person that the user chooses. The app does not read the address book.
+- Ringtone: the user can choose a sound of the app, a sound file or a song from the Music app. The app copies the first minute of it, keeps the copy on the phone and plays it only when a call comes in the app and in the settings. The app asks for access to the media library only when the user presses "Choose from the Music app".
 - The photo library text in Info.plist is there because a library that we use refers to it. The app never asks for photos.
 - The free version keeps one caller of the user's own. Sharing the app once or subscribing removes this limit. Sharing is optional. The subscription also removes the ads, and the premium screen restores purchases.

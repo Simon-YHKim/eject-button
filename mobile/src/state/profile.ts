@@ -24,6 +24,7 @@ export function buildProfile(settings: Settings, language: Language): CallProfil
     style: settings.callStyle,
     delaySeconds: settings.delaySeconds,
     ringtone: settings.ringtone,
+    ringtoneSound: settings.ringtoneSound,
     vibration: settings.vibration,
     volumePattern: settings.volumePattern,
     accountName: t('mobile'),

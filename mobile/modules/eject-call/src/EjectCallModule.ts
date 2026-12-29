@@ -10,6 +10,7 @@ import type {
   HistoryEntry,
   Permission,
   PermissionStatus,
+  RingtoneSource,
   Settings,
   StartResult,
 } from './types';
@@ -44,6 +45,20 @@ declare class EjectCallModule extends NativeModule<EjectCallEvents> {
    * behind the picker, the choice is lost. On iOS the copy is already dark enough for white text.
    */
   pickCallPhoto(): Promise<string | null>;
+
+  /**
+   * Lets the user choose a sound outside the app. Songs and files are copied, and a new copy
+   * replaces the last one. `null` if the user changed nothing. Fails if this phone cannot play the
+   * sound, and with the code `ERR_NO_MUSIC_ACCESS` if the user does not let the app see the songs.
+   */
+  pickRingtone(
+    source: RingtoneSource,
+  ): Promise<Pick<Settings, 'ringtone' | 'ringtoneSound'> | null>;
+  /** The name of a sound from `pickRingtone`. `null` if it is gone. */
+  getRingtoneName(sound: string): string | null;
+  /** Plays a sound for the settings, `null` for the default. */
+  playRingtone(sound: string | null): void;
+  stopRingtone(): void;
 
   getHistory(): HistoryEntry[];
   clearHistory(): void;

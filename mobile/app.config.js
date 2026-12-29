@@ -16,7 +16,7 @@ module.exports = ({ config }) => ({
   ...config,
   locales: Object.fromEntries(
     Object.entries(LANGUAGES).map(([tag, file]) => {
-      const { appName, trackingReason } = require(`./src/i18n/${file}.json`);
+      const { appName, trackingReason, musicUsage } = require(`./src/i18n/${file}.json`);
       return [
         tag,
         {
@@ -24,6 +24,7 @@ module.exports = ({ config }) => ({
           ios: {
             CFBundleDisplayName: appName,
             NSUserTrackingUsageDescription: trackingReason,
+            NSAppleMusicUsageDescription: musicUsage,
             NSAlarmKitUsageDescription: systemTexts[tag].alarmUsage,
           },
         },

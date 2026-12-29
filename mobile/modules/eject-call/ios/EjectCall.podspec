@@ -14,7 +14,8 @@ Pod::Spec.new do |s|
 
   # AppTarget/ is not part of the pod: the config plugin copies it into the app.
   s.source_files = '*.swift'
-  s.resources = 'silence.wav', 'ringtone.wav'
+  # Android has the sounds in sounds/ too.
+  s.resources = '*.wav', 'sounds/raw/*.wav'
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     'SWIFT_COMPILATION_MODE' => 'wholemodule'

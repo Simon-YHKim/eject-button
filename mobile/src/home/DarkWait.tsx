@@ -9,7 +9,10 @@ import { useColors } from '../ui/theme';
 export const WaitContext = createContext<ReturnType<typeof useDarkWait> | null>(null);
 
 export function useDarkWait({ phase, inApp }: CallState) {
-  const counting = Platform.OS === 'ios' && phase === 'countdown';
+  // While a picker of the system is open: its touches do not reach us, and to hide the sheet under it
+  // would close it.
+  const [held, hold] = useState(false);
+  const counting = Platform.OS === 'ios' && phase === 'countdown' && !held;
   const [mode, setMode] = useState<'off' | 'waiting' | 'dark'>('off');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -48,7 +51,7 @@ export function useDarkWait({ phase, inApp }: CallState) {
   const touch = counting && mode !== 'off' ? restart : undefined;
   const dark = mode === 'dark';
   const covered = dark || !!inApp || phase === 'inCall';
-  return { dark, covered, touch, waiting: counting && mode === 'waiting' };
+  return { dark, covered, touch, hold, waiting: counting && mode === 'waiting' };
 }
 
 type Props = { wait: ReturnType<typeof useDarkWait>; children: ReactNode };

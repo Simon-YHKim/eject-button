@@ -116,6 +116,11 @@ jobs:
           xcrun simctl list devices available
           for device in "iPhone 17" "iPad (A16)"; do
             xcrun simctl bootstatus "$device" -b
+            # Push messages and widgets keep the simulator so busy that it cancels taps of the test.
+            for daemon in com.apple.apsd com.apple.chronod; do
+              xcrun simctl spawn "$device" launchctl disable "system/$daemon" || true
+              xcrun simctl spawn "$device" launchctl bootout "system/$daemon" || true
+            done
             xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/EjectButton.app
             "$RUNNER_TEMP/maestro/bin/maestro" test --test-output-dir="$RUNNER_TEMP/screens/$device" .maestro/ios.yaml
             # On a failure this line is not reached, so the next step finds the device still running.
@@ -130,7 +135,8 @@ jobs:
           python3 -c 'import plistlib, sys; print(plistlib.load(open(sys.argv[1], "rb")))' \
             "$data/Library/Preferences/com.simonykim.ejectbutton.plist" > saved.txt || true
           xcrun simctl spawn booted log show --last 6m --style compact --predicate \
-            'process IN {"EjectButton", "callservicesd", "InCallService"} OR subsystem CONTAINS "calls"' \
+            'process IN {"EjectButton", "callservicesd", "InCallService"} OR subsystem CONTAINS "calls"
+             OR (process == "backboardd" AND eventMessage CONTAINS "cancel")' \
             > simulator.log || true
           cp ~/Library/Logs/DiagnosticReports/*.ips . || true
       - uses: actions/upload-artifact@v7

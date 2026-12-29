@@ -16,6 +16,8 @@ data class CallProfile(
     val style: String,
     val delaySeconds: Int,
     val ringtone: Boolean,
+    /** What [openRingtone] takes. Null follows the phone. */
+    val ringtoneSound: String?,
     val vibration: Boolean,
     val volumePattern: List<VolumeStep>,
     val accountName: String,
@@ -30,6 +32,7 @@ fun callProfile(json: JSONObject) = CallProfile(
     style = json.getString("style"),
     delaySeconds = json.getInt("delaySeconds"),
     ringtone = json.getBoolean("ringtone"),
+    ringtoneSound = json.textOrNull("ringtoneSound"),
     vibration = json.getBoolean("vibration"),
     volumePattern = json.getJSONArray("volumePattern").strings().map(VolumeStep::valueOf),
     accountName = json.getString("accountName"),

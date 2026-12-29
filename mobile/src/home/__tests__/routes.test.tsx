@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
 import { NavigationBar } from 'expo-navigation-bar';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -17,7 +17,7 @@ import Intro from '../../app/intro';
 import en from '../../i18n/en.json';
 import { Banner, showInterstitialAfterCall } from '../../services/ads';
 import { maybeAskForReview } from '../../services/growth';
-import { presetNumbers } from '../../state/callers';
+import { RingtoneRow } from '../../settings/RingtoneRow';
 import { updateSettings } from '../../state/settings';
 import { Sheet } from '../../ui/components';
 
@@ -231,11 +231,12 @@ test('answering an in-app call keeps the screen and an ad may follow', async () 
   await change('ringing', true);
   expect(app.getPathname()).toBe('/call');
   const name = screen.getByRole('header', { name: 'Mom' });
-  const label = presetNumbers[0] ?? 'Mobile';
+  // Never the number: the iPhone shows only its kind for someone in the contacts.
+  const label = 'Mobile';
   expect(screen.getByText(label)).toBeOnTheScreen();
   expect(announce).toHaveBeenCalledWith('Mom is calling', { queue: true });
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Answer' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
   expect(native.answer).toHaveBeenCalledTimes(1);
   await change('inCall', true);
   expect(app.getPathname()).toBe('/call');
@@ -395,6 +396,25 @@ describe('the dark wait', () => {
     await change('idle');
     expect(app.getPathname()).toBe('/settings');
     expect(screen.getByText('Theme')).toBeOnTheScreen();
+  });
+
+  test('waits while the user looks for a sound file', async () => {
+    let answer!: (sound: null) => void;
+    native.pickRingtone.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await open(() => <RingtoneRow sounds={['bell']} sources={['file']} />);
+    await change('countdown');
+    await act(() => router.push('/settings'));
+    const user = userEvent.setup();
+    await user.press(screen.getByRole('button', { name: /^Ringtone/ }));
+    await user.press(screen.getByRole('button', { name: en.ringtoneFromFile }));
+    await advance(9000);
+    expect(cover()).toBeNull();
+    expect(screen.getByRole('radio', { name: en.ringtoneBell })).toBeOnTheScreen();
+    await act(() => answer(null));
+    await advance(4999);
+    expect(cover()).toBeNull();
+    await advance(1);
+    expect(screen.getByTestId('dark-wait')).toBeOnTheScreen();
   });
 
   test('follows VoiceOver at the start and during a countdown', async () => {

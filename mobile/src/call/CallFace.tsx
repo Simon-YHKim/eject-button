@@ -18,7 +18,7 @@ import { space, useColors } from '../ui/theme';
 
 type Props = {
   name: string;
-  /** Above the name while the phone rings, such as "Mobile" or a number. */
+  /** Of the caller, such as "Family" or a number. */
   label: string;
   /** Length of the call. `null` while the phone rings. */
   seconds: number | null;
@@ -32,8 +32,9 @@ type Props = {
 };
 
 /**
- * The call that the app draws on iOS, for the real one and for the preview in the settings. Order,
- * sizes and words follow photos of the call screen of iOS 26.3.1. The icons and colors are our own.
+ * The call that the app draws on iOS, for the real one and for the preview in the settings. Order
+ * and sizes follow photos of the call screen of iOS 26.3.1, and the words are those of iOS 26. The
+ * icons are our own.
  */
 export function CallFace({
   name,
@@ -52,6 +53,8 @@ export function CallFace({
   const margin = short ? space.s : space.xxl;
   // The name is large already, and the buttons need their room.
   const maxScale = short ? 1.2 : 2;
+  // For someone in the contacts, the iPhone shows the kind of number and never the number.
+  const kind = NUMBER.test(label) ? t('mobile') : label;
 
   return (
     <View
@@ -82,7 +85,7 @@ export function CallFace({
           maxFontSizeMultiplier={maxScale}
           style={styles.status}
         >
-          {seconds === null ? label : formatClock(seconds).padStart(5, '0')}
+          {seconds === null ? kind : formatClock(seconds).padStart(5, '0')}
         </AppText>
         <AppText
           variant="title"
@@ -99,7 +102,7 @@ export function CallFace({
       {seconds === null ? (
         <View style={[styles.row, styles.apart]}>
           <Handset label={strings.decline} color={RED} down onPress={onEnd} />
-          <Handset label={strings.accept} color={GREEN} onPress={onAnswer} />
+          <Handset label={t('callAccept')} color={GREEN} onPress={onAnswer} />
         </View>
       ) : (
         <View style={short ? styles.oneRow : styles.rows}>
@@ -115,9 +118,9 @@ export function CallFace({
             <Toggle label={t('callMute')} icon={MicOff} on={muted} onChange={setMuted} />
           </View>
           <View style={[styles.row, short && styles.half]}>
-            <Decoration label={strings.more} icon={Ellipsis} />
+            <Decoration label={t('callMore')} icon={Ellipsis} />
             <Handset label={t('callEnd')} color={RED} down onPress={onEnd} />
-            <Decoration label={strings.keypad} icon={Grip} />
+            <Decoration label={t('callKeypad')} icon={Grip} />
           </View>
         </View>
       )}
@@ -134,7 +137,9 @@ type RoundProps = Omit<ComponentProps<typeof Press>, 'children'> & {
 function Round({ label, color, children, ...press }: RoundProps) {
   return (
     <Press accessibilityLabel={label} style={styles.action} {...press}>
-      <View style={[styles.circle, { backgroundColor: color }]}>{children}</View>
+      <View style={[styles.circle, color === GLASS && styles.rim, { backgroundColor: color }]}>
+        {children}
+      </View>
       <AppText
         variant="note"
         color="onAccent"
@@ -195,8 +200,12 @@ function Decoration({ label, icon: Icon, filled }: IconProps) {
   );
 }
 
-const RED = '#D74048';
-const GREEN = '#178551';
+/** Three digits or more, also full-width and Hindi ones. "Team 2" is a name. */
+const NUMBER = /([\d０-９०-९].*){3}/;
+
+const RED = '#E61923';
+// Bright, with just enough contrast (3:1) for the white icon.
+const GREEN = '#1FA84C';
 const GLASS = '#FFFFFF2E';
 
 const styles = StyleSheet.create({
@@ -224,5 +233,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  rim: { borderWidth: 1, borderColor: '#FFFFFF59' },
   down: { transform: [{ rotate: '135deg' }] },
 });

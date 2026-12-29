@@ -1,11 +1,18 @@
 package com.ejectbutton.call
 
+import android.app.Activity
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.media.RingtoneManager
 import android.net.Uri
+import android.provider.Settings
 import android.view.Window
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import com.ejectbutton.call.ui.CallPreviewView
 import com.ejectbutton.call.ui.CallStyles
 import com.facebook.react.bridge.ReactContext
@@ -40,6 +47,19 @@ class EjectCallModule : Module() {
     private val disguise by lazy { Disguise(context) }
     private val permissions by lazy { Permissions(context, controller) }
     private lateinit var photoPicker: AppContextActivityResultLauncher<String, Uri?>
+    private lateinit var ringtonePicker: AppContextActivityResultLauncher<String, Map<String, Any?>?>
+    private lateinit var soundFilePicker: AppContextActivityResultLauncher<String, Uri?>
+
+    /** Plays the ringtones in the settings. Lives on the main thread. */
+    private val preview by lazy { Ringer(context) }
+
+    /** What the list of the phone marks. It does not know our sounds. */
+    private fun chosenRingtone(): String {
+        val settings = controller.settings.read()
+        if (settings["ringtone"] == false) return ""
+        val sound = settings["ringtoneSound"] as String?
+        return sound?.takeIf { it.startsWith(ContentResolver.SCHEME_CONTENT) } ?: "$PHONE_RINGTONE"
+    }
 
     override fun definition() = ModuleDefinition {
         Name("EjectCall")
@@ -47,7 +67,12 @@ class EjectCallModule : Module() {
 
         OnCreate {
             // The first value is what `getState` returns.
-            appContext.mainQueue.launch { controller.state.drop(1).collect { sendEvent(STATE_CHANGE, it.toJs()) } }
+            appContext.mainQueue.launch {
+                controller.state.drop(1).collect {
+                    if (it.phase >= Phase.RINGING) preview.close()
+                    sendEvent(STATE_CHANGE, it.toJs())
+                }
+            }
             appContext.mainQueue.launch {
                 controller.history.changes.collect { sendEvent(HISTORY_CHANGE, emptyMap<String, Any>()) }
             }
@@ -56,12 +81,19 @@ class EjectCallModule : Module() {
                 override fun onExtraWindowDestroy(window: Window) = Unit
             })
         }
-        RegisterActivityContracts { photoPicker = registerForActivityResult(PhotoPicker) }
+        RegisterActivityContracts {
+            photoPicker = registerForActivityResult(PhotoPicker)
+            ringtonePicker = registerForActivityResult(RingtonePicker)
+            soundFilePicker = registerForActivityResult(SoundFilePicker)
+        }
         OnActivityEntersForeground {
             permissions.onReturn()
             controller.resume()
         }
-        OnActivityEntersBackground { permissions.onLeave() }
+        OnActivityEntersBackground {
+            permissions.onLeave()
+            preview.close()
+        }
         OnDestroy { controller.volumeKeys.recorder = null }
 
         Function("getState") { controller.state.value.toJs() }
@@ -73,6 +105,8 @@ class EjectCallModule : Module() {
                 "backgroundTriggers" to controller.triggers().map { it.id },
                 "disguises" to disguise.all,
                 "maxCallDelaySeconds" to MAX_DELAY_SECONDS,
+                "ringtones" to APP_SOUNDS.keys.toList(),
+                "ringtoneSources" to listOf("phone", "file"),
             )
         }
 
@@ -107,6 +141,23 @@ class EjectCallModule : Module() {
             }
         }
 
+        AsyncFunction("pickRingtone") Coroutine { source: String ->
+            if (source == "phone") return@Coroutine ringtonePicker.launch(chosenRingtone())
+            soundFilePicker.launch(AUDIO)?.let { file ->
+                val sound = withContext(Dispatchers.IO) { OwnRingtone(context).save(file) }
+                mapOf("ringtone" to true, "ringtoneSound" to (sound ?: throw UnplayableSoundException()))
+            }
+        }
+        Function("getRingtoneName") { sound: String -> ringtoneName(context, sound) }
+        Function("playRingtone") { sound: String? ->
+            appContext.mainQueue.launch { if (controller.state.value.phase < Phase.RINGING) preview.play(sound, loops = false) }
+            Unit
+        }
+        Function("stopRingtone") {
+            appContext.mainQueue.launch { preview.close() }
+            Unit
+        }
+
         Function("getHistory") { controller.history.list() }
         Function("clearHistory") { controller.history.clear() }
 
@@ -130,6 +181,27 @@ class EjectCallModule : Module() {
     }
 }
 
+private val PHONE_RINGTONE: Uri = Settings.System.DEFAULT_RINGTONE_URI
+
+/** The ringtones of the phone, which it plays while the user chooses. The empty text stands for silence. */
+private object RingtonePicker : AppContextActivityResultContract<String, Map<String, Any?>?> {
+    override fun createIntent(context: Context, input: String): Intent =
+        Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+            // The list of Google shows these two only on request.
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, PHONE_RINGTONE)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, input.ifEmpty { null }?.toUri())
+
+    /** Part of the settings, or null if the user went back. */
+    override fun parseResult(input: String, resultCode: Int, intent: Intent?): Map<String, Any?>? {
+        if (resultCode != Activity.RESULT_OK || intent == null) return null
+        val sound = IntentCompat.getParcelableExtra(intent, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        return mapOf("ringtone" to (sound != null), "ringtoneSound" to sound?.takeIf { it != PHONE_RINGTONE }?.toString())
+    }
+}
+
 private const val IMAGES = "image/*"
 
 /** The photo picker of the system. It needs no permission, because the app gets only the chosen picture. */
@@ -141,5 +213,17 @@ private object PhotoPicker : AppContextActivityResultContract<String, Uri?> {
 
     override fun parseResult(input: String, resultCode: Int, intent: Intent?) = picker.parseResult(resultCode, intent)
 }
+
+private const val AUDIO = "audio/*"
+
+private object SoundFilePicker : AppContextActivityResultContract<String, Uri?> {
+    private val picker = OpenDocument()
+
+    override fun createIntent(context: Context, input: String) = picker.createIntent(context, arrayOf(input))
+
+    override fun parseResult(input: String, resultCode: Int, intent: Intent?) = picker.parseResult(resultCode, intent)
+}
+
+private class UnplayableSoundException : CodedException("This phone cannot play the sound")
 
 private class UnreadablePhotoException : CodedException("This phone cannot read the picture")

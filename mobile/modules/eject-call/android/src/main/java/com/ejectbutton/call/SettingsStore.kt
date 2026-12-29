@@ -25,7 +25,7 @@ private val PATTERN_COMMANDS = mapOf(
 
 /**
  * `Settings` in types.ts, kept in the preference file of the old app with its keys, types and
- * encodings. Only `call_style`, `call_photo` and `delay_sec` are new.
+ * encodings. Only `call_style`, `call_photo`, `ringtone_sound` and `delay_sec` are new.
  */
 class SettingsStore(context: Context) {
     private val prefs = context.legacyPrefs()
@@ -41,6 +41,7 @@ class SettingsStore(context: Context) {
         "theme" to (THEMES.firstOrNull { it == text("theme_mode") } ?: THEMES.first()).lowercase(Locale.ROOT),
         "language" to language,
         "ringtone" to prefs.getBoolean("setting_ringtone", true),
+        "ringtoneSound" to text("ringtone_sound"),
         "vibration" to prefs.getBoolean("setting_vibration", true),
         "callStyle" to (text("call_style") ?: "auto"),
         "callPhoto" to callPhoto,
@@ -66,6 +67,7 @@ class SettingsStore(context: Context) {
                 // Null removes the key.
                 "language" -> edit.putString("app_language", value as String?)
                 "ringtone" -> edit.putBoolean("setting_ringtone", value as Boolean)
+                "ringtoneSound" -> edit.putString("ringtone_sound", value as String?)
                 "vibration" -> edit.putBoolean("setting_vibration", value as Boolean)
                 "callStyle" -> edit.putString("call_style", value as String)
                 "callPhoto" -> {

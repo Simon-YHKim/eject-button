@@ -14,6 +14,7 @@ public final class EjectCallModule: Module {
     OnCreate {
       DispatchQueue.main.async { [weak self] in
         CallEngine.shared.emit = { name, body in self?.sendEvent(name, body) }
+        SoundPicker.hasSongs = UIApplication.shared.canOpenURL(URL(string: "music://")!)
       }
     }
 
@@ -28,6 +29,8 @@ public final class EjectCallModule: Module {
         "backgroundTriggers": [String](),
         "disguises": ["none", "calculator", "memo", "weather", "clock"],
         "maxCallDelaySeconds": CallEngine.maxCountdownSeconds,
+        "ringtones": Ringer.sounds,
+        "ringtoneSources": SoundPicker.hasSongs ? ["music", "file"] : ["file"],
       ]
     }
 
@@ -69,6 +72,24 @@ public final class EjectCallModule: Module {
 
     Function("updateSettings") { (patch: [String: Any]) in
       CallStore.updateSettings(patch)
+    }
+
+    AsyncFunction("pickRingtone") { @MainActor (source: String) async throws -> [String: Any]? in
+      guard let presenter = self.appContext?.utilities?.currentViewController() else { return nil }
+      let picker = SoundPicker()
+      let sound =
+        source == "music"
+        ? try await picker.pickSong(from: presenter) : try await picker.pickFile(from: presenter)
+      return sound.map { ["ringtone": true, "ringtoneSound": $0] }
+    }
+    Function("getRingtoneName") { (sound: String) -> String? in
+      OwnRingtone.name(sound)
+    }
+    Function("playRingtone") { (sound: String?) in
+      DispatchQueue.main.async { CallEngine.shared.playRingtone(sound) }
+    }
+    Function("stopRingtone") {
+      DispatchQueue.main.async { CallEngine.shared.stopRingtone() }
     }
 
     AsyncFunction("pickCallPhoto") { @MainActor () async throws -> String? in

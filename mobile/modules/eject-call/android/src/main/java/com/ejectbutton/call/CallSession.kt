@@ -35,7 +35,7 @@ class CallSession(
     private val audio = context.getSystemService(AudioManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private val notifications = CallNotifications(context)
-    private val ringer = Ringer(context, call.profile)
+    private val ringer = Ringer(context)
     private val realCalls = RealCallMonitor(context) { controller.end(EndReason.REAL_CALL) }
 
     /** Turns the screen off at the ear, so that a cheek cannot hang up. */
@@ -116,7 +116,7 @@ class CallSession(
         // The activity keeps the screen on. If it goes off anyway, the user pressed the power button,
         // which silences a ringing phone.
         screenOff = context.onBroadcast(Intent.ACTION_SCREEN_OFF) { if (CallActivity.isOpen) ringer.silence() }
-        ringer.start()
+        ringer.start(call.profile)
         controller.onShown()
     }
 

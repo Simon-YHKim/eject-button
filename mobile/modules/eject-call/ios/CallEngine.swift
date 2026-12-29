@@ -86,6 +86,8 @@ public final class CallEngine: NSObject {
     call = ringing
     CallStore.waitingCall = nil
     PhotoPicker.close()
+    SoundPicker.close()
+    ringer.stop()
     if ringing.inApp {
       letSleep()
       BackupAlerts.remove(ringing.id)
@@ -148,6 +150,17 @@ public final class CallEngine: NSObject {
     report?.resume(returning: shown)
     report = nil
   }
+
+  /// Plays a ringtone once, for the settings. A call goes first.
+  func playRingtone(_ sound: String?) {
+    if !isCalling { ringer.play(sound) }
+  }
+
+  func stopRingtone() {
+    if !isCalling { ringer.stop() }
+  }
+
+  private var isCalling: Bool { call.map { $0.phase != .countdown } ?? false }
 
   func answerInApp() {
     guard let call, call.inApp, call.phase == .ringing else { return }
