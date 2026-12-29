@@ -1,6 +1,9 @@
 # Runs in CI on an iPhone and an iPad simulator, because the call module has no other iOS test. On a
 # slow day the simulator needs half a minute to open the app, so the flow waits long and opens it only
 # when it has to.
+#
+# A busy simulator can cancel the first tap after the app opened, before the app gets to act on it:
+# https://github.com/mobile-dev-inc/Maestro/issues/3686. So each of those taps has a second try.
 appId: com.simonykim.ejectbutton
 name: The app opens and counts down
 ---
@@ -11,10 +14,13 @@ name: The app opens and counts down
     visible: Look around first
     timeout: 120000
 - takeScreenshot: 1-intro
-- tapOn: Look around first
-- extendedWaitUntil:
-    visible: Mom calls you right now
-    timeout: 60000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Look around first
+      - extendedWaitUntil:
+          visible: Mom calls you right now
+          timeout: 60000
 - takeScreenshot: 2-home
 - tapOn: Settings
 - assertVisible: Back
@@ -51,7 +57,11 @@ name: The app opens and counts down
 - extendedWaitUntil:
     visible: Mom calls you right now
     timeout: 120000
-- tapOn: Call me now
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Call me now
+      - assertVisible: Decline
 - tapOn: Decline
 - assertVisible: Mom calls you right now
 
@@ -110,7 +120,11 @@ name: The app opens and counts down
 - takeScreenshot: 9-landscape
 - setOrientation: PORTRAIT
 - waitForAnimationToEnd
-- tapOn: 설정
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 설정
+      - assertVisible: 테마.*
 - tapOn: 테마.*
 - tapOn: 어둡게
 - waitForAnimationToEnd
