@@ -1,0 +1,46 @@
+appId: com.simonykim.ejectbutton
+name: A file becomes the ringtone
+---
+- launchApp:
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 120000
+- tapOn: Look around first
+- extendedWaitUntil:
+    visible: Mom calls you right now
+    timeout: 60000
+- tapOn: Settings
+- tapOn: Ringtone.*
+- assertNotVisible: Choose from the Music app
+- waitForAnimationToEnd
+- takeScreenshot: a-sheet
+- tapOn: Choose from files
+- extendedWaitUntil:
+    visible: Cancel|Browse|Recents|On My iPhone|Test song.*
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: b-picker
+- tapOn:
+    text: Browse
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: c-browse
+- tapOn:
+    text: On My iPhone|On My iPad
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: d-folder
+- tapOn:
+    text: Test song.*
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: e-chosen
+- tapOn:
+    text: Open
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: f-chosen
+- assertVisible: Test song

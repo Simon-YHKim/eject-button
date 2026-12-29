@@ -1,0 +1,69 @@
+name: Trial ring
+# Picks a sound file with an app that is already built. Only on this branch.
+on:
+  push:
+    branches: [trial/ring-file]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pick:
+    name: ${{ matrix.device }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 17", "iPad (A16)"]
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: true
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-simulator-app
+          path: app
+          run-id: 52429833388
+          github-token: ${{ github.token }}
+      - run: |
+          curl -fsSLO https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
+          unzip -q maestro.zip
+          ditto -x -k app/EjectButton.app.zip app
+          plutil -extract LSApplicationQueriesSchemes json -o - app/EjectButton.app/Info.plist; echo
+          plutil -extract NSAppleMusicUsageDescription raw app/EjectButton.app/Info.plist
+          plutil -p app/EjectButton.app/ko.lproj/InfoPlist.strings
+          ls app/EjectButton.app/*.wav
+          xcrun simctl boot "${{ matrix.device }}"
+          xcrun simctl bootstatus "${{ matrix.device }}" -b
+          xcrun simctl install booted app/EjectButton.app
+          # 90 seconds of sound, so that the copy must be cut.
+          python3 - <<'P'
+          import wave
+          tone = wave.open('tone.wav')
+          song = wave.open('Test song.wav', 'wb')
+          song.setparams(tone.getparams())
+          song.writeframes(tone.readframes(tone.getnframes()) * 15)
+          song.close()
+          P
+          xcrun simctl launch booted com.apple.DocumentsApp || true
+          sleep 20
+          xcrun simctl get_app_container booted com.apple.DocumentsApp groups || true
+          files=$(xcrun simctl get_app_container booted com.apple.DocumentsApp groups | awk -F'\t' '/FileProvider.LocalStorage/ {print $2}')
+          mkdir -p "$files/File Provider Storage"
+          cp "Test song.wav" "$files/File Provider Storage/"
+          mkdir -p out
+          maestro/bin/maestro test --test-output-dir=out ring.yaml || bad=1
+          data=$(xcrun simctl get_app_container booted com.simonykim.ejectbutton data)
+          ls -la "$data/Library/Application Support/ringtone" || true
+          afinfo "$data/Library/Application Support/ringtone/"* | grep -E "File:|duration|Data format" || true
+          xcrun simctl spawn booted log show --last 5m --style compact --predicate 'process == "EjectButton"' > out/app.log || true
+          cp ~/Library/Logs/DiagnosticReports/*.ips out || true
+          exit ${bad:-0}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: out ${{ matrix.device }}
+          path: out
