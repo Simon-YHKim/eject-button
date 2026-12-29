@@ -28,19 +28,48 @@ name: A file becomes the ringtone
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: c-browse
-- tapOn:
-    text: On My iPhone|On My iPad
-    optional: true
+- runFlow:
+    when:
+      notVisible: Test song, wav.*
+    commands:
+      - tapOn:
+          text: On My iPhone|On My iPad
+          optional: true
 - waitForAnimationToEnd
 - takeScreenshot: d-folder
+# The picture of the file. Its name is lower in the cell.
 - tapOn:
-    text: Test song.*
+    text: Test song, wav.*
+    point: "50%,25%"
+- extendedWaitUntil:
+    notVisible: Test song, wav.*
+    timeout: 20000
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: e-chosen
-- tapOn:
-    text: Open
-    optional: true
+- runFlow:
+    when:
+      visible: Test song, wav.*
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+      - tapOn:
+          text: Test song, wav.*
+          point: "50%,25%"
+          optional: true
+- extendedWaitUntil:
+    notVisible: Test song, wav.*
+    timeout: 20000
+- extendedWaitUntil:
+    visible: Test song
+    timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: f-chosen
-- assertVisible: Test song
+- assertVisible: Choose from files
+# It rings in a call.
+- tapOn: Close
+- tapOn: Back
+- tapOn: Call me now
+- waitForAnimationToEnd
+- takeScreenshot: g-call
