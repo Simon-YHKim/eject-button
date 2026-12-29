@@ -5,20 +5,24 @@ import os
 let log = Logger(subsystem: "touch", category: "touch")
 
 final class Page: UIViewController {
-  let button = UIButton(type: .system)
   var count = 0
   override func viewDidLoad() {
     view.backgroundColor = .white
-    button.setTitle("Control", for: .normal)
-    button.frame = CGRect(x: 120, y: 776, width: 162, height: 48)
+    // The same places as "Look around first" and the gear in our app.
+    add("Bottom", CGRect(x: 120, y: 776, width: 162, height: 48))
+    add("Top", CGRect(x: 340, y: 66, width: 60, height: 48))
+  }
+  func add(_ name: String, _ frame: CGRect) {
+    let button = UIButton(type: .system)
+    button.setTitle(name, for: .normal)
+    button.frame = frame
     button.addAction(UIAction { [weak self] _ in
       guard let self else { return }
       count += 1
       view.backgroundColor = count % 2 == 0 ? .white : .systemGray6
-      log.notice("TOUCH pressed")
+      log.notice("TOUCH pressed \(name, privacy: .public)")
     }, for: .touchUpInside)
-    button.addAction(UIAction { _ in log.notice("TOUCH cancelled") }, for: .touchCancel)
-    button.addAction(UIAction { _ in log.notice("TOUCH down") }, for: .touchDown)
+    button.addAction(UIAction { _ in log.notice("TOUCH cancelled \(name, privacy: .public)") }, for: .touchCancel)
     view.addSubview(button)
   }
 }

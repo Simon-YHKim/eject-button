@@ -1,0 +1,38 @@
+appId: trial.touch
+---
+- repeat:
+    times: 4
+    commands:
+      - launchApp:
+          appId: trial.touch
+      - tapOn:
+          text: Bottom
+          retryTapIfNoChange: false
+      - launchApp:
+          appId: com.simonykim.ejectbutton
+      - extendedWaitUntil:
+          visible: 1 min
+          timeout: 60000
+      - tapOn:
+          text: Settings
+          retryTapIfNoChange: false
+      - launchApp:
+          appId: trial.touch
+      - tapOn:
+          text: Top
+          retryTapIfNoChange: false
+      - launchApp:
+          appId: com.simonykim.ejectbutton
+          clearState: true
+          permissions:
+            all: unset
+      - extendedWaitUntil:
+          visible: Look around first
+          timeout: 120000
+      - tapOn:
+          text: Look around first
+          retryTapIfNoChange: false
+      - tapOn:
+          text: Look around first
+          retryTapIfNoChange: false
+          optional: true
