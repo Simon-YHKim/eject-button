@@ -1,0 +1,6 @@
+settings set target.process.thread.step-avoid-regexp ""
+expr -l objc++ -O -- (id)[(id)[(id)[(Class)objc_getClass("UIApplication") sharedApplication] keyWindow] recursiveDescription]
+expr -l objc++ -O -- struct P { double x, y; }; P p = {201, 800}; id w = (id)[(id)[(Class)objc_getClass("UIApplication") sharedApplication] keyWindow]; id v = ((id (*)(id, SEL, P, id))objc_msgSend)(w, (SEL)sel_registerName("hitTest:withEvent:"), p, (id)0); NSMutableArray *all = (NSMutableArray *)[(Class)objc_getClass("NSMutableArray") array]; while (v) { (void)[all addObject:(id)[v description]]; (void)[all addObject:(id)[(id)[v gestureRecognizers] description] ?: (id)@"no gestures"]; v = (id)[v superview]; } all
+expr -l objc++ -O -- (id)[(id)[(Class)objc_getClass("UIApplication") sharedApplication] windows]
+detach
+quit

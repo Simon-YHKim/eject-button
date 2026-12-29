@@ -1,0 +1,10 @@
+appId: com.simonykim.ejectbutton
+name: The second tap
+---
+- takeScreenshot: lost
+- tapOn:
+    text: Look around first
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: Mom calls you right now
+    timeout: 10000

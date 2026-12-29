@@ -1,0 +1,59 @@
+name: Trial tap
+# Sometimes the first tap of the app does nothing. Repeats it and looks into the app when that happens.
+on:
+  push:
+    branches: [trial/first-tap]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tap:
+    name: tap ${{ matrix.part }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: true
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-simulator-app
+          path: app
+          run-id: 52429833388
+          github-token: ${{ github.token }}
+      - run: |
+          curl -fsSLO https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
+          unzip -q maestro.zip
+          ditto -x -k app/EjectButton.app.zip app
+          xcrun simctl boot "iPhone 17"
+          xcrun simctl bootstatus "iPhone 17" -b
+          xcrun simctl install booted app/EjectButton.app
+          mkdir -p out
+          end=$((SECONDS + 1500)); n=0; lost=0
+          while [ $SECONDS -lt $end ] && [ $lost -lt 3 ]; do
+            n=$((n + 1))
+            if maestro/bin/maestro test --test-output-dir="out/$n" tap.yaml > "out/$n.txt" 2>&1; then
+              echo "$n: ok"; rm -rf "out/$n"; continue
+            fi
+            tail -12 "out/$n.txt"
+            grep -q 'Tap on "Look around first"... COMPLETED' "out/$n.txt" || { echo "$n: the tool failed"; continue; }
+            lost=$((lost + 1)); echo "$n: LOST"
+            xcrun simctl spawn booted log show --last 1m --style compact --predicate 'process == "EjectButton"' > "out/$n.log" || true
+            pid=$(pgrep -x EjectButton | tail -1)
+            perl -e 'alarm 120; exec @ARGV' xcrun lldb -p "$pid" --batch -s who.lldb > "out/$n-who.txt" 2>&1 || true
+            tail -60 "out/$n-who.txt" | cut -c1-300
+            maestro/bin/maestro test --test-output-dir="out/$n-again" again.yaml && echo "$n: the second tap worked" || echo "$n: the second tap was lost too"
+          done
+          echo "tries $n, lost $lost"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tap ${{ matrix.part }}
+          path: out

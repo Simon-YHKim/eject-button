@@ -1,0 +1,16 @@
+appId: com.simonykim.ejectbutton
+name: The first tap
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 120000
+- tapOn:
+    text: Look around first
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: Mom calls you right now
+    timeout: 10000
