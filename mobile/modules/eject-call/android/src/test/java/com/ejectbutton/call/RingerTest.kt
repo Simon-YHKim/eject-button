@@ -106,6 +106,7 @@ class RingerTest {
 
     @Test
     fun `the phone finds every sound of the app`() {
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo() }
         for (sound in APP_SOUNDS.keys) assertNotNull(sound, openRingtone(app, sound))
     }
 

@@ -13,8 +13,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
-import androidx.core.net.toFile
 import androidx.core.net.toUri
+import java.io.File
 import java.io.FileNotFoundException
 
 private const val REPLAY_CHECK_MILLIS = 1_000L
@@ -36,14 +36,22 @@ val APP_SOUNDS = linkedMapOf(
     "retro" to R.raw.ringtone_retro,
 )
 
+private fun address(context: Context, sound: String): Uri {
+    val file = File(sound)
+    val resource = APP_SOUNDS[sound]
+    return when {
+        resource != null -> "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/$resource".toUri()
+        file.isAbsolute -> Uri.fromFile(file)
+        else -> sound.toUri()
+    }
+}
+
 /**
- * The ringtone [sound], which is one of [APP_SOUNDS] or an address, or null if its file is gone.
- * Android would play some other sound.
+ * The ringtone [sound], or null if its file is gone. Android would play some other sound. It is one of
+ * [APP_SOUNDS], the path of an [OwnRingtone] or the address of a ringtone of the phone.
  */
 fun openRingtone(context: Context, sound: String): Ringtone? {
-    val uri = APP_SOUNDS[sound]?.let {
-        Uri.Builder().scheme(ContentResolver.SCHEME_ANDROID_RESOURCE).authority(context.packageName).path("$it").build()
-    } ?: sound.toUri()
+    val uri = address(context, sound)
     try {
         context.contentResolver.openAssetFileDescriptor(uri, "r")?.close()
     } catch (_: FileNotFoundException) {
@@ -55,11 +63,12 @@ fun openRingtone(context: Context, sound: String): Ringtone? {
 }
 
 /** What the user calls a sound from the phone or from a file, or null if it is gone. */
-fun ringtoneName(context: Context, sound: String): String? = openRingtone(context, sound)?.run {
-    val name = getTitle(context)
-    stop() // Frees the player.
-    val uri = sound.toUri()
-    if (uri.scheme == ContentResolver.SCHEME_FILE) uri.toFile().nameWithoutExtension else name
+fun ringtoneName(context: Context, sound: String): String? {
+    val file = File(sound)
+    if (file.isAbsolute) return file.nameWithoutExtension.takeIf { file.exists() }
+    return openRingtone(context, sound)?.run {
+        getTitle(context).also { stop() } // Frees the player.
+    }
 }
 
 /** Rings as the phone is set up to ring, and keeps other sound paused until the call is over. */

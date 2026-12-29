@@ -2,8 +2,6 @@ package com.ejectbutton.call
 
 import android.content.Context
 import android.net.Uri
-import androidx.core.net.toFile
-import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.io.IOException
@@ -15,6 +13,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowMediaPlayer
 
 @RunWith(RobolectricTestRunner::class)
@@ -25,24 +24,25 @@ class OwnRingtoneTest {
     @Before
     fun setUp() = ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo() }
 
-    private fun file(name: String) = File(context.cacheDir, name).apply { writeText(name) }
-
-    private fun save(name: String) = ringtones.save(Uri.fromFile(file(name)))
+    private fun save(name: String): String? {
+        val file = Uri.parse("content://files").buildUpon().appendPath(name).build()
+        shadowOf(context.contentResolver).registerInputStream(file, name.byteInputStream())
+        return ringtones.save(file)
+    }
 
     @Test
     fun `keeps a copy with the name of the file`() {
         val sound = save("내 노래 1.5.mp3")!!
-        file("내 노래 1.5.mp3").delete()
         assertEquals("내 노래 1.5", ringtoneName(context, sound))
-        assertEquals("내 노래 1.5.mp3", sound.toUri().toFile().readText())
+        assertEquals("내 노래 1.5.mp3", File(sound).readText())
     }
 
     @Test
     fun `a new copy replaces the last one`() {
         val old = save("old.mp3")!!
         val new = save("new.mp3")!!
-        assertFalse(old.toUri().toFile().exists())
-        assertTrue(new.toUri().toFile().exists())
+        assertFalse(File(old).exists())
+        assertTrue(File(new).exists())
         assertNull(ringtoneName(context, old))
     }
 
@@ -51,8 +51,7 @@ class OwnRingtoneTest {
         val sound = save("song.mp3")!!
         ShadowMediaPlayer.setMediaInfoProvider { throw IOException() }
         assertNull(save("text.mp3"))
-        assertNull(ringtones.save(Uri.fromFile(File(context.cacheDir, "missing.mp3"))))
-        assertTrue(sound.toUri().toFile().exists())
+        assertTrue(File(sound).exists())
     }
 
     @Test

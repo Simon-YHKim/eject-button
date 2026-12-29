@@ -18,7 +18,7 @@ private const val MAX_NAME_LENGTH = 60
 class OwnRingtone(private val context: Context) {
     private val folder = File(context.noBackupFilesDir, "ringtone")
 
-    /** Returns the address of the copy, which replaces the last one, or null if this phone cannot play [sound]. */
+    /** Returns the path of the copy, which replaces the last one, or null if this phone cannot play [sound]. */
     fun save(sound: Uri): String? {
         val copy = File.createTempFile("ringtone", null, context.cacheDir)
         try {
@@ -34,7 +34,7 @@ class OwnRingtone(private val context: Context) {
             folder.deleteRecursively()
             folder.mkdirs()
             val saved = File(folder, name(sound))
-            return if (copy.renameTo(saved)) "${Uri.fromFile(saved)}" else null
+            return if (copy.renameTo(saved)) saved.path else null
         } catch (_: IOException) {
             return null
         } finally {
