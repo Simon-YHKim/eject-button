@@ -1,0 +1,10 @@
+appId: com.simonykim.ejectbutton
+name: Open
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 120000

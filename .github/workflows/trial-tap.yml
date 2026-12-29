@@ -1,5 +1,5 @@
 name: Trial tap
-# Sometimes the first tap of the app does nothing. Repeats it and looks into the app when that happens.
+# Sometimes the first tap of the app does nothing. Is a tap lost when the app stands still for a moment?
 on:
   push:
     branches: [trial/first-tap]
@@ -8,13 +8,8 @@ permissions:
   actions: read
 jobs:
   tap:
-    name: tap ${{ matrix.part }}
     runs-on: macos-26
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2]
     env:
       MAESTRO_CLI_NO_ANALYTICS: true
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
@@ -36,24 +31,29 @@ jobs:
           xcrun simctl bootstatus "iPhone 17" -b
           xcrun simctl install booted app/EjectButton.app
           mkdir -p out
-          end=$((SECONDS + 1500)); n=0; lost=0
-          while [ $SECONDS -lt $end ] && [ $lost -lt 3 ]; do
-            n=$((n + 1))
-            if maestro/bin/maestro test --test-output-dir="out/$n" tap.yaml > "out/$n.txt" 2>&1; then
-              echo "$n: ok"; rm -rf "out/$n"; continue
+          end=$((SECONDS + 1600)); n=0
+          while [ $SECONDS -lt $end ]; do
+            n=$((n + 1)); case $((n % 3)) in 1) how=stall;; 2) how=watch;; 0) how=plain;; esac
+            maestro/bin/maestro test --test-output-dir="out/$n-open" open.yaml > "out/$n-open.txt" 2>&1 || { echo "$n $how: did not open"; continue; }
+            rm -rf "out/$n-open"
+            pid=$(pgrep -x EjectButton | tail -1); helper=
+            if [ $how = watch ]; then
+              xcrun lldb -p "$pid" -o "command script import touch.py" -o "process continue" > "out/$n-watch.txt" 2>&1 < <(sleep 90) & helper=$!
+              sleep 15
             fi
-            tail -12 "out/$n.txt"
-            grep -q 'Tap on "Look around first"... COMPLETED' "out/$n.txt" || { echo "$n: the tool failed"; continue; }
-            lost=$((lost + 1)); echo "$n: LOST"
-            xcrun simctl spawn booted log show --last 1m --style compact --predicate 'process == "EjectButton"' > "out/$n.log" || true
-            pid=$(pgrep -x EjectButton | tail -1)
-            perl -e 'alarm 120; exec @ARGV' xcrun lldb -p "$pid" --batch -s who.lldb > "out/$n-who.txt" 2>&1 || true
-            tail -60 "out/$n-who.txt" | cut -c1-300
-            maestro/bin/maestro test --test-output-dir="out/$n-again" again.yaml && echo "$n: the second tap worked" || echo "$n: the second tap was lost too"
+            if [ $how = stall ]; then
+              # Stands still for 0.3 of every 0.4 seconds, so that most touches begin and end in one go.
+              (while kill -STOP "$pid" 2>/dev/null; do sleep 0.3; kill -CONT "$pid"; sleep 0.1; done) & helper=$!
+            fi
+            if maestro/bin/maestro test --test-output-dir="out/$n-tap" tap.yaml > "out/$n-tap.txt" 2>&1; then r=ok; else r=LOST; fi
+            [ -n "$helper" ] && { kill $helper 2>/dev/null || true; kill -CONT "$pid" 2>/dev/null || true; }
+            if [ $how = watch ]; then pkill -x lldb || true; sleep 1; grep -E "^[0-9]+\.[0-9]+ |^[a-zA-Z_:]+ [0-9]+$" "out/$n-watch.txt" | cut -c1-220 || true; fi
+            xcrun simctl spawn booted log show --last 2m --style compact --predicate 'process == "EjectButton" AND category == "EventDispatch"' > "out/$n.log" || true
+            t=$(grep "to window:" "out/$n.log" | awk '{print $2}' | tail -2 | paste -sd' ' -); k=$(grep -c "shouldSend: 0" "out/$n.log" || true)
+            echo "$n $how: $r  touch $t  updates $k"
           done
-          echo "tries $n, lost $lost"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: tap ${{ matrix.part }}
+          name: tap
           path: out
