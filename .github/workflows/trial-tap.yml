@@ -1,5 +1,5 @@
 name: Trial tap
-# Sometimes iOS cancels the first tap after an app starts. Does that also happen in a plain app?
+# Sometimes iOS cancels the first tap of a test run, or the first after a turn. In a plain app too?
 on:
   push:
     branches: [trial/first-tap]
@@ -36,15 +36,18 @@ jobs:
           xcrun simctl install booted app/EjectButton.app
           xcrun simctl install booted Touch.app
           maestro/bin/maestro test --test-output-dir=out/first first.yaml > out/first.txt 2>&1 || { tail -20 out/first.txt; exit 1; }
-          end=$((SECONDS + 1500)); n=0
+          end=$((SECONDS + 1700)); n=0
           while [ $SECONDS -lt $end ]; do
             n=$((n + 1))
-            from=$(date '+%Y-%m-%d %H:%M:%S')
-            maestro/bin/maestro test --test-output-dir="out/$n" starts.yaml > "out/$n.txt" 2>&1 || { echo "$n: failed"; tail -5 "out/$n.txt"; }
-            xcrun simctl spawn booted log show --start "$from" --info --style compact --predicate 'process IN {"SpringBoard", "backboardd", "testmanagerd", "EjectButton", "Touch", "maestro-driver-iosUITests-Runner"}' > "out/$n.log" || true
-            echo "$n $(uptime | sed 's/.*load/load/')"
-            python3 count.py "out/$n.log" || true
-            gzip -f "out/$n.log"
+            for flow in plain ours; do
+              [ $flow = plain ] && app=Touch || app=EjectButton
+              from=$(date '+%Y-%m-%d %H:%M:%S')
+              maestro/bin/maestro test --test-output-dir="out/$n-$flow" $flow.yaml > "out/$n-$flow.txt" 2>&1 || { echo "$n $flow: failed"; tail -5 "out/$n-$flow.txt"; }
+              xcrun simctl spawn booted log show --start "$from" --info --style compact --predicate 'process IN {"backboardd", "testmanagerd", "EjectButton", "Touch"}' > "out/$n-$flow.log" || true
+              echo "$n $(uptime | sed 's/.*load/load/')"
+              python3 count.py "out/$n-$flow.log" $app || true
+              gzip -f "out/$n-$flow.log"
+            done
           done
       - uses: actions/upload-artifact@v7
         if: always()

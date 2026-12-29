@@ -1,0 +1,13 @@
+appId: trial.touch
+---
+- launchApp
+- tapOn:
+    text: Bottom
+    retryTapIfNoChange: false
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- tapOn:
+    text: Top
+    retryTapIfNoChange: false

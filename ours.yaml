@@ -1,0 +1,24 @@
+appId: com.simonykim.ejectbutton
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 120000
+- tapOn:
+    text: Look around first
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: Mom calls you.*
+    timeout: 10000
+    optional: true
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- tapOn:
+    text: Settings
+    retryTapIfNoChange: false
+    optional: true
