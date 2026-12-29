@@ -126,6 +126,7 @@
   "ringtoneFromMusic": "음악 앱에서 고르기",
   "ringtoneFromMusicNote": "Apple Music 구독으로 받은 곡은 쓸 수 없어요.",
   "ringtoneFromFile": "내 파일에서 고르기",
+  "ringtoneCopying": "소리를 가져오는 중이에요…",
   "ringtoneFailed": "이 소리는 쓸 수 없어요. 다른 소리를 골라주세요.",
   "musicDenied": "음악 앱의 곡을 볼 수 없어요. 설정에서 Apple Music 접근을 허용해주세요.",
   "musicUsage": "고른 곡은 앱에서 전화가 울릴 때 벨소리로 써요.",

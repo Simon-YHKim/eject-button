@@ -126,6 +126,7 @@
   "ringtoneFromMusic": "Choose from the Music app",
   "ringtoneFromMusicNote": "Songs from an Apple Music subscription cannot be used.",
   "ringtoneFromFile": "Choose from files",
+  "ringtoneCopying": "Copying the sound…",
   "ringtoneFailed": "That sound could not be used. Please choose another one.",
   "musicDenied": "The app cannot see your songs. Allow access to Apple Music in Settings.",
   "musicUsage": "The song you choose rings when a call comes in the app.",

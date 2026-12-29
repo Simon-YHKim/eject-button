@@ -54,7 +54,8 @@ enum OwnRingtone {
 /// The pickers of the system for a sound file or a song.
 @MainActor
 final class SoundPicker: NSObject {
-  private typealias Sound = (file: URL, name: String)
+  /// A song that is not on the phone has no file.
+  private typealias Sound = (file: URL?, name: String)
 
   /// The list of songs belongs to the Music app. Without that app, opening it can crash.
   nonisolated(unsafe) static var hasSongs = false
@@ -85,6 +86,8 @@ final class SoundPicker: NSObject {
   private func pick(
     with picker: UIViewController, from presenter: UIViewController
   ) async throws -> String? {
+    // A call may have closed the sheet while iOS asked for access to the songs.
+    guard presenter.viewIfLoaded?.window != nil else { return nil }
     picker.presentationController?.delegate = self
     Self.current = picker
     let chosen: Sound? = await withCheckedContinuation { answer in
@@ -92,7 +95,8 @@ final class SoundPicker: NSObject {
       presenter.present(picker, animated: true)
     }
     guard let chosen else { return nil }
-    return try await OwnRingtone.save(chosen.file, name: chosen.name)
+    guard let file = chosen.file else { throw UnplayableSoundException() }
+    return try await OwnRingtone.save(file, name: chosen.name)
   }
 
   /// It would cover the call.
@@ -129,8 +133,7 @@ extension SoundPicker: MPMediaPickerControllerDelegate {
     _ picker: MPMediaPickerController, didPickMediaItems songs: MPMediaItemCollection
   ) {
     MainActor.assumeIsolated {
-      let song = songs.items.first
-      let sound = song?.assetURL.map { ($0, song?.title ?? $0.lastPathComponent) }
+      let sound = songs.items.first.map { ($0.assetURL, $0.title ?? "") }
       picker.dismiss(animated: true) { self.finish(sound) }
     }
   }

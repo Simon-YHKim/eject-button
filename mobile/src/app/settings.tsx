@@ -28,7 +28,9 @@ export default function SettingsScreen() {
   const settings = useSettings();
   const { isPremium } = usePremium();
   const adPrivacyRequired = useAdPrivacyRequired();
-  const [{ autoStyle, disguises, ringtones, ringtoneSources }] = useState(() => EjectCall.getCapabilities());
+  const [{ autoStyle, disguises, ringtones, ringtoneSources }] = useState(() =>
+    EjectCall.getCapabilities(),
+  );
   const isSystem = autoStyle === 'system';
   const [disguise, setDisguise] = useState(() => EjectCall.getDisguise());
 

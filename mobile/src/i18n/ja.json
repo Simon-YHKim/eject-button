@@ -126,6 +126,7 @@
   "ringtoneFromMusic": "ミュージックアプリから選ぶ",
   "ringtoneFromMusicNote": "Apple Musicのサブスクで入手した曲は使えません。",
   "ringtoneFromFile": "ファイルから選ぶ",
+  "ringtoneCopying": "音をコピーしています…",
   "ringtoneFailed": "この音は使えませんでした。別の音を選んでください。",
   "musicDenied": "曲を表示できません。設定でApple Musicへのアクセスを許可してください。",
   "musicUsage": "選んだ曲は、アプリで電話が鳴るときの着信音になります。",

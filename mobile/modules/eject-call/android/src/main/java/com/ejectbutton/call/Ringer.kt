@@ -115,7 +115,7 @@ class Ringer(private val context: Context) : AutoCloseable {
     /** [sound] is null for the ringtone of the phone. */
     fun play(sound: String?, loops: Boolean) {
         silence()
-        val ringtone = sound?.let { openRingtone(context, it) } ?: phoneRingtone() ?: return
+        val ringtone = sound?.let { openRingtone(context, it) } ?: phoneRingtone() ?: return close()
         this.ringtone = ringtone
         ringtone.audioAttributes = attributes
         audio.requestAudioFocus(focus)

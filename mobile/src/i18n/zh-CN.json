@@ -126,6 +126,7 @@
   "ringtoneFromMusic": "从音乐 App 中选择",
   "ringtoneFromMusicNote": "无法使用通过 Apple Music 订阅获得的歌曲。",
   "ringtoneFromFile": "从文件中选择",
+  "ringtoneCopying": "正在复制声音…",
   "ringtoneFailed": "无法使用这个声音，请换一个。",
   "musicDenied": "应用无法查看您的歌曲。请在设置中允许访问 Apple Music。",
   "musicUsage": "您选择的歌曲会在应用内来电时作为铃声播放。",

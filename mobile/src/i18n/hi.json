@@ -126,6 +126,7 @@
   "ringtoneFromMusic": "म्यूज़िक ऐप से चुनें",
   "ringtoneFromMusicNote": "Apple Music सदस्यता वाले गाने इस्तेमाल नहीं हो सकते।",
   "ringtoneFromFile": "फ़ाइलों से चुनें",
+  "ringtoneCopying": "आवाज़ कॉपी हो रही है…",
   "ringtoneFailed": "यह आवाज़ इस्तेमाल नहीं हो सकी। कोई दूसरी चुनें।",
   "musicDenied": "ऐप आपके गाने नहीं देख सकता। सेटिंग में Apple Music की अनुमति दें।",
   "musicUsage": "आपका चुना गाना ऐप में कॉल आने पर रिंगटोन की तरह बजता है।",

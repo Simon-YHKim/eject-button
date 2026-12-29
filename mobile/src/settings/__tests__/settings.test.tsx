@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
@@ -157,6 +157,24 @@ test('says when a sound cannot be used', async () => {
 
   await user.press(files);
   expect(screen.queryByText(/That sound could not be used/)).not.toBeOnTheScreen();
+});
+
+test('keeps the sound that the user chose while a file was being copied', async () => {
+  let copied!: (sound: { ringtone: boolean; ringtoneSound: string }) => void;
+  jest
+    .mocked(EjectCall.pickRingtone)
+    .mockReturnValueOnce(new Promise((resolve) => (copied = resolve)));
+  jest.mocked(EjectCall.getRingtoneName).mockReturnValue('Long song');
+  await render(<SettingsScreen />);
+  await user.press(ringtoneRow());
+  await user.press(screen.getByRole('button', { name: 'Choose from files' }));
+  expect(screen.getByText(/^Copying/)).toBeOnTheScreen();
+
+  await user.press(sound('Classic bell'));
+  await act(() => copied({ ringtone: true, ringtoneSound: '/ringtone/Long song.mp3' }));
+  expect(getSettings().ringtoneSound).toBe('bell');
+  expect(sound('Long song')).not.toBeChecked();
+  expect(screen.queryByText(/^Copying/)).not.toBeOnTheScreen();
 });
 
 test('takes a song on an iPhone once the user allows it', async () => {
