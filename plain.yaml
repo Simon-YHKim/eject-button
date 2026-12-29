@@ -1,0 +1,9 @@
+appId: trial.touch
+---
+- launchApp
+- repeat:
+    times: 30
+    commands:
+      - tapOn:
+          text: Control
+          retryTapIfNoChange: false
