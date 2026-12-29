@@ -1,7 +1,6 @@
 package com.ejectbutton.call
 
 import android.app.Activity
-import android.app.ActivityManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -30,7 +29,6 @@ class CallActivity : Activity() {
         }
         // If it ever outlives the call window, it must not block the phone.
         window.addFlags(LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_TOUCHABLE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && isOverPicker()) setTranslucent(false)
         scope.launch {
             CallController.get(this@CallActivity).state.collect {
                 if (it.phase < Phase.RINGING) finishAndRemoveTask() else colorBarIcons()
@@ -38,9 +36,15 @@ class CallActivity : Activity() {
         }
     }
 
-    /** As long as a picker of the system can be seen behind this, Android hides the call window. */
-    private fun isOverPicker() = getSystemService(ActivityManager::class.java).appTasks
-        .any { task -> task.taskInfo?.topActivity?.let { it.packageName != packageName } == true }
+    /**
+     * Android hides the call window as long as certain screens of the system can be seen, such as the
+     * Settings app and the file picker. Then this gets the focus instead, and has to cover that screen.
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        if (CallController.get(this).state.value.phase >= Phase.RINGING) setTranslucent(false)
+    }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
