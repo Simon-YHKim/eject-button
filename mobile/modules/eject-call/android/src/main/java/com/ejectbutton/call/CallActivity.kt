@@ -1,6 +1,7 @@
 package com.ejectbutton.call
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -29,12 +30,17 @@ class CallActivity : Activity() {
         }
         // If it ever outlives the call window, it must not block the phone.
         window.addFlags(LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_TOUCHABLE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && isOverPicker()) setTranslucent(false)
         scope.launch {
             CallController.get(this@CallActivity).state.collect {
                 if (it.phase < Phase.RINGING) finishAndRemoveTask() else colorBarIcons()
             }
         }
     }
+
+    /** As long as a picker of the system can be seen behind this, Android hides the call window. */
+    private fun isOverPicker() = getSystemService(ActivityManager::class.java).appTasks
+        .any { task -> task.taskInfo?.topActivity?.let { it.packageName != packageName } == true }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
