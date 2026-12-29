@@ -8,6 +8,12 @@ name: A file becomes the ringtone
     visible: Look around first
     timeout: 120000
 - tapOn: Look around first
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: Look around first
+    commands:
+      - tapOn: Look around first
 - extendedWaitUntil:
     visible: Mom calls you right now
     timeout: 60000
