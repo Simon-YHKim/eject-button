@@ -23,7 +23,7 @@ struct CallProfile: Codable {
   let contactNumber: String?
   var delaySeconds: Double
   let ringtone: Bool
-  /// One of `Ringer.sounds`. The default if it is missing.
+  /// One of `Ringer.sounds` or the path of an `OwnRingtone`. The default if it is missing.
   let ringtoneSound: String?
   let vibration: Bool?
   let strings: [String: String]

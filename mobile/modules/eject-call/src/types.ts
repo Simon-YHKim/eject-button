@@ -118,9 +118,14 @@ export type Capabilities = {
   disguises: Disguise[];
   /** Longest delay in seconds that still ends in a real-looking call screen. */
   maxCallDelaySeconds: number;
-  /** Names of the sounds that the app brings. Empty = `pickRingtone` opens the list of the phone. */
+  /** Names of the sounds that the app brings. */
   ringtones: string[];
+  /** Where the user can take other sounds from, with `pickRingtone`. */
+  ringtoneSources: RingtoneSource[];
 };
+
+/** `phone`: the ringtones of the phone. `music`: the songs in the Music app of iOS. */
+export type RingtoneSource = 'phone' | 'music' | 'file';
 
 export type Disguise = 'none' | 'calculator' | 'memo' | 'weather' | 'clock';
 
@@ -155,8 +160,8 @@ export type Settings = {
   language: string | null;
   ringtone: boolean;
   /**
-   * `null` = the ringtone of the phone on Android, and the first sound of the app on iOS. Else an
-   * address from `pickRingtone` or one of `Capabilities.ringtones`.
+   * `null` = the ringtone of the phone on Android, and a sound of the app on iOS. Else one of
+   * `Capabilities.ringtones` or an address from `pickRingtone`.
    */
   ringtoneSound: string | null;
   vibration: boolean;

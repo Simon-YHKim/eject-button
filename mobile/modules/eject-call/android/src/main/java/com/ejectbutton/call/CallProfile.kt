@@ -16,7 +16,7 @@ data class CallProfile(
     val style: String,
     val delaySeconds: Int,
     val ringtone: Boolean,
-    /** Null follows the phone. */
+    /** What [openRingtone] takes. Null follows the phone. */
     val ringtoneSound: String?,
     val vibration: Boolean,
     val volumePattern: List<VolumeStep>,

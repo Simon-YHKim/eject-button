@@ -6,6 +6,7 @@ import android.content.ContentValues
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Vibrator
 import androidx.test.core.app.ApplicationProvider
@@ -22,6 +23,7 @@ import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.util.DataSource
 import java.io.File
 import java.io.FileNotFoundException
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 class RingerTest {
@@ -70,9 +72,9 @@ class RingerTest {
         sound: String? = null,
     ): Pair<Boolean, Boolean> {
         audio.ringerMode = mode
-        val ringer = Ringer(app, callProfile(profileJson(ringtone = ringtone, ringtoneSound = sound, vibration = vibration)))
+        val ringer = Ringer(app)
         val before = focusRequest
-        ringer.start()
+        ringer.start(callProfile(profileJson(ringtone = ringtone, ringtoneSound = sound, vibration = vibration)))
         val hasSound = focusRequest !== before // Without sound it leaves the music alone.
         val vibrates = shadowOf(vibrator).isVibrating
         ringer.close()
@@ -103,9 +105,24 @@ class RingerTest {
     }
 
     @Test
+    fun `the phone finds every sound of the app`() {
+        for (sound in APP_SOUNDS.keys) assertNotNull(sound, openRingtone(app, sound))
+    }
+
+    @Test
+    fun `after a preview the music goes on`() {
+        val ringer = Ringer(app)
+        ringer.play(null, loops = false)
+        assertNotNull(focusRequest)
+        assertNull(focusEnd)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
+        assertNotNull(focusEnd)
+    }
+
+    @Test
     fun `music stays paused until the call ends`() {
-        val ringer = Ringer(app, callProfile(profileJson()))
-        ringer.start()
+        val ringer = Ringer(app)
+        ringer.start(callProfile(profileJson()))
         ringer.answer()
         assertNull(focusEnd)
         ringer.close()
@@ -115,8 +132,8 @@ class RingerTest {
     @Test
     fun `answering a silent call pauses music too`() {
         audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
-        val ringer = Ringer(app, callProfile(profileJson()))
-        ringer.start()
+        val ringer = Ringer(app)
+        ringer.start(callProfile(profileJson()))
         assertNull(focusRequest)
         ringer.answer()
         assertNotNull(focusRequest)

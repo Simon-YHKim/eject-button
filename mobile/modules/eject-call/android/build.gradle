@@ -24,6 +24,8 @@ android {
   buildFeatures {
     compose true
   }
+  // The ringtones that both apps have.
+  sourceSets.main.res.srcDirs += '../ios/sounds'
   lintOptions {
     abortOnError false
   }

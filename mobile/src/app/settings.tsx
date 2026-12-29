@@ -28,7 +28,7 @@ export default function SettingsScreen() {
   const settings = useSettings();
   const { isPremium } = usePremium();
   const adPrivacyRequired = useAdPrivacyRequired();
-  const [{ autoStyle, disguises, ringtones }] = useState(() => EjectCall.getCapabilities());
+  const [{ autoStyle, disguises, ringtones, ringtoneSources }] = useState(() => EjectCall.getCapabilities());
   const isSystem = autoStyle === 'system';
   const [disguise, setDisguise] = useState(() => EjectCall.getDisguise());
 
@@ -58,7 +58,7 @@ export default function SettingsScreen() {
       {/* The phone app of Android rings as its own settings say. */}
       {(isSystem || settings.callStyle !== 'system') && (
         <Group title={t('sound')}>
-          <RingtoneRow sounds={ringtones} />
+          <RingtoneRow sounds={ringtones} sources={ringtoneSources} />
           <SwitchRow
             label={t('vibration')}
             note={isSystem ? t('vibrationInApp') : undefined}

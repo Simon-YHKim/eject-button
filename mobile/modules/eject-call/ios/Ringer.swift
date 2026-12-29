@@ -5,7 +5,10 @@ import Foundation
 @MainActor
 final class Ringer {
   /// What the user can choose besides the default. No app may use the ringtones of iOS.
-  nonisolated static let sounds = ["bell", "digital", "chime", "upbeat"]
+  nonisolated static let sounds = [
+    "bell", "digital", "chime", "upbeat", "xylophone", "musicbox", "guitar", "piano", "harp",
+    "flute", "pulse", "retro",
+  ]
 
   private var player: AVAudioPlayer?
   private var vibration: Task<Void, Never>?
@@ -22,11 +25,10 @@ final class Ringer {
     }
   }
 
-  /// `sound` is one of `sounds` or nil for the default.
+  /// `sound` is one of `sounds`, the path of an `OwnRingtone`, or nil for the default.
   func play(_ sound: String?, loops: Int = 0) {
     stop()
-    let file = sound.flatMap { Self.sounds.contains($0) ? "ringtone-\($0)" : nil } ?? "ringtone"
-    guard let url = Bundle.main.url(forResource: file, withExtension: "wav") else { return }
+    guard let url = sound.flatMap(Self.file) ?? Self.bundled("ringtone") else { return }
     do {
       let player = try AVAudioPlayer(contentsOf: url)
       player.numberOfLoops = loops
@@ -45,6 +47,14 @@ final class Ringer {
     } catch {
       // The call can still vibrate.
     }
+  }
+
+  private static func file(for sound: String) -> URL? {
+    sounds.contains(sound) ? bundled("ringtone_\(sound)") : OwnRingtone.find(sound)
+  }
+
+  private static func bundled(_ name: String) -> URL? {
+    Bundle.main.url(forResource: name, withExtension: "wav")
   }
 
   func stop() {

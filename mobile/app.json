@@ -12,6 +12,8 @@
       "appStoreUrl": "https://apps.apple.com/app/id6852265824",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
+        "LSApplicationQueriesSchemes": ["music"],
+        "NSAppleMusicUsageDescription": "The song you choose rings when a call comes in the app.",
         "NSPhotoLibraryUsageDescription": "The app does not read your photo library.",
         "UIViewControllerBasedStatusBarAppearance": true
       }

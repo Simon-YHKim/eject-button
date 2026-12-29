@@ -1,6 +1,7 @@
 package com.ejectbutton.call
 
 import android.app.Activity
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.media.RingtoneManager
@@ -8,6 +9,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.view.Window
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
@@ -46,10 +48,17 @@ class EjectCallModule : Module() {
     private val permissions by lazy { Permissions(context, controller) }
     private lateinit var photoPicker: AppContextActivityResultLauncher<String, Uri?>
     private lateinit var ringtonePicker: AppContextActivityResultLauncher<String, Map<String, Any?>?>
+    private lateinit var soundFilePicker: AppContextActivityResultLauncher<String, Uri?>
 
+    /** Plays the ringtones in the settings. Lives on the main thread. */
+    private val preview by lazy { Ringer(context) }
+
+    /** What the list of the phone marks. It does not know our sounds. */
     private fun chosenRingtone(): String {
         val settings = controller.settings.read()
-        return if (settings["ringtone"] == true) "${settings["ringtoneSound"] ?: PHONE_RINGTONE}" else ""
+        if (settings["ringtone"] == false) return ""
+        val sound = settings["ringtoneSound"] as String?
+        return sound?.takeIf { it.startsWith(ContentResolver.SCHEME_CONTENT) } ?: "$PHONE_RINGTONE"
     }
 
     override fun definition() = ModuleDefinition {
@@ -58,7 +67,12 @@ class EjectCallModule : Module() {
 
         OnCreate {
             // The first value is what `getState` returns.
-            appContext.mainQueue.launch { controller.state.drop(1).collect { sendEvent(STATE_CHANGE, it.toJs()) } }
+            appContext.mainQueue.launch {
+                controller.state.drop(1).collect {
+                    if (it.phase >= Phase.RINGING) preview.close()
+                    sendEvent(STATE_CHANGE, it.toJs())
+                }
+            }
             appContext.mainQueue.launch {
                 controller.history.changes.collect { sendEvent(HISTORY_CHANGE, emptyMap<String, Any>()) }
             }
@@ -70,12 +84,16 @@ class EjectCallModule : Module() {
         RegisterActivityContracts {
             photoPicker = registerForActivityResult(PhotoPicker)
             ringtonePicker = registerForActivityResult(RingtonePicker)
+            soundFilePicker = registerForActivityResult(SoundFilePicker)
         }
         OnActivityEntersForeground {
             permissions.onReturn()
             controller.resume()
         }
-        OnActivityEntersBackground { permissions.onLeave() }
+        OnActivityEntersBackground {
+            permissions.onLeave()
+            preview.close()
+        }
         OnDestroy { controller.volumeKeys.recorder = null }
 
         Function("getState") { controller.state.value.toJs() }
@@ -87,7 +105,8 @@ class EjectCallModule : Module() {
                 "backgroundTriggers" to controller.triggers().map { it.id },
                 "disguises" to disguise.all,
                 "maxCallDelaySeconds" to MAX_DELAY_SECONDS,
-                "ringtones" to emptyList<String>(),
+                "ringtones" to APP_SOUNDS.keys.toList(),
+                "ringtoneSources" to listOf("phone", "file"),
             )
         }
 
@@ -122,15 +141,22 @@ class EjectCallModule : Module() {
             }
         }
 
-        AsyncFunction("pickRingtone") Coroutine { -> ringtonePicker.launch(chosenRingtone()) }
-        Function("getRingtoneName") { sound: String ->
-            openRingtone(context, sound)?.run {
-                getTitle(context).also { stop() } // Frees the player.
+        AsyncFunction("pickRingtone") Coroutine { source: String ->
+            if (source == "phone") return@Coroutine ringtonePicker.launch(chosenRingtone())
+            soundFilePicker.launch(AUDIO)?.let { file ->
+                val sound = withContext(Dispatchers.IO) { OwnRingtone(context).save(file) }
+                mapOf("ringtone" to true, "ringtoneSound" to (sound ?: throw UnplayableSoundException()))
             }
         }
-        // The list of the phone plays them.
-        Function("playRingtone") { _: String? -> Unit }
-        Function("stopRingtone") { Unit }
+        Function("getRingtoneName") { sound: String -> ringtoneName(context, sound) }
+        Function("playRingtone") { sound: String? ->
+            appContext.mainQueue.launch { if (controller.state.value.phase < Phase.RINGING) preview.play(sound, loops = false) }
+            Unit
+        }
+        Function("stopRingtone") {
+            appContext.mainQueue.launch { preview.close() }
+            Unit
+        }
 
         Function("getHistory") { controller.history.list() }
         Function("clearHistory") { controller.history.clear() }
@@ -187,5 +213,17 @@ private object PhotoPicker : AppContextActivityResultContract<String, Uri?> {
 
     override fun parseResult(input: String, resultCode: Int, intent: Intent?) = picker.parseResult(resultCode, intent)
 }
+
+private const val AUDIO = "audio/*"
+
+private object SoundFilePicker : AppContextActivityResultContract<String, Uri?> {
+    private val picker = OpenDocument()
+
+    override fun createIntent(context: Context, input: String) = picker.createIntent(context, arrayOf(input))
+
+    override fun parseResult(input: String, resultCode: Int, intent: Intent?) = picker.parseResult(resultCode, intent)
+}
+
+private class UnplayableSoundException : CodedException("This phone cannot play the sound")
 
 private class UnreadablePhotoException : CodedException("This phone cannot read the picture")

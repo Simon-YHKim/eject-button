@@ -10,6 +10,7 @@ import type {
   HistoryEntry,
   Permission,
   PermissionStatus,
+  RingtoneSource,
   Settings,
   StartResult,
 } from './types';
@@ -45,11 +46,17 @@ declare class EjectCallModule extends NativeModule<EjectCallEvents> {
    */
   pickCallPhoto(): Promise<string | null>;
 
-  /** Android: opens the ringtones of the phone. `null` if the user changed nothing. */
-  pickRingtone(): Promise<Pick<Settings, 'ringtone' | 'ringtoneSound'> | null>;
-  /** Android: what the phone calls a ringtone. `null` if it is gone. */
+  /**
+   * Lets the user choose a sound outside the app. Songs and files are copied, and a new copy
+   * replaces the last one. `null` if the user changed nothing. Fails if this phone cannot play the
+   * sound, and with the code `ERR_NO_MUSIC_ACCESS` if the user does not let the app see the songs.
+   */
+  pickRingtone(
+    source: RingtoneSource,
+  ): Promise<Pick<Settings, 'ringtone' | 'ringtoneSound'> | null>;
+  /** The name of a sound from `pickRingtone`. `null` if it is gone. */
   getRingtoneName(sound: string): string | null;
-  /** iOS: plays a sound once, `null` for the default. */
+  /** Plays a sound for the settings, `null` for the default. */
   playRingtone(sound: string | null): void;
   stopRingtone(): void;
 

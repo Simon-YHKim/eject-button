@@ -1,5 +1,6 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Linking } from 'react-native';
 
 import { EjectCall } from '../../../modules/eject-call';
 import SettingsScreen from '../../app/settings';
@@ -99,71 +100,116 @@ test('brings Mom and Dad back', async () => {
   expect(screen.queryByRole('button', { name: 'Bring back Mom and Dad' })).not.toBeOnTheScreen();
 });
 
+const ringtoneRow = () => screen.getByRole('button', { name: /^Ringtone/ });
+const sound = (name: string) => screen.getByRole('radio', { name });
+const closeSheet = () => user.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+
 test('takes a ringtone from the list of the phone', async () => {
   const choose = jest.mocked(EjectCall.pickRingtone);
   jest.mocked(EjectCall.getRingtoneName).mockReturnValue('Over the Horizon');
   await render(<SettingsScreen />);
-  const row = screen.getByRole('button', { name: /^Ringtone/ });
-  expect(row).toHaveTextContent(/Phone ringtone/);
+  expect(ringtoneRow()).toHaveTextContent(/Phone ringtone/);
+  await user.press(ringtoneRow());
+  expect(screen.queryByRole('button', { name: /Music app/ })).not.toBeOnTheScreen();
+  const list = screen.getByRole('button', { name: 'Choose from phone ringtones' });
 
   choose.mockResolvedValueOnce({ ringtone: true, ringtoneSound: 'content://media/7' });
-  await user.press(row);
+  await user.press(list);
+  expect(choose).toHaveBeenLastCalledWith('phone');
   expect(getSettings().ringtoneSound).toBe('content://media/7');
   expect(EjectCall.getRingtoneName).toHaveBeenLastCalledWith('content://media/7');
-  expect(row).toHaveTextContent(/Over the Horizon/);
+  expect(sound('Over the Horizon')).toBeChecked();
 
   // The user went back.
-  await user.press(row);
+  await user.press(list);
   expect(getSettings().ringtoneSound).toBe('content://media/7');
 
   choose.mockResolvedValueOnce({ ringtone: false, ringtoneSound: null });
-  await user.press(row);
+  await user.press(list);
   expect(getSettings().ringtone).toBe(false);
-  expect(row).toHaveTextContent(/None/);
-  expect(EjectCall.playRingtone).not.toHaveBeenCalled();
+  expect(sound('None')).toBeChecked();
+
+  // It is still there after others were tried.
+  await user.press(sound('Over the Horizon'));
+  expect(getSettings()).toMatchObject({ ringtone: true, ringtoneSound: 'content://media/7' });
+  await closeSheet();
+  expect(ringtoneRow()).toHaveTextContent(/Over the Horizon/);
 });
 
-test('a phone without a list of ringtones can still be silent', async () => {
-  jest.mocked(EjectCall.pickRingtone).mockRejectedValue(new Error('no activity'));
+test('shows the default when the file of the ringtone is gone', async () => {
+  updateSettings({ ringtoneSound: 'file:///gone.mp3' });
+  jest.mocked(EjectCall.getRingtoneName).mockReturnValue(null);
   await render(<SettingsScreen />);
-  const row = screen.getByRole('button', { name: /^Ringtone/ });
-  await user.press(row);
-  expect(getSettings().ringtone).toBe(false);
-  await user.press(row);
-  expect(getSettings().ringtone).toBe(true);
-  jest.mocked(EjectCall.pickRingtone).mockResolvedValue(null);
+  expect(ringtoneRow()).toHaveTextContent(/Phone ringtone/);
 });
 
-test('plays the sounds of the app while the user compares them', async () => {
+test('says when a sound cannot be used', async () => {
+  const choose = jest.mocked(EjectCall.pickRingtone);
+  await render(<SettingsScreen />);
+  await user.press(ringtoneRow());
+  const files = screen.getByRole('button', { name: 'Choose from files' });
+
+  choose.mockRejectedValueOnce(new Error('no sound'));
+  await user.press(files);
+  expect(choose).toHaveBeenLastCalledWith('file');
+  expect(screen.getByText(/That sound could not be used/)).toBeOnTheScreen();
+  expect(getSettings()).toMatchObject({ ringtone: true, ringtoneSound: null });
+
+  await user.press(files);
+  expect(screen.queryByText(/That sound could not be used/)).not.toBeOnTheScreen();
+});
+
+test('takes a song on an iPhone once the user allows it', async () => {
   const capabilities = EjectCall.getCapabilities();
   jest.mocked(EjectCall.getCapabilities).mockReturnValueOnce({
     ...capabilities,
     autoStyle: 'system',
-    ringtones: ['bell', 'digital', 'chime', 'upbeat'],
+    ringtoneSources: ['music', 'file'],
   });
-  const sound = (name: string) => screen.getByRole('radio', { name });
+  jest.mocked(EjectCall.getRingtoneName).mockReturnValue('My song');
+  const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+  const choose = jest.mocked(EjectCall.pickRingtone);
   await render(<SettingsScreen />);
-  await user.press(screen.getByRole('button', { name: /^Ringtone/ }));
-  expect(sound('Default')).toBeChecked();
-  expect(screen.getAllByRole('radio')).toHaveLength(6);
+  expect(ringtoneRow()).toHaveTextContent(/Default/);
+  await user.press(ringtoneRow());
+  const songs = screen.getByRole('button', { name: /^Choose from the Music app/ });
+
+  choose.mockRejectedValueOnce(Object.assign(new Error(), { code: 'ERR_NO_MUSIC_ACCESS' }));
+  await user.press(songs);
+  await user.press(screen.getByRole('button', { name: 'Open settings' }));
+  expect(openSettings).toHaveBeenCalled();
+
+  choose.mockResolvedValueOnce({ ringtone: true, ringtoneSound: '/ringtone/My song.m4a' });
+  await user.press(songs);
+  expect(choose).toHaveBeenLastCalledWith('music');
+  expect(sound('My song')).toBeChecked();
+  expect(screen.queryByRole('button', { name: 'Open settings' })).not.toBeOnTheScreen();
+});
+
+test('plays the sounds of the app while the user compares them', async () => {
+  await render(<SettingsScreen />);
+  await user.press(ringtoneRow());
+  expect(sound('Phone ringtone')).toBeChecked();
+  expect(screen.getAllByRole('radio')).toHaveLength(4);
 
   await user.press(sound('Classic bell'));
   expect(EjectCall.playRingtone).toHaveBeenLastCalledWith('bell');
   expect(sound('Classic bell')).toBeChecked();
   expect(getSettings()).toMatchObject({ ringtone: true, ringtoneSound: 'bell' });
 
+  jest.mocked(EjectCall.stopRingtone).mockClear();
   await user.press(sound('None'));
   expect(EjectCall.stopRingtone).toHaveBeenCalledTimes(1);
   expect(sound('None')).toBeChecked();
-  expect(sound('Default')).not.toBeChecked();
+  expect(sound('Phone ringtone')).not.toBeChecked();
   expect(getSettings().ringtone).toBe(false);
 
-  await user.press(sound('Default'));
+  await user.press(sound('Phone ringtone'));
   expect(EjectCall.playRingtone).toHaveBeenLastCalledWith(null);
-  await user.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+  await closeSheet();
   expect(EjectCall.stopRingtone).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole('radio')).not.toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: /^Ringtone/ })).toHaveTextContent(/Default/);
+  expect(ringtoneRow()).toHaveTextContent(/Phone ringtone/);
 });
 
 test('applies a disguise and shows what the system really set', async () => {
